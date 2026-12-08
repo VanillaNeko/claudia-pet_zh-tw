@@ -49,10 +49,27 @@
     }
     update(p) {
       if (p.id !== this.id || !this.phase) return;
-      const dx = p.bounds.minX - this.bounds.minX, dy = p.bounds.minY - this.bounds.minY;
-      this.state.x += dx; this.state.y += dy;
-      this.origin.x += dx; this.origin.y += dy; this.target.x += dx; this.target.y += dy;
+      // Inside Claude the area moves with Claude's window, so the pet moves with it. On the desktop the area only
+      // changes when the pointer reaches another monitor: shifting by the new monitor's offset threw the pet a whole
+      // screen away. There the bounds just change and the next step clamps into them (follow: false).
+      if (p.follow !== false) {
+        const dx = p.bounds.minX - this.bounds.minX, dy = p.bounds.minY - this.bounds.minY;
+        this.state.x += dx; this.state.y += dy;
+        this.origin.x += dx; this.origin.y += dy; this.target.x += dx; this.target.y += dy;
+      }
       this.bounds = p.bounds; this.cfg = p.physics; this.enabled = p.enabled;
+    }
+    // The host resized and moved the window mid-motion (it reached a monitor with another DPI scale).
+    // Continue from where the window is now (x, y). While dragging, (ox, oy) is where the window belongs for the
+    // pointer to hold the same spot on the pet at the new size: the drag springs there and follows the pointer from it.
+    rebase(p) {
+      if (p.id !== this.id || !this.phase) return;
+      this.state.x = p.x; this.state.y = p.y;
+      const ox = p.ox ?? p.x, oy = p.oy ?? p.y, b = p.bounds;
+      this.origin = { x: ox, y: oy, px: p.px, py: p.py };
+      this.target = { x: Math.max(b.minX, Math.min(b.maxX, ox)), y: Math.max(b.minY, Math.min(b.maxY, oy)) };
+      this.swingX = p.x;
+      this.bounds = b; this.cfg = p.physics; this.enabled = p.enabled;
     }
     schedule() {
       const token = this.token;

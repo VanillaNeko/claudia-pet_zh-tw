@@ -84,8 +84,10 @@ namespace Claudia
             Host.DpiScaleChanged += (_, __) => ui.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
             {
                 Store.Log($"系統縮放變了：現在 {Math.Round(Host.DpiScale * 100)}%");
+                var scale = shownScale > 0 ? shownScale : Scale;
+                if (dragging || flying) { RescaleInMotion(scale); return; }   // 拖著、飛著：中心不動，網頁接著算（見 RescaleInMotion）
                 lastMotionPosition = null;   // 換屏時系統可能已重新擺放視窗
-                ApplyScale(shownScale > 0 ? shownScale : Scale, Anchor.Feet);
+                ApplyScale(scale, Anchor.Feet);
             }));
             Host.Load += async (_, __) => await InitWeb();
             Host.Show();

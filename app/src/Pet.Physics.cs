@@ -109,9 +109,65 @@ namespace Claudia
                 ["maxY"] = Math.Max(c.Top - mt, c.Bottom - (r.Bottom-r.Top)),
             };
         }
+        // follow：活動範圍跟著 Claude 視窗挪時，她跟著一起挪；桌面上換了顯示器只換範圍，不能按兩塊螢幕的差距平移（見 pet-motion.js 的 update）
         Dictionary<string, object> MotionPacket() => new Dictionary<string, object> {
             ["id"] = motionId, ["bounds"] = MotionGeometry(), ["physics"] = PhysicsConfig(), ["enabled"] = PhysicsEnabled && PhysicsReady(PhysicsRanges),
+            ["follow"] = !desktopMode,
         };
+        /// <summary>拖著、飛著時換到縮放不同的螢幕：按新縮放改視窗大小，中心點不動，網頁從視窗現在的位置、滑鼠現在的位置接著算。
+        /// 以前照不拖時的辦法（底邊中點不動）改大小，網頁卻還按舊大小時記下的抓點擺視窗，她就偏到別處；
+        /// 往上長、往旁邊偏之後視窗大半又回到原來那塊螢幕，縮放來回切、位置亂跳（2026-12-08，100% / 200% 兩塊螢幕）。
+        /// 中心不動，視窗大半落在哪塊螢幕就不會因為改大小而變。拖著時再把抓點對回滑鼠（見 TryRegrab）</summary>
+        void RescaleInMotion(double scale)
+        {
+            if (dragging) PumpDragPointer((uint)Environment.TickCount);   // 換縮放前的軌跡先按舊的抓點交完
+            Native.GetWindowRect(hwnd, out var old);
+            ResizeHost(scale);
+            UpdateHitRects();
+            shownZoom = scale;
+            CheckZoomSoon();
+            Native.GetWindowRect(hwnd, out var now);
+            int w = now.Right - now.Left, h = now.Bottom - now.Top;
+            shownFootPx = pageFoot * w / pageW;
+            int x = (old.Left + old.Right) / 2 - w / 2, y = (old.Top + old.Bottom) / 2 - h / 2;
+            Native.MoveTo(hwnd, x, y);
+            lastMotionPosition = (x, y);
+            motionMargins = null; motionMargins = BodyMargins();   // 碰邊按新大小重算
+            var packet = MotionPacket();
+            if (packet["bounds"] == null) { StopMotion(); return; }
+            var pointer = Forms.Cursor.Position;
+            packet["x"] = x; packet["y"] = y; packet["px"] = pointer.X; packet["py"] = pointer.Y;
+            lastMotionBounds = Store.Json.Serialize(packet["bounds"]);
+            Js($"petMotion.rebase({Store.Json.Serialize(packet)})");
+            regrabPending = dragging;
+            if (regrabPending) TryRegrab();
+        }
+
+        // ---- 換縮放後把抓點對回滑鼠：開始拖時滑鼠抓在視窗的哪個比例位置（grabFx / grabFy），換了大小還抓在那裡 ----
+        // 中心不動改完大小，滑鼠和她身上被抓的那一點會差一截（2026-12-08 使用者反饋）。直接按滑鼠擺回去，
+        // 剛跨過交界時視窗大半可能又回到原來那塊螢幕、縮放又切回去；所以只在擺回去之後視窗大半還在這塊螢幕上時才擺，
+        // 不然先記著，拖曳中每幀再試（PumpOnFrame），往這塊螢幕裡多拖一點就對上了
+        double grabFx = .5, grabFy = .5;
+        bool regrabPending;
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromRect(ref Native.RECT r, uint flags);
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
+        void TryRegrab()
+        {
+            if (!dragging || !regrabPending || !Native.GetWindowRect(hwnd, out var r)) { regrabPending = false; return; }
+            int w = r.Right - r.Left, h = r.Bottom - r.Top;
+            var pointer = Forms.Cursor.Position;
+            var want = new Native.RECT { Left = pointer.X - (int)Math.Round(grabFx * w), Top = pointer.Y - (int)Math.Round(grabFy * h) };
+            want.Right = want.Left + w; want.Bottom = want.Top + h;
+            if (MonitorFromRect(ref want, 2) != MonitorFromWindow(hwnd, 2)) return;   // MONITOR_DEFAULTTONEAREST；擺過去會切回原來的縮放：先不擺
+            regrabPending = false;
+            PumpDragPointer((uint)Environment.TickCount);
+            var packet = MotionPacket();
+            if (packet["bounds"] == null) return;
+            packet["x"] = r.Left; packet["y"] = r.Top; packet["ox"] = want.Left; packet["oy"] = want.Top;
+            packet["px"] = pointer.X; packet["py"] = pointer.Y;
+            lastMotionBounds = Store.Json.Serialize(packet["bounds"]);
+            Js($"petMotion.rebase({Store.Json.Serialize(packet)})");
+        }
         void BeginDrag(double downX, double downY)
         {
             StopWalk(null);   // 走著的時候被你拎起來
@@ -122,6 +178,9 @@ namespace Claudia
             if (packet["bounds"] == null) return;
             Native.GetWindowRect(hwnd, out var r);
             var pointer = Forms.Cursor.Position;
+            grabFx = r.Right > r.Left ? (pointer.X - r.Left) / (double)(r.Right - r.Left) : .5;
+            grabFy = r.Bottom > r.Top ? (pointer.Y - r.Top) / (double)(r.Bottom - r.Top) : .5;
+            regrabPending = false;
             dragging = true; dragTick0 = Environment.TickCount; sentAny = false;
             StartDragPump();
             StartDragHook();
@@ -213,6 +272,7 @@ namespace Claudia
             // 鬆手按掛鉤記下的準確時刻算；掛鉤沒掛上（或鬆手還沒傳到）才退回「現在」
             if (!PrimaryButtonDown()) { releasedEarly = true; EndDrag(hookUpSeen ? unchecked((int)hookUpAt) : Environment.TickCount); return; }
             PumpDragPointer((uint)Environment.TickCount);
+            if (regrabPending) TryRegrab();
         }
 
         // ---- 拖曳時的滑鼠掛鉤（見 DragHook.cs）：鬆手的準確時刻、滑鼠一動就交軌跡 ----

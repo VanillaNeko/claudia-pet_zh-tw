@@ -1037,7 +1037,9 @@ class Pet:
 
     def motion_packet(self):
         x0, y0, x1, y1 = self.bounds()
+        # follow：桌面上換了顯示器只換範圍，不跟著平移（見 web/pet-motion.js 的 update）
         return {"id": self.motion_id, "physics": self.physics_config(), "enabled": self.physics_enabled(),
+                "follow": not self.desktop_mode,
                 "bounds": {"minX": x0, "minY": y0, "maxX": x1, "maxY": y1}}
 
     def begin_drag(self, down_x, down_y):
