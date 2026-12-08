@@ -157,6 +157,17 @@ export function quotaOf(limits: Limit[]) {
 // 空額度：網頁按它不顯示額度、不算緊張、不換錢袋檔位
 export const NO_QUOTA = { text: '', low: false, bars: [] as never[] }
 
+// 這個工作階段是不是走別家介面（不會報官方額度）：看 Claude Code 切換 provider 用的環境變數
+const THIRD_PARTY_ENV = ['CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY']
+async function thirdPartyProvider($: EngineInterface): Promise<boolean> {
+  for (const k of THIRD_PARTY_ENV) {
+    const v = (await $.env.get(k))?.trim().toLowerCase()
+    if (v && v !== '0' && v !== 'false') return true
+  }
+  const base = (await $.env.get('ANTHROPIC_BASE_URL'))?.trim()
+  return !!base && !/^https:\/\/api\.anthropic\.com\/?$/i.test(base)
+}
+
 const BIG_JOB_TOOLS = 8   // 一輪裡用了這麼多次工具，完成時「得意」一下
 
 export const register: Register = on => {
@@ -178,11 +189,16 @@ export const register: Register = on => {
     mainBusy = false; subagents.clear()
     void ensurePet($).catch(() => {})
     await setState($, { pose: 'idle', event: 'SessionStart', tool: '', ts: now() })
-    // 這次工作階段 Claude Code 一個認得的額度都沒報（換成別的模型 / 別家介面時就是這樣）：寫一份空額度把舊數字清掉，
-    // 不然桌寵會一直掛著上次官方賬號的數（2026-11-15）。只有 usage() 真的拿到了結果才清，讀不到（拋錯）就不動
+    // usage() 有認得的額度就寫上。一個都沒報時分兩種：
+    //   - 走別家介面（Bedrock / Vertex / Foundry / 自訂 ANTHROPIC_BASE_URL）：寫空額度把舊數字清掉，
+    //     不然桌寵會一直掛著上次官方賬號的數（2026-11-15）
+    //   - 官方賬號剛開工作階段、還沒收到第一個回覆：額度本來就還沒來，不動舊檔。之前這裡也清，
+    //     結果每開一個新工作階段額度就消失，要等第一個回覆才回來（2026-12-09 改）；舊資料網頁會標「多久前的資料」
+    // 讀不到（拋錯）就不動
     try {
       const q = quotaOf((await $.session.usage()).rateLimits ?? [])
-      await write($, 'claude-quota.json', q ?? NO_QUOTA)
+      if (q) await write($, 'claude-quota.json', q)
+      else if (await thirdPartyProvider($)) await write($, 'claude-quota.json', NO_QUOTA)
     } catch {}
     return next(e)
   })

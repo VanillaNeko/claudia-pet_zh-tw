@@ -56,13 +56,22 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
   const { register } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
   const handlers = {}; register((name, fn) => { handlers[name] = fn; });
   const files = new Map(); let sid = 'session-a', seenWrites = 0;
-  const engine = { env: { get: async key => key === 'USERPROFILE' ? 'TEST-HOME' : undefined },
+  const env = { USERPROFILE: 'TEST-HOME' };
+  const engine = { env: { get: async key => env[key] },
     fs: { exists: async () => false, read: async p => { if (!files.has(p)) throw Error('missing'); return files.get(p); },
       write: async(p,s) => { if (p.endsWith('seen-plugin')) seenWrites++; files.set(p,s) } },
     session: { id: async () => sid, usage: async () => ({ rateLimits: [] }) } };
   const send = (name,e) => handlers[name](engine,e,async e => ({...e,isError:false}));
   const events = () => [...files].filter(([p]) => p.includes('claude-notify-')).flatMap(([,s]) => JSON.parse(s).events);
+  const quotaPath = 'TEST-HOME\\.claudia\\state\\claude-quota.json';
+  files.set(quotaPath, '{"text":"old"}');
   await send('session.start',{});
+  assert.equal(files.get(quotaPath), '{"text":"old"}', 'new official session without limits cleared quota');
+  env.ANTHROPIC_BASE_URL = 'https://api.anthropic.com'; await send('session.start',{});
+  assert.equal(files.get(quotaPath), '{"text":"old"}', 'official base URL treated as third party');
+  env.CLAUDE_CODE_USE_BEDROCK = '1'; await send('session.start',{});
+  assert.equal(JSON.parse(files.get(quotaPath)).text, '', 'third-party session kept old quota');
+  delete env.CLAUDE_CODE_USE_BEDROCK; delete env.ANTHROPIC_BASE_URL;
   await send('turn.complete',{ reason:'aborted' }); assert.equal(events().length,0);
   await send('session.compact',{ trigger:'manual' }); assert.equal(events().length,0);
   await send('turn.complete',{ reason:'answer' }); assert.equal(events().at(-1).kind,'complete');
