@@ -19,7 +19,7 @@ namespace Claudia
                 ["size"] = Scale, ["textSize"] = TextScale, ["textLinked"] = TextLinked, ["showName"] = ShowName, ["footPanel"] = FootPanel,
                 ["aura"] = AuraMode, ["quotaStyle"] = QuotaStyle, ["sysLoad"] = SysLoadShown, ["sysLoadReact"] = SysLoadReact,
                 ["clickBounce"] = SettingOn("clickBounce"), ["tumbleActions"] = SettingOn("tumbleActions"), ["idleEnabled"] = SettingOn("idleEnabled"), ["idleFrequency"] = IdleFrequency,
-                ["notifyResults"] = Store.AppOn("notifyResults"), ["notifyWaiting"] = Store.AppOn("notifyWaiting"), ["notifyBackgroundOnly"] = Store.AppOn("notifyBackgroundOnly"), ["activityBubble"] = Store.AppOn("activityBubble"),
+                ["notifyResults"] = Store.AppOn("notifyResults"), ["notifyWaiting"] = Store.AppOn("notifyWaiting"), ["notifyBackgroundOnly"] = Store.AppOn("notifyBackgroundOnly"), ["activityBubble"] = Store.AppOn("activityBubble"), ["activityFull"] = Store.AppOn("activityFull"),
                 ["physicsEnabled"] = PhysicsEnabled, ["ceilingBounce"] = CeilingBounce,
                 ["physics"] = PhysicsRanges.ToDictionary(k => k.Key, k => PhysicsValue(k.Key)), ["physicsRanges"] = PhysicsRangesForPage(),
                 ["hideHotkey"] = HideHotkey, ["hotkeyFailed"] = hotkeyFailed && isLeader,
@@ -60,7 +60,7 @@ namespace Claudia
                     switch (key)
                     {
                         case "clickBounce": case "tumbleActions": case "idleEnabled": case "idleFrequency": SetBehavior(key, value); break;
-                        case "notifyResults": case "notifyWaiting": case "notifyBackgroundOnly": case "checkUpdates": case "activityBubble":   // 共用設定
+                        case "notifyResults": case "notifyWaiting": case "notifyBackgroundOnly": case "checkUpdates": case "activityBubble": case "activityFull":   // 共用設定
                             if (value is bool) SetApp(key, value); break;
                         case "physicsEnabled": case "ceilingBounce":
                         case "throwPower": case "gravity": case "restitution": case "groundFriction": case "elasticity":

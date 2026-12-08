@@ -102,8 +102,8 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
   assert.equal(files.get(prefix + 'claude-sessions.json'), legacy, 'new writers must leave legacy sessions intact');
   // 心跳檔案（設定頁「上次收到訊息」）最多 30 秒寫一次：上面幾十次狀態寫入只寫了一次（2026-11-27）
   assert.equal(seenWrites, 1, `heartbeat written ${seenWrites} times`);
-  // 氣泡說明不寫指令參數、搜尋字串和關鍵字（2026-12-09）
-  const { detailOf } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+  // 氣泡說明，精簡模式（預設）：不寫指令參數、搜尋字串和關鍵字（2026-12-09）
+  const { detailOf, narrationOf, redact } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
   assert.equal(detailOf('Bash', { command: 'curl -H "Authorization: Bearer sk-secret" https://x' }), '跑 curl');
   assert.equal(detailOf('Bash', { command: 'TOKEN=abc /usr/bin/git push\nsecond line' }), '跑 git');
   assert.equal(detailOf('PowerShell', { command: '& "C:\\Tools\\x.exe" --key=1' }), '跑 x.exe');
@@ -114,7 +114,42 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
   assert.equal(detailOf('Read', { file_path: '\\\\server\\share\\x.txt' }), '讀 x.txt');
   assert.equal(detailOf('WebFetch', { url: 'not a url' }), '');
   assert.equal(detailOf('mcp__srv__do_thing', {}), 'srv: do_thing');
-  assert.ok(!detailOf('Bash', { command: 'curl -H "Authorization: Bearer sk-secret"' }).includes('sk-secret'));
+  // 完整模式：指令含參數、搜尋寫關鍵字，機密遮掉
+  assert.equal(detailOf('Bash', { command: 'git status --short' }, true), '跑 git status --short');
+  assert.equal(detailOf('Bash', { command: '\n  npm run build\nsecond line' }, true), '跑 npm run build …');
+  assert.equal(detailOf('Bash', { command: 'npm test', description: 'Run tests' }, true), 'Run tests：npm test');
+  assert.equal(detailOf('PowerShell', { description: 'List files' }, true), 'List files');
+  assert.equal(detailOf('Grep', { pattern: 'detailOf', path: 'C:\\a\\plugin' }, true), '搜尋「detailOf」（plugin）');
+  assert.equal(detailOf('Grep', { pattern: 'x', glob: '*.ts' }, true), '搜尋「x」（*.ts）');
+  assert.equal(detailOf('Grep', {}, true), '搜尋檔案內容');
+  assert.equal(detailOf('Grep', { pattern: 'password=hunter2' }, true), '搜尋「password=***」');
+  assert.equal(detailOf('WebSearch', { query: 'webview2 bubble' }, true), '查「webview2 bubble」');
+  assert.equal(detailOf('Bash', { command: 'x'.repeat(200) }, true).length, 80);
+  const leaks = [
+    ['curl -H "Authorization: Bearer abcdef123456" https://x', 'abcdef123456'],
+    ['TOKEN=abc123 git push', 'abc123'],
+    ['export GITHUB_TOKEN="ghp_aaaaaaaaaaaaaaaaaaaaaaaa"', 'ghp_'],
+    ['$env:API_KEY = "k-1234"', 'k-1234'],
+    ['mysql --password hunter2 -u root', 'hunter2'],
+    ['mysql --password=hunter2', 'hunter2'],
+    ['Connect -Credential $c -Token s3cr3t', 's3cr3t'],
+    ['git clone https://me:pa55@github.com/x/y', 'pa55'],
+    ['curl -u admin:pa55 https://x', 'pa55'],
+    ['curl "https://x/api?access_token=zzz999&a=1"', 'zzz999'],
+    ['echo sk-ant-api03-abcdefghijklmnopqrstuv', 'abcdefghij'],
+    ['aws AKIAABCDEFGHIJKLMNOP', 'AKIAABCDEF'],
+    ['jwt eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0.SflKxwRJSMeKKF2QT4', 'SflKxwRJ'],
+    ['xoxb-1234567890-abcdef', '1234567890'],
+  ];
+  for (const [cmd, secret] of leaks) assert.ok(!redact(cmd).includes(secret), `leaked ${secret}: ${redact(cmd)}`);
+  // 不該遮的照舊
+  for (const keep of ['git log --author=Takashi', 'npm run design=x', 'git show a1f2981', 'mkdir -p build/out'])
+    assert.equal(redact(keep), keep);
+  // Claude 呼叫工具前說的話（完整模式才用）
+  assert.equal(narrationOf([{ role: 'user', text: 'hi' }, { role: 'assistant', text: '先看 **register.ts** 的 `detailOf`。\n\n第二段' }, { role: 'assistant', text: '' }]), '先看 register.ts 的 detailOf。');
+  assert.equal(narrationOf([{ role: 'assistant', text: 'old' }, { role: 'user', text: '' }, { role: 'assistant', text: '' }]), '');
+  assert.equal(narrationOf([]), '');
+  assert.equal(narrationOf([{ role: 'assistant', text: '用 TOKEN=abc123 試試' }]), '用 TOKEN=*** 試試');
   // 看工作內容換台詞：只按指令文字分類，指令本身不寫進狀態（2026-12-09）
   const { workFlavor, mergeDay } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
   assert.equal(workFlavor('Bash', { command: 'npm test' }, false), 'testPass');

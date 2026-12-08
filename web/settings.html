@@ -163,7 +163,8 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 <div class="card" data-tab="claude">
   <div class="item"><div class="label">執行方式<small id="runNote"></small></div>
     <div class="ctl"><div class="seg" id="runMode"><button data-v="claude">跟著 Claude</button><button data-v="standalone">獨立執行</button></div></div></div>
-  <div class="item hidden" data-only="activityBubble"><div class="label">氣泡顯示 Claude 在做什麼（所有桌寵一起）<small>Claude Code 工作時，氣泡裡說一句「讀 Pet.cs」「改 index.html」或指令的說明；只寫檔名、網站主機名、指令說明或程式名，不寫對話內容、指令參數和搜尋關鍵字。改了約 5 秒內生效</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="activityBubble" aria-label="氣泡顯示 Claude 在做什麼"><span></span></label></div></div>
+  <div class="item hidden" data-only="activityBubble"><div class="label">氣泡顯示 Claude 在做什麼（所有桌寵一起）<small>Claude Code 工作時，氣泡裡說一句「讀 Pet.cs」「改 index.html」或指令的說明；只寫檔名、網站主機名、指令說明或程式名。改了約 5 秒內生效</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="activityBubble" aria-label="氣泡顯示 Claude 在做什麼"><span></span></label></div></div>
+  <div class="item hidden" data-only="activityFull"><div class="label">顯示完整內容<small>要先開上面那項。再加上指令參數、搜尋的關鍵字，和 Claude 呼叫工具前說的話；像密碼、token 的字串會換成 ***，但不保證都認得出來，分享畫面前建議關掉</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="activityFull" aria-label="氣泡顯示完整內容"><span></span></label></div></div>
 </div>
 <div class="card" data-tab="claude">
   <h2>系統通知 · 所有桌寵共用</h2>

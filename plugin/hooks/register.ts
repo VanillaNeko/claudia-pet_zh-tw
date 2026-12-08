@@ -132,45 +132,105 @@ async function ensurePet($: EngineInterface): Promise<void> {
 const BOOKKEEPING = new Set(['toolsearch', 'todowrite', 'sendmessage', 'subagenthandback', 'listagents', 'taskstop', 'schedulewakeup'])
 export const isBookkeeping = (tool: string) => BOOKKEEPING.has(tool.toLowerCase())
 
-// 氣泡顯示「正在做什麼」（設定「接入 Claude」頁的開關，桌寵開著時在狀態目錄放 activity-detail 這個檔案）。
-// 只寫一句短短的說明：檔案只留檔名、網址只留主機名，指令優先用 Claude 自己寫的 description；對話內容一律不寫
-const DETAIL_MAX = 60
-let detailOnAt = 0, detailOn = false
-async function detailEnabled($: EngineInterface): Promise<boolean> {
-  if (Date.now() - detailOnAt < 5000) return detailOn
-  detailOnAt = Date.now()
-  try { const d = await stateDir($); detailOn = !!d && await $.fs.exists(`${d}${sep}activity-detail`) } catch { detailOn = false }
-  return detailOn
+// 氣泡顯示「正在做什麼」：設定「接入 Claude」頁的兩個開關，桌寵開著時在狀態目錄放對應的檔案。
+//   activity-detail  說一句短短的說明：檔案只留檔名、網址只留主機名，指令只寫 Claude 給的說明或程式名，搜尋不寫關鍵字
+//   activity-full    顯示完整內容（預設關）：指令連參數、搜尋的關鍵字，Claude 呼叫工具前說的話也說出來。
+//                    寫進檔案前先遮掉看起來像密碼、token 的字串（見 redact），但遮不乾淨：分享畫面時建議關掉（2026-12-09）
+const DETAIL_MAX = 80
+let flagsAt = 0, detailOn = false, fullOn = false
+let lastSaid = ''   // 上一次氣泡裡說過的 Claude 那句話：同一句不重複說
+async function detailFlags($: EngineInterface): Promise<{ on: boolean; full: boolean }> {
+  if (Date.now() - flagsAt >= 5000) {
+    flagsAt = Date.now()
+    try {
+      const d = await stateDir($)
+      detailOn = !!d && await $.fs.exists(`${d}${sep}activity-detail`)
+      fullOn = detailOn && await $.fs.exists(`${d}${sep}activity-full`)
+    } catch { detailOn = fullOn = false }
+  }
+  return { on: detailOn, full: fullOn }
 }
 const baseName = (p: unknown) => typeof p === 'string' ? p.split(/[\\/]/).filter(Boolean).pop() ?? '' : ''
-// 指令只留程式名（第一個字、去掉路徑和引號）：指令後面的參數可能帶 token、密碼這類東西，不寫進狀態檔案（2026-12-09）
+// 精簡模式的指令只留程式名（第一個字、去掉路徑和引號）
 function commandName(c: unknown): string {
   if (typeof c !== 'string') return ''
   const words = c.trim().split(/\r?\n/)[0].split(/\s+/).map(w => w.replace(/^['"&(]+|['")]+$/g, ''))
   const word = words.find(w => w && !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w)) ?? ''   // 跳過開頭的 FOO=bar
   return baseName(word)
 }
+// 完整模式的指令：第一個非空行，有好幾行時後面加「…」
+function commandLine(c: unknown): string {
+  if (typeof c !== 'string') return ''
+  const lines = c.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+  return lines.length ? lines[0] + (lines.length > 1 ? ' …' : '') : ''
+}
 function hostOf(u: unknown): string { try { return new URL(String(u)).host } catch { return '' } }
-export function detailOf(tool: string, a: Record<string, unknown>): string {
+
+// 遮掉看起來像機密的字串，換成 ***：已知格式的 token、Authorization 標頭、網址裡的帳密、
+// 名字帶 password / token / secret / key 的變數和參數。照樣式認，認不出的（例如裸的一串亂碼）還是會顯示
+const SECRET_NAME = String.raw`[\w.-]*(?:passw(?:or)?d|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|credential|auth(?!or)|cookie|session[_-]?id|signature)[\w.-]*`
+const SECRET_FORMATS: [RegExp, string][] = [
+  [/\b(?:sk|rk|pk)-[A-Za-z0-9_-]{16,}/g, '***'],                         // OpenAI / Anthropic / Stripe 類
+  [/\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_\w{20,}/g, '***'],          // GitHub
+  [/\bglpat-[\w-]{20,}/g, '***'],                                           // GitLab
+  [/\bxox[abprs]-[\w-]{10,}/g, '***'],                                      // Slack
+  [/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g, '***'],                                // AWS access key
+  [/\bAIza[\w-]{30,}/g, '***'],                                             // Google API key
+  [/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}/g, '***'],                         // JWT
+  [/\b(Bearer|Basic|Token)\s+[\w.~+/=-]{6,}/gi, '$1 ***'],                   // Authorization 標頭
+  [/(\w+:\/\/)[^\s/:@]+:[^\s/@]+@/g, '$1***@'],                             // https://user:pass@host
+  [/((?:^|\s)(?:-u|--user)\s+)([^\s:]+):\S+/g, '$1$2:***'],                 // curl -u user:pass
+  // --password xxx、-Token xxx、/p:Password=xxx 這類參數（一個或兩個減號、斜線都算）
+  [new RegExp(String.raw`((?:^|\s)(?:--?|/)${SECRET_NAME}(?:\s+|[=:]))("[^"]*"|'[^']*'|[^\s"'」）]+)`, 'gi'), '$1***'],
+  // PASSWORD=xxx、$env:API_KEY = "xxx"、token: xxx、?access_token=xxx
+  [new RegExp(String.raw`(${SECRET_NAME}\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s"'&;,)」）]+)`, 'gi'), '$1***'],
+]
+export function redact(text: string): string {
+  for (const [re, to] of SECRET_FORMATS) text = text.replace(re, to)
+  return text
+}
+
+export function detailOf(tool: string, a: Record<string, unknown>, full = false): string {
   const t = tool.toLowerCase()
   const s = (v: unknown) => typeof v === 'string' ? v.trim() : ''
   let text = ''
-  if (t === 'bash' || t === 'powershell') text = s(a.description) || (commandName(a.command) && `跑 ${commandName(a.command)}`)
+  if (t === 'bash' || t === 'powershell') {
+    const why = s(a.description)
+    if (full) { const cmd = commandLine(a.command); text = why && cmd ? `${why}：${cmd}` : why || (cmd && `跑 ${cmd}`) }
+    else text = why || (commandName(a.command) && `跑 ${commandName(a.command)}`)
+  }
   else if (t === 'read') text = baseName(a.file_path) && `讀 ${baseName(a.file_path)}`
   else if (t === 'edit' || t === 'notebookedit') text = baseName(a.file_path ?? a.notebook_path) && `改 ${baseName(a.file_path ?? a.notebook_path)}`
   else if (t === 'write') text = baseName(a.file_path) && `寫 ${baseName(a.file_path)}`
-  // 搜尋的字串和上網查的關鍵字可能是私人內容，只說在做什麼
-  else if (t === 'grep') text = '搜尋檔案內容'
+  else if (t === 'grep') {
+    const where = baseName(a.path) || s(a.glob)
+    text = full && s(a.pattern) ? `搜尋「${s(a.pattern)}」${where ? `（${where}）` : ''}` : '搜尋檔案內容'
+  }
   else if (t === 'glob') text = s(a.pattern) && `找 ${s(a.pattern)}`
-  else if (t === 'websearch') text = '上網查資料'
+  else if (t === 'websearch') text = full && s(a.query) ? `查「${s(a.query)}」` : '上網查資料'
   else if (t === 'webfetch') text = hostOf(a.url) && `看 ${hostOf(a.url)}`
   else if (t === 'agent' || t === 'task') { const job = [s(a.subagent_type), s(a.description)].filter(Boolean).join('：'); text = job && `派 ${job}` }
   else if (t === 'skill') text = s(a.skill) && `用技能 ${s(a.skill)}`
   else if (t === 'askuserquestion') text = ''   // 問你問題：用她自己「有事問你」的台詞
   else if (t.startsWith('mcp__')) text = tool.split('__').slice(1).join(': ')
   else text = tool
+  return clip(full ? redact(text) : text)
+}
+const clip = (text: string) => {
   text = text.replace(/\s+/g, ' ').trim()
   return text.length > DETAIL_MAX ? text.slice(0, DETAIL_MAX - 1) + '…' : text
+}
+
+// 完整模式：Claude 這一步呼叫工具前說的話。從最新一則往回看助理訊息（文字和工具呼叫可能分成好幾則），碰到使用者訊息就停。
+// 只取最後一段文字的第一段（空行前），去掉 Markdown 的強調、行內程式碼記號，也遮掉機密
+export function narrationOf(rows: readonly { role: string; text?: string }[]): string {
+  for (let i = rows.length - 1; i >= 0 && rows[i].role === 'assistant'; i--) {
+    const t = (rows[i].text ?? '').trim()
+    if (!t) continue
+    const para = t.split(/\r?\n\s*\r?\n/)[0].replace(/[*`]+/g, '').replace(/^\s*[#>]+\s*/gm, '')
+    return clip(redact(para))
+  }
+  return ''
 }
 
 function poseForTool(tool: string): string {
@@ -339,14 +399,24 @@ export const register: Register = on => {
     void identify($).catch(() => {})   // 外掛在工作階段中途才載入（沒收到 session.start）時在這裡補問
     tools = 0
     mainBusy = true
+    lastSaid = ''
     await setState($, { pose: 'listening', event: 'UserPromptSubmit', tool: '', ts: now() })
     return next(e)
   })
 
   on('tool.call', async ($, e, next) => {
     const detail = async (): Promise<Partial<State>> => {
-      if (!(await detailEnabled($))) return {}
-      try { const d = detailOf(e.tool, e as unknown as Record<string, unknown>); return d ? { detail: d } : {} } catch { return {} }
+      const flags = await detailFlags($)
+      if (!flags.on) return {}
+      // 完整模式、主對話裡 Claude 先說了一句新的話：這次說她那句，之後的工具呼叫照舊說在做什麼
+      if (flags.full && !e.agentId) {
+        try {
+          const rows = await $.session.messages({ last: 8 })
+          const said = 'deny' in rows ? '' : narrationOf(rows)
+          if (said && said !== lastSaid) { lastSaid = said; return { detail: said } }
+        } catch {}
+      }
+      try { const d = detailOf(e.tool, e as unknown as Record<string, unknown>, flags.full); return d ? { detail: d } : {} } catch { return {} }
     }
     // 子代理自己的工具呼叫：主對話還在等它，她繼續派任務，不跟著它的每一步換成看書、工作（換來換去會閃），
     // 也不算進「一輪用了多少次工具」。子代理在背景跑時主對話的 Agent 呼叫馬上就返回，靠這裡把派任務續上（2026-11-24）
