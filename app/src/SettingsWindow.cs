@@ -9,15 +9,15 @@ using Microsoft.Web.WebView2.Wpf;
 
 namespace Claudia
 {
-    /// <summary>根据屏幕工作区限制设置窗口高度</summary>
+    /// <summary>根據螢幕工作區限制設定視窗高度</summary>
     static class WindowSize
     {
         public static double FitHeight(double h) => Math.Min(h, SystemParameters.WorkArea.Height - 40);
     }
 
     /// <summary>
-    /// 设置窗口（右键「设置…」）：加载 web/settings.html，
-    /// 页面通过 chrome.webview.postMessage 发 {cmd, ...}，Pet.HandleSettings 改完设置后用 Push 把最新状态推回页面
+    /// 設定視窗（右鍵「設定…」）：載入 web/settings.html，
+    /// 頁面通過 chrome.webview.postMessage 發 {cmd, ...}，Pet.HandleSettings 改完設定後用 Push 把最新狀態推回頁面
     /// </summary>
     sealed class SettingsWindow
     {
@@ -26,8 +26,8 @@ namespace Claudia
         readonly WebView2 web;
         public event Action Closed;
 
-        /// <summary>page：设置页 settings.html</summary>
-        public SettingsWindow(Pet pet, CoreWebView2Environment env, string page = "settings.html", string title = Store.AppName + " 设置", double width = 560, double height = 780)
+        /// <summary>page：設定頁 settings.html</summary>
+        public SettingsWindow(Pet pet, CoreWebView2Environment env, string page = "settings.html", string title = Store.AppName + " 設定", double width = 560, double height = 780)
         {
             this.pet = pet;
             web = new WebView2();
@@ -41,7 +41,7 @@ namespace Claudia
                 web.CoreWebView2.WebMessageReceived += (_, e) =>
                 {
                     if (Store.Json.DeserializeObject(e.WebMessageAsJson) is Dictionary<string, object> msg)
-                        try { pet.HandleSettings(msg); } catch (Exception ex) { Store.Log("设置出错: " + ex); }
+                        try { pet.HandleSettings(msg); } catch (Exception ex) { Store.Log("設定出錯: " + ex); }
                 };
                 web.CoreWebView2.NavigationCompleted += (_, __) =>
                 {
@@ -53,7 +53,7 @@ namespace Claudia
         }
 
         bool loaded; string pendingTab;
-        /// <summary>切到某个标签页（「新功能」卡片的「去看看」）；页面还没加载完就等加载完再切</summary>
+        /// <summary>切到某個標籤頁（「新功能」卡片的「去看看」）；頁面還沒載入完就等載入完再切</summary>
         public void ShowTab(string tab)
         {
             if (!loaded || web.CoreWebView2 == null) { pendingTab = tab; return; }
@@ -62,7 +62,7 @@ namespace Claudia
 
         public void Show() { window.Show(); window.Activate(); }
         public Size Size => new Size(window.ActualWidth, window.ActualHeight);
-        /// <summary>页面底部的提示条（多开请求没成功时说原因）</summary>
+        /// <summary>頁面底部的提示條（多開請求沒成功時說原因）</summary>
         public void Notice(string text)
         {
             try { web.CoreWebView2?.ExecuteScriptAsync($"notice({Store.Json.Serialize(text)})"); } catch { }

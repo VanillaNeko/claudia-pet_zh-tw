@@ -22,7 +22,7 @@ const {pathToFileURL}=require('url');
         if(context)charState.claude={pose:context,event:'PreToolUse',ts:Date.now()/1000};
       },context);
     }
-    // 14 × 7 = 98，过红温门槛 90
+    // 14 × 7 = 98，過紅溫門檻 90
     async function shake(count=14) { await page.evaluate(count=>{setMotionActive(true);for(let i=0;i<count;i++)shaken();},count); }
     await reset();await shake();await page.waitForTimeout(1300);
     assert.equal(await page.evaluate(()=>pose),'idle','emotion played during movement');
@@ -71,7 +71,7 @@ const {pathToFileURL}=require('url');
         tumbleHit({phase:'flight',edge,impactX:edge==='left'||edge==='right'?900:0,impactY:edge==='top'||edge==='bottom'?900:0});},{edge,rolls});
     }
     const seen=()=>page.evaluate(()=>window.seen);
-    // 撞边加火气：用力撞一次 +5（慢慢碰不算）；抽中碰边动作只按动作算：撞头 +7、摔倒 +9、摇晃 → 趴地 +12
+    // 撞邊加火氣：用力撞一次 +5（慢慢碰不算）；抽中碰邊動作只按動作算：撞頭 +7、摔倒 +9、搖晃 → 趴地 +12
     const ang=()=>page.evaluate(()=>Math.round(angerNow()));
     await reset();await page.evaluate(()=>{setMotionActive(true);tumblePolicy.random=()=>.99;tumbleHit({phase:'flight',edge:'left',impactX:900,impactY:0})});
     assert.equal(await ang(),5,'hard edge hit');
@@ -112,7 +112,7 @@ const {pathToFileURL}=require('url');
     await page.waitForFunction(()=>!tumble,null,{timeout:4000});assert.ok(!info.lines.getup.includes(await bubble()),'angry fall said the calm getting-up line');
     await page.waitForFunction(()=>pose==='redhot',null,{timeout:6000});
     assert.deepEqual(await seen(),['fallen','redhot'],'angry fall should stand straight up into the anger pose, not via idle');
-    // 这一撞才把火气顶过门槛（甩三下 21 + 摔倒 9 = 30，门槛 25）：直接气呼呼站起来（硬切到不耐烦、在它身上做站起来），不说「嘿咻」
+    // 這一撞才把火氣頂過門檻（甩三下 21 + 摔倒 9 = 30，門檻 25）：直接氣呼呼站起來（硬切到不耐煩、在它身上做站起來），不說「嘿咻」
     await reset();await shake(3);await hit('bottom');await page.evaluate(()=>setMotionActive(false));
     const cut=await page.evaluate(async()=>{
       for(const t0=performance.now();pose!=='annoyed'&&performance.now()-t0<6000;)await new Promise(r=>requestAnimationFrame(r));
@@ -122,7 +122,7 @@ const {pathToFileURL}=require('url');
     assert.equal(cut.pose,'annoyed');assert.equal(cut.src,'annoyed.webp','anger pose not hard-cut in');assert.equal(cut.spareOn,false);
     assert.ok(cut.stretch,'no stand-up motion on the anger pose');assert.ok(!info.lines.getup.includes(cut.line),'said a calm getting-up line before getting angry');
     const order=await seen();assert.deepEqual(order.slice(order.indexOf('fallen')),['fallen','annoyed'],'went through another pose between the fall and the anger');
-    // 有火气时撞头：停在揉头那张（bonk-2），不翻到揉着头笑的 bonk-3，再交叉淡入到生气，中间不回待机
+    // 有火氣時撞頭：停在揉頭那張（bonk-2），不翻到揉著頭笑的 bonk-3，再交叉淡入到生氣，中間不回待機
     await reset();await shake();await hit('top');await page.evaluate(()=>setMotionActive(false));
     const bonked=await page.evaluate(async()=>{
       const shown=new Set()

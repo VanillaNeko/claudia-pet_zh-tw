@@ -83,7 +83,7 @@
         if (next.bounced) {
           if (next.x === b.minX || next.x === b.maxX) impactX = Math.abs(s.vx);
           if (next.y === b.minY || next.y === b.maxY) impactY = Math.abs(s.vy);
-          if (next.y === b.maxY && s.vy > 0) landing = s.vy;   // 落地：往下落时撞到底边（Q 弹只在这时压，照 dsh-pet）
+          if (next.y === b.maxY && s.vy > 0) landing = s.vy;   // 落地：往下落時撞到底邊（Q 彈只在這時壓，照 dsh-pet）
           // Which edge took the harder hit (used by tumble.js).
           if (impactX || impactY) edge = impactX >= impactY ? (next.x === b.minX ? 'left' : 'right') : (next.y === b.minY ? 'top' : 'bottom');
         }

@@ -130,19 +130,19 @@ class ResourceUpdateTests(unittest.TestCase):
         self.assert_route(self.source)
 
     def test_video_only_idle_counts_as_role(self):
-        # 2026-11-27 起 Claude 角色的动画只有 .webm，没有精灵图也没有静态 idle：待机动画是视频也要认作角色
+        # 2026-11-27 起 Claude 角色的動畫只有 .webm，沒有精靈圖也沒有靜態 idle：待機動畫是影片也要認作角色
         (self.source / "idle.webp").unlink()
-        (self.source / "character.json").write_text('{"animations": {"idle": {"sheets": ["待机"], "loop": true}}}', encoding="utf-8")
+        (self.source / "character.json").write_text('{"animations": {"idle": {"sheets": ["待機"], "loop": true}}}', encoding="utf-8")
         self.assertNotIn("claude", store.manifest()["characters"])
         anim = self.source / store.ANIM_DIR
         anim.mkdir()
-        (anim / "待机.webm").write_bytes(b"video")
+        (anim / "待機.webm").write_bytes(b"video")
         info = store.manifest()["characters"]["claude"]
         self.assertEqual(info["sheets"], {})
-        self.assertEqual(info["defaultName"], "claude")   # 没写名字就用目录名；改名留空时恢复成它
-        self.assertEqual(list(info["videos"]), ["待机"])
-        root, mime = store.resolve_sprite("/characters/claude/anim/" + urllib.parse.quote("待机.webm"))
-        self.assertEqual((root, mime), (anim / "待机.webm", "video/webm"))
+        self.assertEqual(info["defaultName"], "claude")   # 沒寫名字就用目錄名；改名留空時恢復成它
+        self.assertEqual(list(info["videos"]), ["待機"])
+        root, mime = store.resolve_sprite("/characters/claude/anim/" + urllib.parse.quote("待機.webm"))
+        self.assertEqual((root, mime), (anim / "待機.webm", "video/webm"))
 
 
 if __name__ == "__main__":

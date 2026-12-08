@@ -375,7 +375,7 @@ class HubTests(unittest.TestCase):
         self.pets["2"].hub.request("add", value="claude", reply=lambda ok, error="": replies.append((ok, error)))
         self.assertTrue(pump(lambda: replies))
         self.assertFalse(replies[0][0])
-        self.assertIn("等它走了再试", replies[0][1])
+        self.assertIn("等它走了再試", replies[0][1])
         self.assertEqual(self.pets["main"].launched, [])
 
     def test_shared_setting_that_cannot_be_saved_is_not_applied(self):

@@ -8,8 +8,8 @@ namespace Claudia
 {
     sealed partial class Pet
     {
-        // ---------------- 设置页（settings.html）的状态和命令 ----------------
-        // 接入（Claude Code 插件、桌面端 MCP）由 Claudia 自己写配置，见 Pet.Claude.cs。
+        // ---------------- 設定頁（settings.html）的狀態和指令 ----------------
+        // 接入（Claude Code 外掛、桌面端 MCP）由 Claudia 自己寫配置，見 Pet.Claude.cs。
 
         public Dictionary<string, object> SettingsState()
         {
@@ -23,12 +23,12 @@ namespace Claudia
                 ["physicsEnabled"] = PhysicsEnabled, ["ceilingBounce"] = CeilingBounce,
                 ["physics"] = PhysicsRanges.ToDictionary(k => k.Key, k => PhysicsValue(k.Key)), ["physicsRanges"] = PhysicsRangesForPage(),
                 ["hideHotkey"] = HideHotkey, ["hotkeyFailed"] = hotkeyFailed && isLeader,
-                ["hotkeys"] = new[] { new Dictionary<string, object> { ["id"] = "off", ["label"] = "不用快捷键" } }
+                ["hotkeys"] = new[] { new Dictionary<string, object> { ["id"] = "off", ["label"] = "不用快速鍵" } }
                     .Concat(HotkeyChoices.Select(h => new Dictionary<string, object> { ["id"] = h.id, ["label"] = h.label })).ToList(),
                 ["character"] = current,
                 ["characters"] = Characters().Select(c =>
                 {
-                    // 默认名、配色用内存里的角色清单（LoadCharacters 扫过一遍了），不再每次读 character.json
+                    // 預設名、配色用記憶體裡的角色清單（LoadCharacters 掃過一遍了），不再每次讀 character.json
                     var info = manifest?["characters"] is Dictionary<string, object> all && all.TryGetValue(c.id, out var v) ? v as Dictionary<string, object> : null;
                     var d = new Dictionary<string, object>
                     {
@@ -43,8 +43,8 @@ namespace Claudia
                 ["runMode"] = Store.Standalone ? "standalone" : "claude",
                 ["pets"] = PetList(), ["maxPets"] = Store.MaxPets,
                 ["deskLayer"] = DeskLayer,
-                ["clickThrough"] = ClickThrough,   // 所有桌宠共用
-                ["checkUpdates"] = Store.AppOn("checkUpdates"), ["update"] = UpdateCheck.ForPage(isLeader && updateChecking),   // 检查更新（UpdateCheck.cs）
+                ["clickThrough"] = ClickThrough,   // 所有桌寵共用
+                ["checkUpdates"] = Store.AppOn("checkUpdates"), ["update"] = UpdateCheck.ForPage(isLeader && updateChecking),   // 檢查更新（UpdateCheck.cs）
             };
         }
 
@@ -60,27 +60,27 @@ namespace Claudia
                     switch (key)
                     {
                         case "clickBounce": case "tumbleActions": case "idleEnabled": case "idleFrequency": SetBehavior(key, value); break;
-                        case "notifyResults": case "notifyWaiting": case "notifyBackgroundOnly": case "checkUpdates":   // 共用设置
+                        case "notifyResults": case "notifyWaiting": case "notifyBackgroundOnly": case "checkUpdates":   // 共用設定
                             if (value is bool) SetApp(key, value); break;
                         case "physicsEnabled": case "ceilingBounce":
                         case "throwPower": case "gravity": case "restitution": case "groundFriction": case "elasticity":
                             SetPhysics(key, value); break;
                         case "size":
                             var v = Math.Min(1.6, Math.Max(0.6, Math.Round(Convert.ToDouble(value) * 100) / 100));
-                            // 拖滑块时每一下都会来：只改内存、跟着缩放，文件停下来再写；这一页自己已经显示了新值，不用整页重推
+                            // 拖滑塊時每一下都會來：只改記憶體、跟著縮放，檔案停下來再寫；這一頁自己已經顯示了新值，不用整頁重推
                             Store.Settings["size"] = v; Store.SaveSettingsSoon(); ApplySizes(v);
                             return;
-                        case "textSize":   // 单独调文字：同时记为解锁
+                        case "textSize":   // 單獨調文字：同時記為解鎖
                             Store.Settings["textSize"] = Math.Min(1.6, Math.Max(0.6, Math.Round(Convert.ToDouble(value) * 100) / 100));
                             Store.Settings["textLinked"] = false; Store.SaveSettingsSoon(); ApplySizes();
-                            return;   // 同上；解锁状态这一页自己已经改了
+                            return;   // 同上；解鎖狀態這一頁自己已經改了
                         case "textLinked": Store.Settings["textLinked"] = !(value is bool lb) || lb; Store.SaveSettings(); ApplySizes(); break;
                         case "showName": Store.Settings["showName"] = on; Store.SaveSettings(); Js($"setShowName({(on ? "true" : "false")})"); break;
-                        case "hideHotkey": if (value is string hk) SetApp("hideHotkey", hk); break;   // 共用设置：负责人重新注册
+                        case "hideHotkey": if (value is string hk) SetApp("hideHotkey", hk); break;   // 共用設定：負責人重新註冊
                         case "quotaStyle":
                             if (value is string qs && (qs == "text" || qs == "bars")) { Store.Settings["quotaStyle"] = qs; Store.SaveSettings(); Js($"setQuotaStyle({Q(qs)})"); }
                             break;
-                        case "runMode":   // 所有几只共用（Store.SetStandalone），别的那几只一秒内跟上
+                        case "runMode":   // 所有幾隻共用（Store.SetStandalone），別的那幾只一秒內跟上
                             if (value is string rm && (rm == "claude" || rm == "standalone")) { Store.SetStandalone(rm == "standalone"); CheckRunMode(); }
                             break;
                         case "deskLayer": SetDeskLayer(value); break;
@@ -92,7 +92,7 @@ namespace Claudia
                     break;
                 case "resetPhysics":
                     StopMotion();
-                    // Q 弹幅度（elasticity）2026-11-27 挪到「Q 弹」那组，不归「恢复默认手感」管
+                    // Q 彈幅度（elasticity）2026-11-27 挪到「Q 彈」那組，不歸「恢復預設手感」管
                     foreach (var setting in PhysicsRanges) if (setting.Key != "elasticity") Store.Settings.Remove(setting.Key);
                     Store.Settings.Remove("physicsEnabled"); Store.Settings.Remove("ceilingBounce");
                     Store.SaveSettings(); break;
@@ -104,7 +104,7 @@ namespace Claudia
                         Store.SaveSettings();
                         RefreshCharacterName(cid);
                         Js($"setName({Q(cid)}, {Q(Characters().First(x => x.id == cid).name)})");
-                        hub?.Report();   // 这个名字也是「位置与多开」里这一只的名字
+                        hub?.Report();   // 這個名字也是「位置與多開」裡這一隻的名字
                     }
                     break;
                 case "pet": HandlePetCommand(msg); break;
@@ -120,8 +120,8 @@ namespace Claudia
                         case "openUpstream": Open("https://github.com/lokicorvus/crosspet"); break;
                         case "openDshPet": Open("https://github.com/PC2005-cloud/dsh-pet"); break;
                         case "openAboutmePets": Open("https://github.com/hunmer/aboutme-pets"); break;
-                        case "checkUpdate": if (isLeader) CheckUpdateNow(); else hub?.Request("checkUpdate"); break;   // 现在检查：负责人去问
-                        case "openRelease":   // 下载页：只开 GitHub 上的地址
+                        case "checkUpdate": if (isLeader) CheckUpdateNow(); else hub?.Request("checkUpdate"); break;   // 現在檢查：負責人去問
+                        case "openRelease":   // 下載頁：只開 GitHub 上的地址
                             var page = UpdateCheck.Str(UpdateCheck.Load(), "url");
                             Open(page != null && page.StartsWith("https://github.com/", StringComparison.Ordinal) ? page : UpdateCheck.ReleasesPage); break;
                     }
@@ -130,9 +130,9 @@ namespace Claudia
             PushSettings();
         }
 
-        /// <summary>背景光晕：auto（跟着系统深浅色，深色模式下关）/ on / off</summary>
+        /// <summary>背景光暈：auto（跟著系統深淺色，深色模式下關）/ on / off</summary>
         static string AuraMode => Store.Settings.TryGetValue("auraMode", out var v) && v is string s && (s == "on" || s == "off") ? s : "auto";
 
-        static void Open(string target) { try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); } catch (Exception e) { Store.Log("打开失败: " + e.Message); } }
+        static void Open(string target) { try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); } catch (Exception e) { Store.Log("開啟失敗: " + e.Message); } }
     }
 }

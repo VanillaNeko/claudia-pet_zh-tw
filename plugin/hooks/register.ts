@@ -1,20 +1,20 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 // Claudia × Claude Code
-// 把会话里发生的事写成几个小文件，Claudia（桌宠）每 0.3 秒读一次：
-//   claude-state.json     现在在干什么（听你说、思考、读文件、跑命令、完成、出错、等你回答……）
-//   claude-session-*.json  每个会话独立写自己的状态
-//   claude-quota.json     5 小时 / 每周额度（session.measure 推来的）
-// 会话开始、你发消息时顺便看一眼桌宠在不在，不在就叫她出来（交给 claudia-pet.exe --ensure，见 app/src/Ensure.cs）。
-// 只写本机的状态文件，不改 Claude 的行为，出错也不影响会话。改自 CrossPet 的 Claude Code mod（MIT）。
+// 把工作階段裡發生的事寫成幾個小檔案，Claudia（桌寵）每 0.3 秒讀一次：
+//   claude-state.json     現在在幹什麼（聽你說、思考、讀檔案、跑指令、完成、出錯、等你回答……）
+//   claude-session-*.json  每個工作階段獨立寫自己的狀態
+//   claude-quota.json     5 小時 / 每週額度（session.measure 推來的）
+// 工作階段開始、你發訊息時順便看一眼桌寵在不在，不在就叫她出來（交給 claudia-pet.exe --ensure，見 app/src/Ensure.cs）。
+// 只寫本機的狀態檔案，不改 Claude 的行為，出錯也不影響工作階段。改自 CrossPet 的 Claude Code mod（MIT）。
 
-// Windows 有 USERPROFILE、用反斜杠；Linux 版（linux/）用 HOME 和斜杠。两边的桌宠读的都是 ~/.claudia/state
+// Windows 有 USERPROFILE、用反斜槓；Linux 版（linux/）用 HOME 和斜槓。兩邊的桌寵讀的都是 ~/.claudia/state
 let dir: string | undefined
 let sep = '\\'
 async function stateDir($: EngineInterface): Promise<string | undefined> {
   if (dir) return dir
   const custom = await $.env.get('CLAUDIA_STATE_DIR')
-  // 不放 AppData：Claude 商店版会把那里新建的文件重定向走（见 app/src/Store.cs）
+  // 不放 AppData：Claude 商店版會把那裡新建的檔案重定向走（見 app/src/Store.cs）
   const profile = await $.env.get('USERPROFILE')
   const home = profile ? undefined : await $.env.get('HOME')
   if (!profile && home) sep = '/'
@@ -28,8 +28,8 @@ async function write($: EngineInterface, file: string, data: unknown): Promise<v
 }
 
 type State = { pose: string; event: string; tool: string; ts: number; after?: string; afterTs?: number }
-// 心跳：设置页显示「上次收到消息」（只分到「刚刚 / 几分钟前」）。原来每次写状态都先等它写完，一次工具调用前后各一次；
-// 改成最多 30 秒写一次、不等它（谁先写谁后写都不影响，2026-11-27 Codex 复审）。动作状态照旧按顺序写完再继续：先后决定她演哪个动作
+// 心跳：設定頁顯示「上次收到訊息」（只分到「剛剛 / 幾分鐘前」）。原來每次寫狀態都先等它寫完，一次工具呼叫前後各一次；
+// 改成最多 30 秒寫一次、不等它（誰先寫誰後寫都不影響，2026-11-27 Codex 複審）。動作狀態照舊按順序寫完再繼續：先後決定她演哪個動作
 let seenAt = 0
 function heartbeat($: EngineInterface): void {
   const now = Date.now()
@@ -47,7 +47,7 @@ async function setState($: EngineInterface, state: State): Promise<void> {
       write($, 'claude-state.json', { ...state, sid, noticeV: 1 }),
       sid && write($, `claude-session-${encodeURIComponent(sid)}.json`, { sid, pose, event, ts }),
     ])
-  } catch {}   // 写不了就算了：不能影响 Claude
+  } catch {}   // 寫不了就算了：不能影響 Claude
 }
 
 // Durable per-session notifications avoid losing a short-lived state between pet polls.
@@ -66,8 +66,8 @@ async function notify($: EngineInterface, kind: 'complete' | 'error' | 'waiting'
   } catch {} // Notification failure must never affect a Claude session.
 }
 
-// 叫她出来：claudia-pet.exe（Linux 是 ~/.local/bin/claudia-pet）--ensure 自己判断（已经在跑、你刚从菜单退出过就不开），并用独立进程打开，不会跟着这个会话一起被关掉。
-// 一分钟内最多看一次；不等它跑完，失败也不影响 Claude
+// 叫她出來：claudia-pet.exe（Linux 是 ~/.local/bin/claudia-pet）--ensure 自己判斷（已經在跑、你剛從選單退出過就不開），並用獨立程序開啟，不會跟著這個工作階段一起被關掉。
+// 一分鐘內最多看一次；不等它跑完，失敗也不影響 Claude
 let lastEnsure = 0
 async function ensurePet($: EngineInterface): Promise<void> {
   if (Date.now() - lastEnsure < 60_000) return
@@ -82,7 +82,7 @@ async function ensurePet($: EngineInterface): Promise<void> {
 
 function poseForTool(tool: string): string {
   const t = tool.toLowerCase()
-  if (t === 'askuserquestion') return 'asking'  // 停下来问你问题、让你选
+  if (t === 'askuserquestion') return 'asking'  // 停下來問你問題、讓你選
   if (/read|grep|glob|list|view|cat/.test(t)) return 'reading'
   if (/write|edit|patch|replace|create/.test(t)) return 'writing'
   if (/web|fetch|browse|search|http/.test(t)) return 'searching'
@@ -90,10 +90,10 @@ function poseForTool(tool: string): string {
   return 'running'
 }
 
-// 额度：各窗口显示「已用」百分比（照 Claude 自己的样子，2026-11-07 起；以前写剩余），只给用得最多的那个标重置时间；
-// bars 给「额度条」样式用，里面照旧存剩余比例 left（网页按它算已用、钱袋档位）
+// 額度：各視窗顯示「已用」百分比（照 Claude 自己的樣子，2026-11-07 起；以前寫剩餘），只給用得最多的那個標重置時間；
+// bars 給「額度條」樣式用，裡面照舊存剩餘比例 left（網頁按它算已用、錢袋檔位）
 type Limit = { kind: string; percentUsed: number; resetsAt?: string }
-const LABEL: Record<string, string> = { five_hour: '5小时', seven_day: '本周', spend_limit: '花费' }
+const LABEL: Record<string, string> = { five_hour: '5小時', seven_day: '本週', spend_limit: '花費' }
 export function quotaOf(limits: Limit[]) {
   const shown = limits.filter(l => l.kind in LABEL)
   if (shown.length === 0) return null
@@ -116,19 +116,19 @@ export function quotaOf(limits: Limit[]) {
   return { text: parts.join(' ｜ '), low: top.percentUsed >= 90, bars }
 }
 
-// 空额度：网页按它不显示额度、不算紧张、不换钱袋档位
+// 空額度：網頁按它不顯示額度、不算緊張、不換錢袋檔位
 export const NO_QUOTA = { text: '', low: false, bars: [] as never[] }
 
-const BIG_JOB_TOOLS = 8   // 一轮里用了这么多次工具，完成时「得意」一下
+const BIG_JOB_TOOLS = 8   // 一輪裡用了這麼多次工具，完成時「得意」一下
 
 export const register: Register = on => {
   let tools = 0
   const now = () => Date.now() / 1000
-  // 子代理和主对话同时干活（2026-11-26 用户定）：派活以后主对话照常换动作（桌宠那边先播满派活的一圈）；
-  // 主对话这一轮结束、子代理还在跑，就重新派活；子代理全结束、主对话也闲着，回待机（桌宠先演派活的收尾）。
-  // 子代理的每一步只在主对话闲着时才写派活，不然主对话读文件、子代理又写派活，她会来回切。
-  // 子代理 2 分钟没动静（没收到它的结束事件）就当它结束了
-  const subagents = new Map<string, number>()   // agentId → 最后一次动静（秒）
+  // 子代理和主對話同時工作（2026-11-26 使用者定）：派任務以後主對話照常換動作（桌寵那邊先播滿派任務的一圈）；
+  // 主對話這一輪結束、子代理還在跑，就重新派任務；子代理全結束、主對話也閒著，回待機（桌寵先演派任務的收尾）。
+  // 子代理的每一步只在主對話閒著時才寫派任務，不然主對話讀檔案、子代理又寫派任務，她會來回切。
+  // 子代理 2 分鐘沒動靜（沒收到它的結束事件）就當它結束了
+  const subagents = new Map<string, number>()   // agentId → 最後一次動靜（秒）
   let mainBusy = false
   const liveSubagents = () => {
     const t = now()
@@ -140,8 +140,8 @@ export const register: Register = on => {
     mainBusy = false; subagents.clear()
     void ensurePet($).catch(() => {})
     await setState($, { pose: 'idle', event: 'SessionStart', tool: '', ts: now() })
-    // 这次会话 Claude Code 一个认得的额度都没报（换成别的模型 / 别家接口时就是这样）：写一份空额度把旧数字清掉，
-    // 不然桌宠会一直挂着上次官方账号的数（2026-11-15）。只有 usage() 真的拿到了结果才清，读不到（抛错）就不动
+    // 這次工作階段 Claude Code 一個認得的額度都沒報（換成別的模型 / 別家介面時就是這樣）：寫一份空額度把舊數字清掉，
+    // 不然桌寵會一直掛著上次官方賬號的數（2026-11-15）。只有 usage() 真的拿到了結果才清，讀不到（拋錯）就不動
     try {
       const q = quotaOf((await $.session.usage()).rateLimits ?? [])
       await write($, 'claude-quota.json', q ?? NO_QUOTA)
@@ -158,8 +158,8 @@ export const register: Register = on => {
   })
 
   on('tool.call', async ($, e, next) => {
-    // 子代理自己的工具调用：主对话还在等它，她继续派活，不跟着它的每一步换成看书、干活（换来换去会闪），
-    // 也不算进「一轮用了多少次工具」。子代理在后台跑时主对话的 Agent 调用马上就返回，靠这里把派活续上（2026-11-24）
+    // 子代理自己的工具呼叫：主對話還在等它，她繼續派任務，不跟著它的每一步換成看書、工作（換來換去會閃），
+    // 也不算進「一輪用了多少次工具」。子代理在背景跑時主對話的 Agent 呼叫馬上就返回，靠這裡把派任務續上（2026-11-24）
     if (e.agentId) {
       subagents.set(String(e.agentId), now())
       if (!mainBusy) await setState($, { pose: 'delegating', event: 'PreToolUse', tool: e.tool, ts: now() })
@@ -175,7 +175,7 @@ export const register: Register = on => {
   })
 
   on('turn.complete', async ($, e, next) => {
-    if (e.agentId) {   // 子代理做完：不庆祝、不发「完成」通知，主对话接着干；最后一个做完、主对话也闲着，回待机
+    if (e.agentId) {   // 子代理做完：不慶祝、不發「完成」通知，主對話接著幹；最後一個做完、主對話也閒著，回待機
       subagents.delete(String(e.agentId))
       if (!mainBusy && liveSubagents() === 0) await setState($, { pose: 'idle', event: 'SubagentsDone', tool: '', ts: now() })
       return next(e)
@@ -184,7 +184,7 @@ export const register: Register = on => {
     const pose = e.reason === 'answer' ? (tools >= BIG_JOB_TOOLS ? 'proud' : 'happy') : e.reason === 'aborted' ? 'surprised' : 'oops'
     tools = 0
     mainBusy = false
-    if (liveSubagents() > 0) {   // 主对话这一轮完了、子代理还在跑：先演完成（after），再重新派活
+    if (liveSubagents() > 0) {   // 主對話這一輪完了、子代理還在跑：先演完成（after），再重新派任務
       const ts = now()
       await setState($, { pose: 'delegating', event: 'Stop', tool: '', ts, after: pose, afterTs: ts })
     } else await setState($, { pose, event: 'Stop', tool: '', ts: now() })
@@ -193,7 +193,7 @@ export const register: Register = on => {
     return r
   })
 
-  // 要你授权 / MCP 要你填表：只认真的弹到你面前的那一刻
+  // 要你授權 / MCP 要你填表：只認真的彈到你面前的那一刻
   on('classic.Notification', async ($, e, next) => {
     const kind = String(e.notification_type ?? '').toLowerCase()
     if (kind === 'permission_prompt' || kind === 'elicitation_dialog') {
@@ -203,7 +203,7 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // 压缩上下文：只管主对话；手动 /compact 压完这一轮就结束了，得自己收尾
+  // 壓縮上下文：只管主對話；手動 /compact 壓完這一輪就結束了，得自己收尾
   on('session.compact', async ($, e, next) => {
     const shown = (e.trigger === 'manual' || e.trigger === 'auto') && !e.agentId
     if (shown) await setState($, { pose: 'compact', event: 'PreCompact', tool: '', ts: now() })

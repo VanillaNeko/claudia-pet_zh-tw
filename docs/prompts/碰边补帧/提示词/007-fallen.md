@@ -1,6 +1,6 @@
-这是这个会话里的又一次生图请求，规则和第一条消息一样：用图片生成功能出图，透明背景，正方形 1024x1024 或更大，只生成 1 张，不修改任何文件、不运行命令；最后一条回复只写生成图片的完整路径和一句话描述。
-只使用本条消息附带的 3 张图作参考（按顺序是 Image 1、Image 2、Image 3），不要参考这个会话里之前的图。
-本次画 fallen.png（摔倒·坐着揉头）。英文提示词如下：
+這是這個工作階段裡的又一次生圖請求，規則和第一條訊息一樣：用圖片生成功能出圖，透明背景，正方形 1024x1024 或更大，只生成 1 張，不修改任何檔案、不執行指令；最後一條回覆只寫生成圖片的完整路徑和一句話描述。
+只使用本條訊息附帶的 3 張圖作參考（按順序是 Image 1、Image 2、Image 3），不要參考這個工作階段裡之前的圖。
+本次畫 fallen.png（摔倒·坐著揉頭）。英文提示詞如下：
 
 You are drawing one frame of a short desktop-pet sprite sequence of a chibi character; her body proportions must match her animations.
 

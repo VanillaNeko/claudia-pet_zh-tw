@@ -1,9 +1,9 @@
-// claudia-pet 的 GNOME Shell 扩展：只负责「看」Claude 桌面端的窗口，把看到的告诉桌宠。
+// claudia-pet 的 GNOME Shell 擴充功能：只負責「看」Claude 桌面端的視窗，把看到的告訴桌寵。
 //
-// Wayland 下普通程序读不到别的窗口的位置，桌宠（XWayland 里的一个窗口）自己找不到 Claude；GNOME Shell 是窗口管理器，看得到。
-// 这里盯着 Claude 的主窗口：位置、大小、最小化、在不在当前工作区，以及叠在它上面的那些窗口的范围，
-// 一有变化就在会话总线上广播 io.github.kirito1207.ClaudiaPet.StateChanged(JSON)。桌宠收到后自己挪、自己藏。
-// 不改 Claude、不动任何窗口、不拦输入。
+// Wayland 下普通程式讀不到別的視窗的位置，桌寵（XWayland 裡的一個視窗）自己找不到 Claude；GNOME Shell 是視窗管理器，看得到。
+// 這裡盯著 Claude 的主視窗：位置、大小、最小化、在不在當前工作區，以及疊在它上面的那些視窗的範圍，
+// 一有變化就在工作階段總線上廣播 io.github.kirito1207.ClaudiaPet.StateChanged(JSON)。桌寵收到後自己挪、自己藏。
+// 不改 Claude、不動任何視窗、不攔輸入。
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
@@ -22,12 +22,12 @@ const IFACE_XML = `<node>
   </interface>
 </node>`;
 
-// Claude 桌面端：.desktop 叫 com.anthropic.Claude.desktop，窗口类名 com.anthropic.Claude
+// Claude 桌面端：.desktop 叫 com.anthropic.Claude.desktop，視窗類名 com.anthropic.Claude
 const CLAUDE_APP_IDS = ['com.anthropic.Claude.desktop', 'claude-desktop.desktop'];
 const CLAUDE_CLASSES = ['com.anthropic.Claude', 'claude-desktop', 'Claude'];
-const CLAUDE_EXES = ['claude-desktop'];   // 进程的可执行文件名：类名对不上时的兜底
+const CLAUDE_EXES = ['claude-desktop'];   // 程序的執行檔名：類名對不上時的兜底
 const PET_CLASS = 'claudia-pet';
-// 会把 Claude 盖住的窗口类型（菜单、提示、通知这些一闪而过的不算）
+// 會把 Claude 蓋住的視窗型別（選單、提示、通知這些一閃而過的不算）
 const COVER_TYPES = new Set([
     Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG,
     Meta.WindowType.UTILITY, Meta.WindowType.TOOLBAR, Meta.WindowType.SPLASHSCREEN,
@@ -39,8 +39,8 @@ function rectOf(r) {
 
 export default class ClaudiaPetExtension extends Extension {
     enable() {
-        this._handlers = [];           // [对象, 信号 id]：关掉扩展时一个个断开
-        this._windowHandlers = new Map();   // MetaWindow → [信号 id]
+        this._handlers = [];           // [物件, 訊號 id]：關掉擴充功能時一個個斷開
+        this._windowHandlers = new Map();   // MetaWindow → [訊號 id]
         this._last = '';
         this._pending = 0;
 
@@ -89,7 +89,7 @@ export default class ClaudiaPetExtension extends Extension {
         return PROTOCOL;
     }
 
-    // ---- 盯窗口 ----
+    // ---- 盯視窗 ----
     _connect(obj, signal, fn) {
         this._handlers.push([obj, obj.connect(signal, fn)]);
     }
@@ -97,7 +97,7 @@ export default class ClaudiaPetExtension extends Extension {
     _watchWindow(w) {
         if (!w || this._windowHandlers.has(w))
             return;
-        // Claude 的位置在拖动时每一帧都在变：马上报，不等空闲（桌宠跟得越紧越好）。别的窗口攒一下再报
+        // Claude 的位置在拖曳時每一幀都在變：馬上報，不等空閒（桌寵跟得越緊越好）。別的視窗攢一下再報
         const now = () => (this._isClaude(w) ? this._emit() : this._queue());
         const ids = [
             w.connect('position-changed', now),
@@ -144,7 +144,7 @@ export default class ClaudiaPetExtension extends Extension {
         return w.get_wm_class() === PET_CLASS || w.get_wm_class_instance() === PET_CLASS;
     }
 
-    // ---- 报告 ----
+    // ---- 報告 ----
     _queue() {
         if (this._pending)
             return;
@@ -167,10 +167,10 @@ export default class ClaudiaPetExtension extends Extension {
 
     _state() {
         const ws = global.workspace_manager.get_active_workspace();
-        // 当前工作区里（包括所有工作区都显示的）按层叠顺序排好，最下面的在前
+        // 當前工作區裡（包括所有工作區都顯示的）按層疊順序排好，最下面的在前
         const windows = global.display.sort_windows_by_stacking(
             global.get_window_actors().map(a => a.meta_window).filter(w => w && w.located_on_workspace(ws)));
-        // Claude 主窗口：没最小化的里面挑最大的；都最小化了就报最大的那个（桌宠据此知道 Claude 还开着、只是收起来了）
+        // Claude 主視窗：沒最小化的裡面挑最大的；都最小化了就報最大的那個（桌寵據此知道 Claude 還開著、只是收起來了）
         const claudes = windows.filter(w => this._isClaude(w));
         const all = global.get_window_actors().map(a => a.meta_window).filter(w => this._isClaude(w));
         const area = w => { const r = w.get_frame_rect(); return r.width * r.height; };
@@ -178,7 +178,7 @@ export default class ClaudiaPetExtension extends Extension {
         const shown = claudes.filter(w => !w.minimized);
         const main = shown.length ? pick(shown) : all.length ? pick(all) : null;
         const state = {protocol: PROTOCOL, found: !!main};
-        // 前台窗口全屏时报它的范围（桌面模式「全屏时让开」用；Wayland 原生窗口桌宠那边用 X11 看不到）
+        // 前景視窗全螢幕時報它的範圍（桌面模式「全螢幕時讓開」用；Wayland 原生視窗桌寵那邊用 X11 看不到）
         const fw = global.display.focus_window;
         state.focusFullscreen = fw && fw.is_fullscreen() && !fw.minimized && !this._isPet(fw) ? rectOf(fw.get_frame_rect()) : null;
         if (main) {
@@ -190,7 +190,7 @@ export default class ClaudiaPetExtension extends Extension {
             state.fullscreen = main.is_fullscreen();
             state.focused = global.display.focus_window === main;
             state.scale = global.display.get_monitor_scale(main.get_monitor());
-            // 叠在 Claude 上面的窗口（桌宠和一闪而过的菜单、提示不算）：桌宠落在这些范围里就藏起来
+            // 疊在 Claude 上面的視窗（桌寵和一閃而過的選單、提示不算）：桌寵落在這些範圍裡就藏起來
             const covers = [];
             const i = windows.indexOf(main);
             if (i >= 0) {

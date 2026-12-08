@@ -1,7 +1,7 @@
-请给桌宠 claudia-pet 的角色 claudia 生成一张立绘。这条消息由 Claude（另一个 AI 助手）代用户发来，用户最后会确认图片。
-规则：用你的图片生成功能出图，背景透明（transparent background / alpha），正方形 1024x1024 或更大，只生成 1 张；不要修改、移动或删除电脑上的任何文件，不需要运行命令；附图按顺序是 Image 1、Image 2、Image 3，用途写在下面的英文提示词里。
-生成完，最后一条回复只写：生成图片的完整路径，以及一句话描述画了什么。
-本次画 asking-4.png（有事问你·探身挥手）。英文提示词如下：
+請給桌寵 claudia-pet 的角色 claudia 生成一張立繪。這條訊息由 Claude（另一個 AI 助手）代使用者發來，使用者最後會確認圖片。
+規則：用你的圖片生成功能出圖，背景透明（transparent background / alpha），正方形 1024x1024 或更大，只生成 1 張；不要修改、移動或刪除電腦上的任何檔案，不需要執行指令；附圖按順序是 Image 1、Image 2、Image 3，用途寫在下面的英文提示詞裡。
+生成完，最後一條回覆只寫：生成圖片的完整路徑，以及一句話描述畫了什麼。
+本次畫 asking-4.png（有事問你·探身揮手）。英文提示詞如下：
 
 You are drawing one frame of a short desktop-pet sprite sequence of a chibi character; her body proportions must match her animations.
 

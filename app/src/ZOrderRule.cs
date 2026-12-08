@@ -5,28 +5,28 @@ namespace Claudia
 {
     static class ZOrderRule
     {
-        /// <summary>跟同一个 Claude 窗口的桌宠排成一组（2026-11-27，照 Codex 的方案）：从 Claude 往上看，看不见的窗口跳过，
-        /// 连着遇到的同组桌宠（窗口上贴着同一个 Claude 的标记）都算排好了；这一段里有自己就不用动。
-        /// 先碰到别的看得见的窗口，说明自己掉出了队伍，要插回 Claude 正上方。
-        /// 原来每只都要求「紧挨 Claude 的就是我」：两只跟同一个窗口时互相插队，每 0.1 秒（切窗口后每 1 毫秒）来回换一次</summary>
-        /// <param name="above">从紧挨 Claude 的那个往上，依次是 (窗口, 看不看得见, 它贴的标记：跟着哪个 Claude，没有是 0)</param>
+        /// <summary>跟同一個 Claude 視窗的桌寵排成一組（2026-11-27，照 Codex 的方案）：從 Claude 往上看，看不見的視窗跳過，
+        /// 連著遇到的同組桌寵（視窗上貼著同一個 Claude 的標記）都算排好了；這一段裡有自己就不用動。
+        /// 先碰到別的看得見的視窗，說明自己掉出了隊伍，要插回 Claude 正上方。
+        /// 原來每隻都要求「緊挨 Claude 的就是我」：兩隻跟同一個視窗時互相插隊，每 0.1 秒（切視窗後每 1 毫秒）來回換一次</summary>
+        /// <param name="above">從緊挨 Claude 的那個往上，依次是 (視窗, 看不看得見, 它貼的標記：跟著哪個 Claude，沒有是 0)</param>
         public static bool InClaudeStack(IEnumerable<(IntPtr h, bool visible, IntPtr mark)> above, IntPtr pet, IntPtr claude)
         {
             foreach (var (h, visible, mark) in above)
             {
                 if (h == pet) return true;
                 if (!visible) continue;
-                if (mark == claude && claude != IntPtr.Zero) continue;   // 同组的另一只
-                return false;   // 别的看得见的窗口
+                if (mark == claude && claude != IntPtr.Zero) continue;   // 同組的另一隻
+                return false;   // 別的看得見的視窗
             }
             return false;
         }
 
-        /// <summary>桌面和任务栏窗口类</summary>
+        /// <summary>桌面和工作列視窗類</summary>
         public static bool IsShell(string cls) =>
             cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd";
 
-        /// <summary>隐藏时只插到外部普通窗口下方，避开桌面、任务栏和自己的菜单。</summary>
+        /// <summary>隱藏時只插到外部普通視窗下方，避開桌面、工作列和自己的選單。</summary>
         public static bool TuckBelow(string frontClass, bool frontIsOurs) =>
             !frontIsOurs && !string.IsNullOrEmpty(frontClass) && !IsShell(frontClass);
 

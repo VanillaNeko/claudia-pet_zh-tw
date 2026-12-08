@@ -4,13 +4,13 @@ using System.Threading;
 
 namespace Claudia
 {
-    /// <summary>拖动时的鼠标「直通车」（2026-11-27 用户实测：扔出去的方向不对、有时停住不飞、跟手忽快忽慢）。
-    /// 原来松手时间是界面线程下一次轮到检查按键的那一刻：16 毫秒的计时器实际约 30 毫秒一次，界面线程一忙（每秒找一次
-    /// Claude 进程等）还会更晚，松手后鼠标往回带的那一小段也被当成松手前的轨迹，于是往反方向飞，或者算出来太慢就停住。
-    /// 这里在单独的线程上挂一个低级鼠标钩子，只在拖动时挂：
-    /// 1) 松开按键的准确时刻（系统给的时间戳，和 GetMouseMovePointsEx 的轨迹点同一个时钟），不看界面线程什么时候轮到；
-    /// 2) 鼠标一动就通知一次（由使用方合并），不用干等计时器。
-    /// 回调都在钩子线程上来，要回到界面线程再动窗口和网页</summary>
+    /// <summary>拖曳時的滑鼠「直通車」（2026-11-27 使用者實測：扔出去的方向不對、有時停住不飛、跟手忽快忽慢）。
+    /// 原來鬆手時間是介面執行緒下一次輪到檢查按鍵的那一刻：16 毫秒的計時器實際約 30 毫秒一次，介面執行緒一忙（每秒找一次
+    /// Claude 程序等）還會更晚，鬆手後滑鼠往回帶的那一小段也被當成鬆手前的軌跡，於是往反方向飛，或者算出來太慢就停住。
+    /// 這裡在單獨的執行緒上掛一個低階滑鼠掛鉤，只在拖曳時掛：
+    /// 1) 鬆開按鍵的準確時刻（系統給的時間戳，和 GetMouseMovePointsEx 的軌跡點同一個時鐘），不看介面執行緒什麼時候輪到；
+    /// 2) 滑鼠一動就通知一次（由使用方合併），不用幹等計時器。
+    /// 回呼都在掛鉤執行緒上來，要回到介面執行緒再動視窗和網頁</summary>
     sealed class DragHook
     {
         [StructLayout(LayoutKind.Sequential)]
@@ -30,12 +30,12 @@ namespace Claudia
 
         readonly Action onMove;
         readonly Action<uint> onUp;
-        readonly HookProc proc;   // 留着引用：交给系统的回调不能被回收
+        readonly HookProc proc;   // 留著引用：交給系統的回呼不能被回收
         volatile uint threadId;
         volatile bool stopped;
 
-        /// <param name="onMove">鼠标动了（钩子线程上，来得很密，使用方自己合并）</param>
-        /// <param name="onUp">松开了左键或右键，带系统时间戳（钩子线程上；按键交换过时哪个是主键由使用方判断）</param>
+        /// <param name="onMove">滑鼠動了（掛鉤執行緒上，來得很密，使用方自己合併）</param>
+        /// <param name="onUp">鬆開了左鍵或右鍵，帶系統時間戳（掛鉤執行緒上；按鍵交換過時哪個是主鍵由使用方判斷）</param>
         public DragHook(Action onMove, Action<uint> onUp)
         {
             this.onMove = onMove; this.onUp = onUp;
@@ -48,15 +48,15 @@ namespace Claudia
                 var hook = SetWindowsHookEx(WH_MOUSE_LL, proc, GetModuleHandle(null), 0);
                 ok = hook != IntPtr.Zero;
                 ready.Set();
-                if (!ok) { Store.Log("拖动用的鼠标钩子没挂上，退回按计时器判断松手"); return; }
+                if (!ok) { Store.Log("拖曳用的滑鼠掛鉤沒掛上，退回按計時器判斷鬆手"); return; }
                 try { while (!stopped && GetMessage(out _, IntPtr.Zero, 0, 0) > 0) { } }
                 finally { UnhookWindowsHookEx(hook); }
             }) { IsBackground = true, Name = "DragHook" }.Start();
-            ready.Wait(500);   // 等钩子挂上（通常不到 1 毫秒）；挂不上也不耽误，照旧按计时器
+            ready.Wait(500);   // 等掛鉤掛上（通常不到 1 毫秒）；掛不上也不耽誤，照舊按計時器
             Active = ok;
         }
 
-        /// <summary>钩子挂上了：松手时间可以信它</summary>
+        /// <summary>掛鉤掛上了：鬆手時間可以信它</summary>
         public bool Active { get; }
 
         public void Stop()
@@ -76,7 +76,7 @@ namespace Claudia
                     if (msg == WM_MOUSEMOVE) onMove();
                     else if (msg == WM_LBUTTONUP || msg == WM_RBUTTONUP) onUp(Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam).time);
                 }
-                catch { }   // 钩子里不能抛：这是系统回调
+                catch { }   // 掛鉤裡不能拋：這是系統回呼
             }
             return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
         }

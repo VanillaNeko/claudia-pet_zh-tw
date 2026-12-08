@@ -1,12 +1,12 @@
-// 补帧翻页（character.json 的 frames）：帧图都在、按顺序翻、停在最后一张、换姿态即停、减少动画只显示第一张、
-// 8 秒随机换图不插手、碰边整套播完回到待机。需要 Playwright（NODE_PATH 可指向自带运行时的 node_modules）和 Microsoft Edge。
+// 補幀翻頁（character.json 的 frames）：幀圖都在、按順序翻、停在最後一張、換姿態即停、減少動畫只顯示第一張、
+// 8 秒隨機換圖不插手、碰邊整套播完回到待機。需要 Playwright（NODE_PATH 可指向自帶執行時的 node_modules）和 Microsoft Edge。
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const { pathToFileURL } = require('url');
 const dir = path.resolve(__dirname, '../characters/claude');
 const info = JSON.parse(fs.readFileSync(path.join(dir, 'character.json'), 'utf8'));
 
-// 静态检查：每个图名都有文件，姿态归类（文件名 - 之前）和 frames 的键一致，时长个数对得上
+// 靜態檢查：每個圖名都有檔案，姿態歸類（檔名 - 之前）和 frames 的鍵一致，時長個數對得上
 for (const [pose, f] of Object.entries(info.frames)) {
   assert.ok(f.seq.length >= 2, `${pose}: frames need at least two images`);
   assert.ok(f.ms.length === f.seq.length - 1 || (f.loop && f.ms.length === f.seq.length), `${pose}: ms count`);
@@ -15,7 +15,7 @@ for (const [pose, f] of Object.entries(info.frames)) {
     assert.equal(name.split('-')[0], pose, `${name} would not be grouped under ${pose}`);
   }
 }
-// 碰边每段停留要够翻完
+// 碰邊每段停留要夠翻完
 const Tumble = require('../web/tumble.js');
 for (const steps of Object.values(Tumble.STEPS)) for (const [pose, ms] of steps) {
   const f = info.frames[pose]; if (!f) continue;
@@ -40,12 +40,12 @@ console.log('PASS: frames config (files, grouping, timings vs tumble steps)');
       m.sheets = {};
       for (const file of fs.readdirSync(path.join(dir, 'anim')).filter(f => f.endsWith('.webp')))
         m.sheets[file.replace('.webp', '')] = pathToFileURL(path.join(dir, 'anim', file)).href;
-      m.videos = {};   // 2026-11-27 起 Claude 角色的动画只有视频
+      m.videos = {};   // 2026-11-27 起 Claude 角色的動畫只有影片
       for (const file of fs.readdirSync(path.join(dir, 'anim')).filter(f => f.endsWith('.webm')))
         m.videos[file.replace('.webm', '')] = pathToFileURL(path.join(dir, 'anim', file)).href;
       await page.evaluate(m => { init({ characters: { claude: m } }); setCharacter('claude', true); setBehavior({ idleEnabled: false, clickBounce: false }) }, m);
       await page.waitForTimeout(500);
-      // 记下每次换图
+      // 記下每次換圖
       await page.evaluate(() => {
         window.shown = []
         const orig = showImage
@@ -58,7 +58,7 @@ console.log('PASS: frames config (files, grouping, timings vs tumble steps)');
       await page.evaluate(() => setPose('fallen'));
       if (reduced) {
         await page.waitForTimeout(1500);
-        // 减少动画时照样翻页（Linux 桌面关掉 GTK 动画时 WebKitGTK 会报减少动画，2026-11-23）
+        // 減少動畫時照樣翻頁（Linux 桌面關掉 GTK 動畫時 WebKitGTK 會報減少動畫，2026-11-23）
         assert.deepEqual(await shown(), ['fallen-1', 'fallen', 'fallen-m1', 'fallen-2'], 'reduced motion: frames still flip');
       } else {
         assert.equal(await page.evaluate(() => document.documentElement.classList.contains('flipping')), true);
@@ -67,7 +67,7 @@ console.log('PASS: frames config (files, grouping, timings vs tumble steps)');
         assert.deepEqual(log.map(s => s[0]), ['fallen-1', 'fallen', 'fallen-m1', 'fallen-2'], 'fallen frames in order');
         const gaps = log.slice(1).map((s, i) => s[1] - log[i][1]);
         assert.ok(Math.abs(gaps[0] - 300) < 120 && Math.abs(gaps[1] - 700) < 150 && Math.abs(gaps[2] - 200) < 120, `fallen frame timing ${gaps}`);
-        // 换帧不留重影：任何时刻最多一张图不透明度在 0 和 1 之间
+        // 換幀不留重影：任何時刻最多一張圖不透明度在 0 和 1 之間
         await page.evaluate(() => setPose('idle'));
         await page.waitForTimeout(500);
         const ghost = await page.evaluate(async () => {
@@ -82,14 +82,14 @@ console.log('PASS: frames config (files, grouping, timings vs tumble steps)');
         assert.equal(ghost, 0, 'frames cross-faded during flip (ghosting)');
         await page.waitForTimeout(1200);
         await clear();
-        // 停在最后一张：再等也不换
+        // 停在最後一張：再等也不換
         await page.waitForTimeout(1200);
         assert.equal((await shown()).length, 0, 'last frame held');
-        // 8 秒随机换图不插手
+        // 8 秒隨機換圖不插手
         await page.evaluate(() => { poseSince = Date.now() - 20000 });
         await page.waitForTimeout(2300);
         assert.equal((await shown()).length, 0, 'random 8 s switcher skipped a flip pose');
-        // 换姿态立刻停翻页
+        // 換姿態立刻停翻頁
         await clear();
         await page.evaluate(() => setPose('bonk'));
         await page.waitForTimeout(200);
@@ -100,8 +100,8 @@ console.log('PASS: frames config (files, grouping, timings vs tumble steps)');
         await page.evaluate(() => setPose('idle'));
         assert.equal(await page.evaluate(() => document.documentElement.classList.contains('flipping')), false);
 
-        // 循环翻页原来用派活测；2026-11-23 派活换成动画后，已经没有循环翻页的姿态了，这段删掉
-        // 碰边整套：碰底边、抽中摇晃 → 站不稳三张 → 趴地两张 → 直接站回待机（不演爬起）
+        // 迴圈翻頁原來用派任務測；2026-11-23 派任務換成動畫後，已經沒有迴圈翻頁的姿態了，這段刪掉
+        // 碰邊整套：碰底邊、抽中搖晃 → 站不穩三張 → 趴地兩張 → 直接站回待機（不演爬起）
         await clear();
         await page.evaluate(() => { tumblePolicy.hits = 6; tumblePolicy.throwStarted(); tumblePolicy.random = (r => () => r.shift() ?? .5)([0, .9]) });
         await page.evaluate(() => { setMotionActive(true); tumbleHit({ edge: 'bottom', impactY: 900, phase: 'fly' }); setMotionActive(false) });
@@ -109,9 +109,9 @@ console.log('PASS: frames config (files, grouping, timings vs tumble steps)');
         const seq = (await shown()).filter((s, i, a) => s !== a[i - 1]);
         assert.deepEqual(seq.slice(0, 8), ['stagger', 'stagger-m1', 'stagger-2', 'stagger-m2', 'stagger-3', 'faceplant', 'faceplant-m1', 'faceplant-2'], `tumble frames ${seq}`);
         assert.ok(!seq.some(s => s.startsWith('getup')), 'no getup frames any more');
-        // 站起来的伸展等站着的那段显示出来才做（2026-11-27），最多等 0.35 秒
+        // 站起來的伸展等站著的那段顯示出來才做（2026-11-27），最多等 0.35 秒
         await page.waitForFunction(() => $('impact').getAnimations().length > 0, null, { timeout: 1000 });
-        // 飞行中撞头：第一张停到飞行结束，停稳后才往后翻
+        // 飛行中撞頭：第一張停到飛行結束，停穩後才往後翻
         await page.waitForTimeout(800); await clear();
         await page.evaluate(() => { tumblePolicy.hits = 6; tumblePolicy.throwStarted(); tumblePolicy.random = () => 0; setMotionActive(true); tumbleHit({ edge: 'top', impactY: 900, phase: 'fly' }) });
         await page.waitForTimeout(1500);
@@ -119,7 +119,7 @@ console.log('PASS: frames config (files, grouping, timings vs tumble steps)');
         await page.evaluate(() => setMotionActive(false));
         await page.waitForTimeout(1500);
         assert.deepEqual((await shown()).filter((s, i, a) => s !== a[i - 1]).slice(0, 6), ['bonk', 'bonk-m0', 'bonk-m1', 'bonk-2', 'bonk-m2', 'bonk-3'], 'bonk flips on after landing');
-        // 还没到地上时点她（2026-11-27 用户定）：踉跄时点 → 一趴下就扶，不等趴满 1.7 秒；飞着撞头时点 → 一落地就回去
+        // 還沒到地上時點她（2026-11-27 使用者定）：踉蹌時點 → 一趴下就扶，不等趴滿 1.7 秒；飛著撞頭時點 → 一落地就回去
         await page.waitForTimeout(2500); await clear();
         await page.evaluate(() => { tumblePolicy.hits = 6; tumblePolicy.throwStarted(); tumblePolicy.random = (r => () => r.shift() ?? .5)([0, .9]) });
         await page.evaluate(() => { setMotionActive(true); tumbleHit({ edge: 'bottom', impactY: 900, phase: 'fly' }); setMotionActive(false) });

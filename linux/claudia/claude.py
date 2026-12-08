@@ -1,9 +1,9 @@
-"""接入 Claude、找 Claude 桌面端进程、--ensure、--mcp（对应 Windows 版 Pet.Claude.cs、Ensure.cs、Mcp.cs）。
+"""接入 Claude、找 Claude 桌面端程序、--ensure、--mcp（對應 Windows 版 Pet.Claude.cs、Ensure.cs、Mcp.cs）。
 
-两项接入，claudia-pet 自己改配置，改之前先备份（<文件>.bak-claudia-<时间>，只留 3 份）：
-  plugin  Claude Code 插件：把安装目录里的 plugin 文件夹加进 ~/.claude/settings.json 的 env.CLAUDE_CODE_PLUGIN_DIRS
-          （Linux 上多个目录用冒号隔开，和 PATH 一样；别人的照留）
-  mcp     桌面端 MCP：在 ~/.config/Claude/claude_desktop_config.json 的 mcpServers 里加 claudia-pet → claudia-pet --mcp
+兩項接入，claudia-pet 自己改配置，改之前先備份（<檔案>.bak-claudia-<時間>，只留 3 份）：
+  plugin  Claude Code 外掛：把安裝目錄裡的 plugin 資料夾加進 ~/.claude/settings.json 的 env.CLAUDE_CODE_PLUGIN_DIRS
+          （Linux 上多個目錄用冒號隔開，和 PATH 一樣；別人的照留）
+  mcp     桌面端 MCP：在 ~/.config/Claude/claude_desktop_config.json 的 mcpServers 裡加 claudia-pet → claudia-pet --mcp
 """
 import fcntl
 import json
@@ -77,13 +77,13 @@ def _backup(path):
 def set_plugin(install):
     pd = plugin_dir()
     if install and not (pd / ".claude-plugin" / "plugin.json").exists():
-        raise RuntimeError(f"没找到插件文件夹：{pd}\n请用完整的安装包重新安装 {store.APP_NAME}。")
+        raise RuntimeError(f"沒找到外掛資料夾：{pd}\n請用完整的安裝包重新安裝 {store.APP_NAME}。")
     f = claude_settings()
     if not install and not plugin_installed():
-        return "没有接入过 Claude Code 插件，不用撤销。"
+        return "沒有接入過 Claude Code 外掛，不用撤銷。"
     settings = store.read_json(f)
     if settings is None and f.exists():
-        raise RuntimeError(f"读不懂 {f}，这次没有改。")
+        raise RuntimeError(f"讀不懂 {f}，這次沒有改。")
     settings = settings or {}
     dirs = [d for d in _plugin_dirs(settings) if not _same_path(d, pd)]
     if install:
@@ -99,17 +99,17 @@ def set_plugin(install):
         settings.pop("env", None)
     backup = _backup(f)
     store.write_json(f, settings)
-    msg = "已接入 Claude Code 插件。新开的 Code 会话生效。" if install else "已撤销 Claude Code 插件。"
-    return msg + f"\n\n改了：{f}" + (f"\n备份：{backup}" if backup else "")
+    msg = "已接入 Claude Code 外掛。新開的 Code 工作階段生效。" if install else "已撤銷 Claude Code 外掛。"
+    return msg + f"\n\n改了：{f}" + (f"\n備份：{backup}" if backup else "")
 
 
 def set_mcp(install):
     f = desktop_config()
     if not install and not mcp_installed():
-        return "没有接入过 Claude 桌面端，不用撤销。"
+        return "沒有接入過 Claude 桌面端，不用撤銷。"
     cfg = store.read_json(f)
     if cfg is None and f.exists():
-        raise RuntimeError(f"读不懂 {f}，这次没有改。")
+        raise RuntimeError(f"讀不懂 {f}，這次沒有改。")
     cfg = cfg or {}
     servers = cfg.get("mcpServers")
     if not isinstance(servers, dict):
@@ -122,30 +122,30 @@ def set_mcp(install):
         cfg.pop("mcpServers", None)
     backup = _backup(f)
     store.write_json(f, cfg)
-    msg = "已接入 Claude 桌面端。完全退出 Claude 再打开后生效。" if install else "已撤销 Claude 桌面端的接入。重开 Claude 后生效。"
-    return msg + f"\n\n改了：{f}" + (f"\n备份：{backup}" if backup else "")
+    msg = "已接入 Claude 桌面端。完全退出 Claude 再開啟後生效。" if install else "已撤銷 Claude 桌面端的接入。重開 Claude 後生效。"
+    return msg + f"\n\n改了：{f}" + (f"\n備份：{backup}" if backup else "")
 
 
 def seen_text():
     try:
         ts = float((store.STATE / "seen-plugin").read_text().strip())
     except (OSError, ValueError):
-        return "还没收到过消息：新开一个 Code 会话、让她干点活试试"
+        return "還沒收到過訊息：新開一個 Code 工作階段、讓她乾點活試試"
     ago = time.time() - ts
     if ago < 60:
-        when = "刚刚"
+        when = "剛剛"
     elif ago < 3600:
-        when = f"{int(ago // 60)} 分钟前"
+        when = f"{int(ago // 60)} 分鐘前"
     elif ago < 86400:
-        when = f"{int(ago // 3600)} 小时前"
+        when = f"{int(ago // 3600)} 小時前"
     else:
         when = f"{int(ago // 86400)} 天前"
-    return "上次收到消息：" + when
+    return "上次收到訊息：" + when
 
 
-# ---------------- GNOME Shell 扩展（跟着 Claude 窗口） ----------------
-# 装到 ~/.local/share/gnome-shell/extensions/<uuid>，再把 uuid 加进 org.gnome.shell 的 enabled-extensions。
-# Wayland 下 GNOME Shell 只在登录时加载扩展：装好、更新、撤销都要注销重新登录一次（是电脑的登录，不是 Claude 账号）
+# ---------------- GNOME Shell 擴充功能（跟著 Claude 視窗） ----------------
+# 裝到 ~/.local/share/gnome-shell/extensions/<uuid>，再把 uuid 加進 org.gnome.shell 的 enabled-extensions。
+# Wayland 下 GNOME Shell 只在登入時載入擴充功能：裝好、更新、撤銷都要登出重新登入一次（是電腦的登入，不是 Claude 賬號）
 EXTENSION_UUID = "claudia-pet@kirito1207.github.io"
 
 
@@ -183,16 +183,16 @@ def set_gnome_extension(install):
     from gi.repository import Gio
     st = _shell_settings()
     if st is None:
-        raise RuntimeError("这台电脑不是 GNOME 桌面，用不了这个扩展；她会一直待在桌面上。")
+        raise RuntimeError("這臺電腦不是 GNOME 桌面，用不了這個擴充功能；她會一直待在桌面上。")
     dst = extension_dst()
     if not install and not dst.exists() and EXTENSION_UUID not in st.get_strv("enabled-extensions"):
-        return "没有装过 GNOME 扩展，不用撤销。"
+        return "沒有裝過 GNOME 擴充功能，不用撤銷。"
     enabled = [u for u in st.get_strv("enabled-extensions") if u != EXTENSION_UUID]
     disabled = [u for u in st.get_strv("disabled-extensions") if u != EXTENSION_UUID]
     if install:
         src = extension_src()
         if not (src / "metadata.json").exists():
-            raise RuntimeError(f"没找到扩展文件夹：{src}\n请用完整的安装包重新安装 {store.APP_NAME}。")
+            raise RuntimeError(f"沒找到擴充功能資料夾：{src}\n請用完整的安裝包重新安裝 {store.APP_NAME}。")
         tmp = dst.with_name(dst.name + ".new")
         if tmp.exists():
             shutil.rmtree(tmp)
@@ -208,32 +208,32 @@ def set_gnome_extension(install):
     st.set_strv("disabled-extensions", disabled)
     Gio.Settings.sync()
     if install:
-        return ("已装好 GNOME 扩展。\n\n注销电脑、重新登录后生效（是 Ubuntu 的登录，Claude 账号不受影响）。"
-                "生效后，在「位置与多开」里把她改成待在「Claude 窗口里」。" + f"\n\n装在：{dst}")
-    return "已撤销 GNOME 扩展。注销重新登录后完全卸掉；在那之前她已经待在桌面上了。"
+        return ("已裝好 GNOME 擴充功能。\n\n登出電腦、重新登入後生效（是 Ubuntu 的登入，Claude 賬號不受影響）。"
+                "生效後，在「位置與多開」裡把她改成待在「Claude 視窗裡」。" + f"\n\n裝在：{dst}")
+    return "已撤銷 GNOME 擴充功能。登出重新登入後完全卸掉；在那之前她已經待在桌面上了。"
 
 
 def integrations(extension_running=False):
     plugin, mcp = plugin_installed(), mcp_installed()
     rows = [
-        {"id": "plugin", "label": "Claude Code 插件", "installed": plugin,
-         "note": "Code 会话的工作状态和额度；会话开始时叫她出来。新开的会话生效",
+        {"id": "plugin", "label": "Claude Code 外掛", "installed": plugin,
+         "note": "Code 工作階段的工作狀態和額度；工作階段開始時叫她出來。新開的工作階段生效",
          "detail": seen_text() if plugin else None},
         {"id": "mcp", "label": "Claude 桌面端（MCP）", "installed": mcp,
-         "note": "Claude 一打开就叫她出来，只用对话时也在（对话里没有工作状态）。重开 Claude 生效"},
+         "note": "Claude 一開啟就叫她出來，只用對話時也在（對話裡沒有工作狀態）。重開 Claude 生效"},
     ]
     if gnome_session():
         installed = extension_installed()
         rows.append({
-            "id": "gnome", "label": "GNOME 扩展（跟着 Claude 窗口）", "installed": installed,
-            "note": "Wayland 下她自己看不到 Claude 的窗口，要这个扩展告诉她。接入后注销电脑、重新登录一次生效（不是 Claude 账号）",
-            "detail": "正在运行：可以在「位置与多开」里让她待在 Claude 窗口里" if extension_running
-            else "已装好，注销电脑、重新登录后生效" if installed else None,
+            "id": "gnome", "label": "GNOME 擴充功能（跟著 Claude 視窗）", "installed": installed,
+            "note": "Wayland 下她自己看不到 Claude 的視窗，要這個擴充功能告訴她。接入後登出電腦、重新登入一次生效（不是 Claude 賬號）",
+            "detail": "正在執行：可以在「位置與多開」裡讓她待在 Claude 視窗裡" if extension_running
+            else "已裝好，登出電腦、重新登入後生效" if installed else None,
         })
     return rows
 
 
-# ---------------- Claude 桌面端进程 ----------------
+# ---------------- Claude 桌面端程序 ----------------
 _CLK = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
 
 
@@ -248,7 +248,7 @@ def _boot_time():
 
 
 def claude_app_pids():
-    """Claude 桌面端的主进程（…/claude-desktop，不带 --type= 的那个）；Claude Code 命令行（claude）不算"""
+    """Claude 桌面端的主程序（…/claude-desktop，不帶 --type= 的那個）；Claude Code 指令列（claude）不算"""
     found = {}
     for entry in os.scandir("/proc"):
         if not entry.name.isdigit():
@@ -270,7 +270,7 @@ def claude_app_pids():
 
 
 def claude_started_at():
-    """Claude 桌面端最早的那个主进程是什么时候开的（unix 秒）；没开返回 None"""
+    """Claude 桌面端最早的那個主程序是什麼時候開的（unix 秒）；沒開返回 None"""
     first, boot = None, _boot_time()
     for pid in claude_app_pids():
         try:
@@ -282,7 +282,7 @@ def claude_started_at():
     return first
 
 
-# ---------------- 单实例 ----------------
+# ---------------- 單執行個體 ----------------
 def lock_path(pid_id):
     return store.RUN / f"{pid_id}.lock"
 
@@ -308,7 +308,7 @@ def pet_running(pid_id="main"):
 
 
 def take_lock(pid_id):
-    """拿到这一只的锁返回文件描述符（进程退出前一直开着），已经有一个在跑返回 None"""
+    """拿到這一隻的鎖返回檔案描述符（程序退出前一直開著），已經有一個在跑返回 None"""
     store.RUN.mkdir(parents=True, exist_ok=True)
     fd = os.open(lock_path(pid_id), os.O_RDWR | os.O_CREAT, 0o600)
     try:
@@ -320,7 +320,7 @@ def take_lock(pid_id):
 
 
 def send_command(cmd, pid_id="main"):
-    """给正在跑的那一只发一句话（show / toggle / quit），发出去了返回 True"""
+    """給正在跑的那一隻發一句話（show / toggle / quit），發出去了返回 True"""
     import socket
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     try:
@@ -340,31 +340,31 @@ USER_QUIT_FLAG = store.DATA / "user-quit"
 
 
 def launch(args):
-    """起一个独立的进程（新会话、不继承输入输出）：插件和 MCP 都是 Claude 的子进程，Claude 关掉时不能把她一起带走"""
+    """起一個獨立的程序（新工作階段、不繼承輸入輸出）：外掛和 MCP 都是 Claude 的子程序，Claude 關掉時不能把她一起帶走"""
     try:
-        # MCP 服务一直开着：桌宠退出后要收掉，不然留一个僵尸进程
+        # MCP 服務一直開著：桌寵退出後要收掉，不然留一個殭屍程序
         p = store.reap(subprocess.Popen([store.launcher(), *args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                         stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True, cwd=str(Path.home())))
-        return f"已打开（独立进程 {p.pid}）"
+        return f"已開啟（獨立程序 {p.pid}）"
     except OSError as e:
-        return "打开失败：" + str(e)
+        return "開啟失敗：" + str(e)
 
 
 def ensure():
-    """Claude Code 插件、桌面端 MCP 用它把桌宠叫出来；返回这次的结果（写进日志）"""
-    if pet_running("leader"):   # 有负责人就是在跑（每只平级，见 pethub.py）
-        return "已经在跑"
+    """Claude Code 外掛、桌面端 MCP 用它把桌寵叫出來；返回這次的結果（寫進記錄檔）"""
+    if pet_running("leader"):   # 有負責人就是在跑（每隻平級，見 pethub.py）
+        return "已經在跑"
     if USER_QUIT_FLAG.exists():
         quit_at = USER_QUIT_FLAG.stat().st_mtime
         claude_at = claude_started_at()
         if claude_at is None or claude_at <= quit_at:
-            return "不打开：你从菜单退出过，这个 Claude 是在那之前就开着的"
+            return "不開啟：你從選單退出過，這個 Claude 是在那之前就開著的"
     return launch([BY_CLAUDE_ARG])
 
 
 def mcp_serve():
-    """写在 Claude 桌面端配置里的本地 MCP 服务：不提供工具，只借 MCP 的生命周期把她叫出来。一行一个 JSON-RPC 消息"""
-    store.log("MCP 服务启动：" + ensure())
+    """寫在 Claude 桌面端配置裡的本地 MCP 服務：不提供工具，只借 MCP 的生命週期把她叫出來。一行一個 JSON-RPC 訊息"""
+    store.log("MCP 服務啟動：" + ensure())
     out = sys.stdout
     for line in sys.stdin:
         line = line.strip()
@@ -384,17 +384,17 @@ def mcp_serve():
                 "protocolVersion": p.get("protocolVersion") if isinstance(p.get("protocolVersion"), str) else "2024-11-05",
                 "capabilities": {"tools": {}},
                 "serverInfo": {"name": store.APP_NAME, "version": store.version()},
-                "instructions": store.APP_NAME + " 是 Claude 娘桌宠，只借这个连接跟着 Claude 打开和关闭，不提供工具。",
+                "instructions": store.APP_NAME + " 是 Claude 娘桌寵，只借這個連線跟著 Claude 開啟和關閉，不提供工具。",
             }
         elif method == "ping":
             reply["result"] = {}
         elif method == "tools/list":
             reply["result"] = {"tools": []}
         else:
-            reply["error"] = {"code": -32601, "message": f"{store.APP_NAME} 不提供这个功能：{method}"}
+            reply["error"] = {"code": -32601, "message": f"{store.APP_NAME} 不提供這個功能：{method}"}
         try:
             out.write(json.dumps(reply, ensure_ascii=False) + "\n")
             out.flush()
         except OSError:
             break
-    store.log("MCP 服务结束（Claude 关掉了连接）")
+    store.log("MCP 服務結束（Claude 關掉了連線）")

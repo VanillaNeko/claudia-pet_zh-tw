@@ -3,10 +3,10 @@ using System.IO;
 
 namespace Claudia
 {
-    /// <summary>立绘请求 https://claudia.data/characters/&lt;角色&gt;/&lt;图&gt; → 角色目录里的文件；
-    /// 动画精灵图 https://claudia.data/characters/&lt;角色&gt;/anim/&lt;图&gt; → 角色目录\anim 里的文件。
-    /// 只认这两种形状、只给 .webp / .png，别的（设置、character.json、目录跳转）一律不给。
-    /// 不依赖 WebView2</summary>
+    /// <summary>立繪請求 https://claudia.data/characters/&lt;角色&gt;/&lt;圖&gt; → 角色目錄裡的檔案；
+    /// 動畫精靈圖 https://claudia.data/characters/&lt;角色&gt;/anim/&lt;圖&gt; → 角色目錄\anim 裡的檔案。
+    /// 只認這兩種形狀、只給 .webp / .png，別的（設定、character.json、目錄跳轉）一律不給。
+    /// 不依賴 WebView2</summary>
     static class SpritePath
     {
         public const string AnimDir = "anim";
@@ -22,7 +22,7 @@ namespace Claudia
             var name = Uri.UnescapeDataString(parts[parts.Length - 1]);
             if (!SafeSegment(character) || !SafeSegment(name)) return false;
             var ext = Path.GetExtension(name).ToLowerInvariant();
-            if (ext != ".webp" && ext != ".png" && !(anim && ext == ".webm")) return false;   // .webm 只在 anim\ 里（2026-11-25 试验视频播放）
+            if (ext != ".webp" && ext != ".png" && !(anim && ext == ".webm")) return false;   // .webm 只在 anim\ 裡（2026-11-25 試驗影片播放）
             var root = Path.GetFullPath(charactersRoot).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
             var full = anim ? Path.GetFullPath(Path.Combine(root, character, AnimDir, name)) : Path.GetFullPath(Path.Combine(root, character, name));
             if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return false;
@@ -31,8 +31,8 @@ namespace Claudia
             return true;
         }
 
-        // 一段目录名 / 文件名：解码后不能是空、. 、..，不能带路径分隔符、盘符冒号、Windows 不认的字符，结尾不能是点或空格
-        // （Windows 会悄悄去掉结尾的点和空格，换成另一个文件）。按 Windows 文件名规则校验
+        // 一段目錄名 / 檔名：解碼後不能是空、. 、..，不能帶路徑分隔符、磁碟機代號冒號、Windows 不認的字元，結尾不能是點或空格
+        // （Windows 會悄悄去掉結尾的點和空格，換成另一個檔案）。按 Windows 檔名規則校驗
         const string Bad = "/\\:*?\"<>|";
         static bool SafeSegment(string s)
         {

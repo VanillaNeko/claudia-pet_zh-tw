@@ -120,7 +120,7 @@ $errors = @($comp.GetDiagnostics() | Where-Object { $_.Severity -eq [Microsoft.C
 if ($errors.Count) { $errors | Select-Object -First 30 | ForEach-Object { Write-Host ("ERR " + $_.ToString().Replace($root + '\', '')) }; throw "compile failed: $($errors.Count) error(s)" }
 
 Assert-BuildOutput
-# 物理参数表三端共用（web/physics.json）：缺项、范围不对就不打包，免得装出去拖动不扔、Q 弹不压
+# 物理參數列三端共用（web/physics.json）：缺項、範圍不對就不打包，免得裝出去拖曳不扔、Q 彈不壓
 $physics = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'web\physics.json') | ConvertFrom-Json
 foreach ($k in 'throwPower', 'gravity', 'restitution', 'groundFriction', 'elasticity') {
     $p = $physics.$k

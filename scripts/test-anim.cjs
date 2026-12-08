@@ -1,4 +1,4 @@
-// 动画动作（claude-pet 动作包，2026-11-27 起只有 .webm 视频；精灵图播放器另用页面里画的小图测）：播放、对齐、睡觉来回播、再见的帧段；有动画的姿态没有静态图，省电 / 减少动画照样播，读不到改播待机动画。
+// 動畫動作（claude-pet 動作包，2026-11-27 起只有 .webm 影片；精靈圖播放器另用頁面裡畫的小圖測）：播放、對齊、睡覺來回播、再見的幀段；有動畫的姿態沒有靜態圖，省電 / 減少動畫照樣播，讀不到改播待機動畫。
 // Requires Playwright (NODE_PATH may point to the bundled runtime's node_modules).
 const { chromium } = require('playwright')
 const fs = require('fs')
@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..')
 const dir = path.join(root, 'characters/claude')
 const url = f => pathToFileURL(f).href
 
-// 和 Store.Manifest 同一套规则：文件名去掉 -2、-3 是姿态名；anim\ 里是精灵图
+// 和 Store.Manifest 同一套規則：檔名去掉 -2、-3 是姿態名；anim\ 裡是精靈圖
 function manifest() {
   const info = JSON.parse(fs.readFileSync(path.join(dir, 'character.json'), 'utf8').replace(/^﻿/, ''))
   info.poses = {}
@@ -23,7 +23,7 @@ function manifest() {
   info.sheets = {}
   for (const f of fs.readdirSync(path.join(dir, 'anim')).filter(f => f.endsWith('.webp')))
     info.sheets[f.replace(/\.webp$/, '')] = url(path.join(dir, 'anim', f))
-  info.videos = {}   // 2026-11-27 起 Claude 角色的动画只有视频（精灵图全删了）
+  info.videos = {}   // 2026-11-27 起 Claude 角色的動畫只有影片（精靈圖全刪了）
   for (const f of fs.readdirSync(path.join(dir, 'anim')).filter(f => f.endsWith('.webm')))
     info.videos[f.replace(/\.webm$/, '')] = url(path.join(dir, 'anim', f))
   return { characters: { claude: info } }
@@ -31,20 +31,20 @@ function manifest() {
 
 ;(async () => {
   const m = manifest()
-  // 配置里引用的动画都在 anim\ 里；2026-11-27 起只有视频，精灵图全删了（存档在本机，git 历史里也有）
+  // 配置裡引用的動畫都在 anim\ 裡；2026-11-27 起只有影片，精靈圖全刪了（存檔在本機，git 歷史裡也有）
   for (const [p, a] of Object.entries(m.characters.claude.animations))
-    for (const n of a.sheets) assert.ok(m.characters.claude.videos[n], `${p} 用的 ${n}.webm 不在 anim 里`)
-  assert.deepEqual(Object.keys(m.characters.claude.sheets), [], 'anim 里不该再有精灵图（2026-11-27 用户定：只用视频）')
-  // 被动画替换的姿态（2026-11-18 起连待机也算）一律不留静态立绘
+    for (const n of a.sheets) assert.ok(m.characters.claude.videos[n], `${p} 用的 ${n}.webm 不在 anim 裡`)
+  assert.deepEqual(Object.keys(m.characters.claude.sheets), [], 'anim 裡不該再有精靈圖（2026-11-27 使用者定：只用影片）')
+  // 被動畫替換的姿態（2026-11-18 起連待機也算）一律不留靜態立繪
   const replaced = ['idle', 'thinking', 'writing', 'running', 'compact', 'sleeping', 'happy', 'surprised', 'pat', 'bye', 'hum', 'stretch', 'yawn', 'sorry', 'tired', 'clawd',
     'fest_spring', 'fest_lantern', 'fest_dragonboat', 'fest_midautumn', 'fest_halloween', 'fest_christmas']
-  for (const p of replaced) assert.ok(m.characters.claude.animations[p], `${p} 要有动画`)
-  // 2026-11-18 用户定：有动画的姿态，静态立绘全部移出项目（待机 idle.webp、眨眼帧也不留，程序看待机动画识别角色）
-  assert.ok(!m.characters.claude.blink, '眨眼帧 idle-blink 应已移出')
-  for (const p of Object.keys(m.characters.claude.animations)) assert.ok(!m.characters.claude.poses[p], `${p} 已经有动画，旧静态立绘应已移出`)
-  for (const f of ['avatar.webp', 'portrait.webp', 'portrait-card.webp']) assert.ok(!fs.existsSync(path.join(dir, f)), `${f} 没用到，应已移出`)
-  // 帧数不满 120 的两张，配置里要把结束帧写对
-  assert.equal(m.characters.claude.animations.qingtuan.to, 93); assert.equal(m.characters.claude.animations.fest_newyear.to, 118)   // 元旦里有吃糖葫芦（2026-11-10 起）
+  for (const p of replaced) assert.ok(m.characters.claude.animations[p], `${p} 要有動畫`)
+  // 2026-11-18 使用者定：有動畫的姿態，靜態立繪全部移出專案（待機 idle.webp、眨眼幀也不留，程式看待機動畫識別角色）
+  assert.ok(!m.characters.claude.blink, '眨眼幀 idle-blink 應已移出')
+  for (const p of Object.keys(m.characters.claude.animations)) assert.ok(!m.characters.claude.poses[p], `${p} 已經有動畫，舊靜態立繪應已移出`)
+  for (const f of ['avatar.webp', 'portrait.webp', 'portrait-card.webp']) assert.ok(!fs.existsSync(path.join(dir, f)), `${f} 沒用到，應已移出`)
+  // 幀數不滿 120 的兩張，配置裡要把結束幀寫對
+  assert.equal(m.characters.claude.animations.qingtuan.to, 93); assert.equal(m.characters.claude.animations.fest_newyear.to, 118)   // 元旦裡有吃糖葫蘆（2026-11-10 起）
 
   const browser = await chromium.launch({ channel: 'msedge', headless: true })
   try {
@@ -82,7 +82,7 @@ function manifest() {
       return frames
     }), [16, 15, 81, 51, 60, 96, null], 'busy must keep turning (cycle 51-81, never standing still) and, when leaving, play on into the standing end')
     await page.evaluate(() => { setPose('idle', true); setPose('busy', true) })
-    await page.waitForFunction(() => pose === 'busy' && sheet?.img && sheet.to === 81)   // 精灵图读好之后才知道她看哪边
+    await page.waitForFunction(() => pose === 'busy' && sheet?.img && sheet.to === 81)   // 精靈圖讀好之後才知道她看哪邊
     assert.deepEqual(await page.evaluate(() => { sheet.frame = 30; demoFocus()
       const r = [demo?.cards.length, demo?.cards.filter(c => c.el.classList.contains('focus')).map(c => c.side).join()]
       setPose('idle', true); r.push(demo); return r }), [2, 'left', null], 'busy from the menu must show two demo cards that light up with her gaze and go away afterwards')
@@ -94,7 +94,7 @@ function manifest() {
       sheet.frame = 109; sheetStep(sheet); r.push(sheet.frame); sheetStep(sheet); r.push(sheet.frame)
       sheet.frame = 80; show('thinking', true); r.push(sheet.frame, sheet.to)
       return r }), [24, 0, '73,110', 110, 73, 80, 163], 'swamped must drop the books in, loop the sway 73-110 at 24 fps, and stop before the books fade so it can crossfade out')
-    // 道歉（2026-11-25 自制）：鞠躬后在 44-77 保持循环；离开时从当前帧接着播完直起身、挠头、站好（第 162 帧）
+    // 道歉（2026-11-25 自制）：鞠躬後在 44-77 保持迴圈；離開時從當前幀接著播完直起身、撓頭、站好（第 162 幀）
     await page.evaluate(() => { setPose('idle', true); setPose('sorry', true) })
     await page.waitForFunction(() => pose === 'sorry' && sheet?.img && sheet.to === 77)
     assert.deepEqual(await page.evaluate(() => {
@@ -102,14 +102,14 @@ function manifest() {
       sheet.frame = 77; sheetStep(sheet); r.push(sheet.frame)
       sheet.frame = 60; show('thinking', true); r.push(pose, sheet.frame, sheet.to)
       cancelExit(); return r }), [24, 0, '44,77', 44, 'sorry', 60, 162], 'sorry must bow, hold the bow 44-77 at 24 fps, and on leaving play on through the head scratch to frame 162')
-    // 累了（2026-11-25 用户定）：不再在额度低时常驻；闲置随机动作里，5 小时 / 本周剩 ≤15% 时 1/3 抽到，平时是普通一员
+    // 累了（2026-11-25 使用者定）：不再在額度低時常駐；閒置隨機動作裡，5 小時 / 本週剩 ≤15% 時 1/3 抽到，平時是普通一員
     assert.deepEqual(await page.evaluate(() => {
       const saved = quota[charId], rand = Math.random, r = []
-      quota[charId] = { low: true, bars: [{ label: '5小时', left: .5 }, { label: '本周', left: .12 }] }
+      quota[charId] = { low: true, bars: [{ label: '5小時', left: .5 }, { label: '本週', left: .12 }] }
       r.push(restPose(), idleAnimations().includes('tired'))
       Math.random = () => .2; r.push(tiredFirst(['hum', 'tired']))
       Math.random = () => .5; const rest = ['hum', 'tired']; r.push(tiredFirst(rest), rest.join())
-      quota[charId] = { low: false, bars: [{ label: '5小时', left: .4 }, { label: '花费', left: .05 }] }
+      quota[charId] = { low: false, bars: [{ label: '5小時', left: .4 }, { label: '花費', left: .05 }] }
       Math.random = () => .2; const normal = ['hum', 'tired']; r.push(tiredFirst(normal), normal.join())
       Math.random = rand; quota[charId] = saved
       return r }), ['idle', true, true, false, 'hum', false, 'hum,tired'], 'tired is an idle action: one in three when 5h or weekly quota is at or below 15%, an ordinary pick otherwise, and never a resting pose')
@@ -153,7 +153,7 @@ function manifest() {
       sheetStep(sheet); frames.push(sheet.frame)
       return frames
     }), [0, 15, 59, 40, 50, 119, null, 51], 'asking (15 fps, 120 frames since 2026-11-25) must raise the hand, loop the wave 40-59, and on leaving play on from the current frame to the end')
-    // 视频（2026-11-25 起，2026-11-27 起只有视频）：帧号规则不变——播到循环段末尾跳回开头，离开时接着播到收尾最后一帧
+    // 影片（2026-11-25 起，2026-11-27 起只有影片）：幀號規則不變——播到迴圈段末尾跳回開頭，離開時接著播到收尾最後一幀
     {
       await page.evaluate(() => { setPageHidden(false); setPose('idle', true); setPose('asking', true) })
       await page.waitForFunction(() => pose === 'asking' && sheet?.video && sheet.img && sheetFront === sheet.canvas, null, { timeout: 10000 })
@@ -168,9 +168,9 @@ function manifest() {
         tick()
       }))
       assert.ok(loop.wrapped && loop.max <= 60, `asking video must loop 40-59 (${JSON.stringify(loop)})`)
-      // 播到一半出错（Linux 上见过）：重读这段视频接着播，不退回精灵图（2026-11-26）
+      // 播到一半出錯（Linux 上見過）：重讀這段影片接著播，不退回精靈圖（2026-11-26）
       await page.evaluate(() => { window.__before = sheet; sheet.canvas.dispatchEvent(new Event('error')) })
-      await page.waitForFunction(() => sheet && sheet !== window.__before, null, { timeout: 3000 })   // 等 0.4 秒再重读
+      await page.waitForFunction(() => sheet && sheet !== window.__before, null, { timeout: 3000 })   // 等 0.4 秒再重讀
       assert.deepEqual(await page.evaluate(() => [!!sheet?.video, sheet?.tries, pose]),
         [true, 1, 'asking'], 'a video error re-reads the clip and keeps playing it, without falling back to the sprite sheet')
       await page.waitForFunction(() => sheet?.video && sheet.img && sheetFront === sheet.canvas, null, { timeout: 10000 })
@@ -185,8 +185,8 @@ function manifest() {
     assert.deepEqual(await page.evaluate(() => [sheet.video, sheet.img.tagName, sheet.img.videoWidth]), [true, 'VIDEO', 640], 'idle plays the 640×360 video (sprite sheets were removed, 2026-11-27)')
     await page.waitForFunction(() => !$('fx').querySelector('svg') && fxFps === 0 && !fxClock && !fxRaf, null, { timeout: 4000 })
 
-    // 换姿势后 0.22 秒程序会补画一次特效层（待机没有特效 = 清空）。塞测试用的 SVG 之前先等它画完，
-    // 不然补画会把 SVG 清掉，帧率掉回 0（Windows 上时好时坏，失败位置在两处之间跳，2026-11-25）；顺带清掉闲置降帧
+    // 換姿勢後 0.22 秒程式會補畫一次特效層（待機沒有特效 = 清空）。塞測試用的 SVG 之前先等它畫完，
+    // 不然補畫會把 SVG 清掉，幀率掉回 0（Windows 上時好時壞，失敗位置在兩處之間跳，2026-11-25）；順帶清掉閒置降幀
     await page.waitForTimeout(300)
     await page.evaluate(() => { noteRest(pose); $('fx').innerHTML = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="4"/></svg>' })
     await page.waitForFunction(() => fxFps === 60)
@@ -197,7 +197,7 @@ function manifest() {
     await page.evaluate(() => { $('fx').innerHTML = '' })
     await page.waitForFunction(() => fxFps === 0 && !fxClock && !fxRaf)
 
-    // 对齐：精灵图里的脚底（第 321 行）落在人物框底边，中线（第 325 列）落在人物框中间，人物高和静态立绘一样
+    // 對齊：精靈圖裡的腳底（第 321 行）落在人物框底邊，中線（第 325 列）落在人物框中間，人物高和靜態立繪一樣
     const place = await page.evaluate(() => {
       const b = $('body'), cv = sheetFront, S = parseFloat(cv.style.height) / 360
       return { feet: parseFloat(cv.style.top) + 321 * S, center: parseFloat(cv.style.left) + 325 * S, charH: 281 * S, bodyH: b.offsetHeight, bodyW: b.offsetWidth }
@@ -206,13 +206,13 @@ function manifest() {
     assert.ok(Math.abs(place.center - place.bodyW / 2) < 1, 'not centred')
     assert.ok(Math.abs(place.charH - place.bodyH * 638 / 640) < 1, 'height differs from the still sprite')
 
-    // 精灵图播放器本身（时钟、补帧、缩放、后台暂停）：别的角色还能用精灵图，Claude 2026-11-27 起只有视频，
-    // 所以在页面里画一张 8 列 × 15 行、每帧 64×36 的小图来测
+    // 精靈圖播放器本身（時鐘、補幀、縮放、背景暫停）：別的角色還能用精靈圖，Claude 2026-11-27 起只有影片，
+    // 所以在頁面裡畫一張 8 列 × 15 行、每幀 64×36 的小圖來測
     await page.evaluate(() => {
       const cv = document.createElement('canvas'); cv.width = 8 * 64; cv.height = 15 * 36
       const g = cv.getContext('2d'); g.fillStyle = '#e8a33d'; g.fillRect(0, 0, cv.width, cv.height)
-      char().sheets = { ...char().sheets, '测试精灵图': cv.toDataURL('image/png') }
-      char().animations.__sprite = { sheets: ['测试精灵图'], loop: true }
+      char().sheets = { ...char().sheets, '測試精靈圖': cv.toDataURL('image/png') }
+      char().animations.__sprite = { sheets: ['測試精靈圖'], loop: true }
       playSheet(anim('__sprite'), null)
     })
     await page.waitForFunction(() => sheet?.img && !sheet.video && sheetFront === sheet.canvas && sheet.timer !== null)
@@ -287,29 +287,29 @@ function manifest() {
     assert.ok(await page.evaluate(() => sheet.timer === null && auraTimer === null), 'hidden aura kept a timer')
     await page.evaluate(() => setAuraMode('auto'))
 
-    // 动画姿态不画我们的特效；临时状态停满整段
+    // 動畫姿態不畫我們的特效；臨時狀態停滿整段
     await page.evaluate(() => show('hum', true)); await waitSheet()
     s = await state(); assert.equal(s.url, '悠闲哼歌.webm'); assert.equal(s.fx, 0)
     assert.ok(await page.evaluate(() => transientMs('hum') >= 10000 && transientMs('pat') >= 10000))
-    // 不耐烦 2026-11-06 换回 CrossPet 的静态图（和鼓脸、红温、赌气一串）；傲娇生气的动画改成点击反应 pout
+    // 不耐煩 2026-11-06 換回 CrossPet 的靜態圖（和鼓臉、紅溫、賭氣一串）；傲嬌生氣的動畫改成點選反應 pout
     assert.ok(await page.evaluate(() => !anim('annoyed') && framesFor('annoyed')[0]?.includes('annoyed') && transientMs('annoyed') === 4500))
     assert.ok(await page.evaluate(() => transientMs('pout') >= 10000))
-    await page.evaluate(() => clearTimeout(revertTimer))   // 下面逐个切姿态，别让哼歌的计时中途把她切回待机
+    await page.evaluate(() => clearTimeout(revertTimer))   // 下面逐個切姿態，別讓哼歌的計時中途把她切回待機
     const pats = new Set()
     for (let i = 0; i < 12; i++) { await page.evaluate(() => { pose = null; setPose('pat', true) }); await waitSheet(); pats.add((await state()).url) }
     assert.ok(pats.size >= 2 && [...pats].every(u => u.startsWith('点击回应-')), 'pat should pick among click reactions')
-    // 点击池：摸头 4 段 + 傲娇生气 1 段，每段机会一样
+    // 點選池：摸頭 4 段 + 傲嬌生氣 1 段，每段機會一樣
     const clickPicks = await page.evaluate(() => { const n = { pat: 0, pout: 0 }; for (let i = 0; i < 2000; i++) n[pickClickPose()]++; return n })
     assert.ok(clickPicks.pout > 300 && clickPicks.pout < 520 && clickPicks.pat > 1480, `click pool ${JSON.stringify(clickPicks)}`)
-    // 每点一下都从头重播（照 dsh-pet）：演到一半再点，换一段（或同一段）从第一帧开始，台词也重来
-    // 撞边、落地用同一条曲线，深度按速度：慢的压到 0.8，1500 像素/秒以上压到 0.55（默认弹性 0.12）
+    // 每點一下都從頭重播（照 dsh-pet）：演到一半再點，換一段（或同一段）從第一幀開始，台詞也重來
+    // 撞邊、落地用同一條曲線，深度按速度：慢的壓到 0.8，1500 畫素/秒以上壓到 0.55（預設彈性 0.12）
     assert.deepEqual(await page.evaluate(() => [200, 900, 1500, 3000].map(v => +landingSquash(v).toFixed(3))), [.8, .775, .55, .55], 'landing squash depth follows dsh-pet')
-    // 点她、右键菜单换动作：马上换，不等忙碌把这一圈和收尾演完；Claude 那边的变化照旧演完收尾
+    // 點她、右鍵選單換動作：馬上換，不等忙碌把這一圈和收尾演完；Claude 那邊的變化照舊演完收尾
     assert.deepEqual(await page.evaluate(() => {
       setPose('idle', true); setPose('busy', true); sheet.frame = 60
       showNow('happy'); const r = [pose, !!exiting]
       setPose('idle', true); return r }), ['happy', false], 'a click or menu pick must switch right away instead of playing the busy loop out')
-    // 点击 Q 弹照 dsh-pet 的 squashScale：从 1 压到 0.55，再回弹（过冲约 4%）回到 1
+    // 點選 Q 彈照 dsh-pet 的 squashScale：從 1 壓到 0.55，再回彈（過沖約 4%）回到 1
     assert.deepEqual(await page.evaluate(() => [0, .45, .8, 1].map(u => +squashScale(u).toFixed(3))), [1, .55, 1.043, 1], 'click squash follows the dsh-pet curve')
     await page.evaluate(() => { clickBounce = false; pose = null; setPose('idle', true); performClick('pat') }); await waitSheet()
     await page.waitForTimeout(1500)
@@ -319,7 +319,7 @@ function manifest() {
     const after = await page.evaluate(() => ({ frame: sheet.frame, pose, said: (clipLines() || linesOf(pose) || []).includes($('bubble').textContent) }))
     assert.ok(after.frame < 6, `click restarted from frame ${after.frame}`)
     assert.ok(after.said, 'restart said a line of the new reaction')
-    // 每段点击动画说它自己的台词（clipLines），四段摸头动作不再共用一套摸头台词
+    // 每段點選動畫說它自己的台詞（clipLines），四段摸頭動作不再共用一套摸頭台詞
     const clipSaid = {}
     for (let i = 0; i < 40 && Object.keys(clipSaid).length < 4; i++) {
       const r = await page.evaluate(() => { pose = null; show('pat', true); const n = decodeURIComponent(sheet.url.split('/').pop()).replace('.webm', ''); return [n, $('bubble').textContent] })
@@ -331,10 +331,10 @@ function manifest() {
     assert.ok(await page.evaluate(() => { pose = null; show('pout', true); return linesOf('pout').includes($('bubble').textContent) }), 'pout keeps its own lines')
     await page.evaluate(() => { clearTimeout(revertTimer); setPose('idle', true) })
 
-    // 再见从挥手那段开始
+    // 再見從揮手那段開始
     await page.evaluate(() => { pose = null; setPose('bye', true) }); await waitSheet()
     assert.ok((await state()).frame >= 40)
-    // 从菜单退出时正睡着 / 正在醒：不等收尾，马上挥手（原来演完收尾再换 bye 会被 farewellLine 挡掉，一下都不挥）
+    // 從選單退出時正睡著 / 正在醒：不等收尾，馬上揮手（原來演完收尾再換 bye 會被 farewellLine 擋掉，一下都不揮）
     for (const waking of [false, true]) {
       await page.evaluate(() => { clearTimeout(revertTimer); pose = null; setPose('sleeping', true) }); await waitSheet()
       if (waking) { await page.evaluate(() => performClick('pat')); assert.ok(await page.evaluate(() => !!exiting), 'click on sleeping should start waking') }
@@ -343,13 +343,13 @@ function manifest() {
       await page.evaluate(() => { clearTimeout(revertTimer); $('body').className = ''; pose = null; setPose('idle', true) })
     }
 
-    // 睡觉：入睡后一直睡着，不会醒过来。精灵图时代在 28～76 帧来回播；视频把倒放那段编了进去，
-    // 帧号按 character.json 的 animations.sleeping.video：28～123 往前循环，醒过来从 124 起（精灵图的第 77 帧）
+    // 睡覺：入睡後一直睡著，不會醒過來。精靈圖時代在 28～76 幀來回播；影片把倒放那段編了進去，
+    // 幀號按 character.json 的 animations.sleeping.video：28～123 往前迴圈，醒過來從 124 起（精靈圖的第 77 幀）
     await page.evaluate(() => { pose = null; setPose('sleeping', true) }); await waitSheet()
     await page.waitForTimeout(7500)
     s = await state(); assert.ok(!s.holding && s.frame >= 28 && s.frame <= 123, `sleeping frame ${s.frame}`)
 
-    // 睡着时点她：先演醒过来（视频第 124 帧往后），演完才回待机，中间不露静态图；醒的时候再点不重来
+    // 睡著時點她：先演醒過來（影片第 124 幀往後），演完才回待機，中間不露靜態圖；醒的時候再點不重來
     const wake = await page.evaluate(async () => {
       messages.length = 0; performClick('pat'); performClick('pat')
       const seen = { minFrame: 999, gaps: 0, poseDuring: pose, bubble: $('bubble').textContent }
@@ -361,8 +361,8 @@ function manifest() {
       return { ...seen, pose, bubbleAfter: $('bubble').textContent }
     })
     assert.equal(wake.poseDuring, 'sleeping'); assert.ok(wake.minFrame >= 124, `wake started at ${wake.minFrame}`)
-    assert.equal(wake.gaps, 0); assert.equal(wake.pose, 'idle'); assert.equal(wake.bubble, '唔…你回来啦'); assert.equal(wake.bubbleAfter, '唔…你回来啦')
-    // 点醒时醒来那段放 2 倍（2026-11-27 用户定）：原速 43 帧 / 12fps ≈ 3.6 秒，2 倍约 1.8 秒
+    assert.equal(wake.gaps, 0); assert.equal(wake.pose, 'idle'); assert.equal(wake.bubble, '唔…你回來啦'); assert.equal(wake.bubbleAfter, '唔…你回來啦')
+    // 點醒時醒來那段放 2 倍（2026-11-27 使用者定）：原速 43 幀 / 12fps ≈ 3.6 秒，2 倍約 1.8 秒
     await page.evaluate(() => { clearTimeout(revertTimer); pose = null; setPose('sleeping', true) }); await waitSheet()
     const quickWake = await page.evaluate(async () => {
       performClick('pat'); const t0 = performance.now(), rate = sheet?.rate
@@ -370,13 +370,13 @@ function manifest() {
       return { rate, ms: performance.now() - t0 }
     })
     assert.equal(quickWake.rate, 2); assert.ok(quickWake.ms < 2800, `click-wake took ${Math.round(quickWake.ms)} ms`)
-    // 睡着时 Claude 开始干活：也先醒过来再去干活
+    // 睡著時 Claude 開始工作：也先醒過來再去工作
     await page.evaluate(() => { clearTimeout(revertTimer); pose = null; setPose('sleeping', true) }); await waitSheet()
     await page.evaluate(() => show('thinking', true))
     assert.equal((await state()).pose, 'sleeping')
     await page.waitForFunction(() => pose === 'thinking', null, { timeout: 6000 })
 
-    // 节日打招呼：节日已经换成动画（没有静态图），当天第一次见面要演动画，不能只说台词；国庆不再打招呼
+    // 節日打招呼：節日已經換成動畫（沒有靜態圖），當天第一次見面要演動畫，不能只說台詞；國慶不再打招呼
     const fest = await page.evaluate(async () => {
       const real = festivalOf; localStorage.removeItem('claudia-greeted')
       festivalOf = () => 'spring'; clearTimeout(revertTimer); setPose('idle', true); shownAt = 0
@@ -391,13 +391,13 @@ function manifest() {
     assert.equal(fest.national, null)
     await page.evaluate(() => { clearTimeout(revertTimer); setPose('idle', true) })
 
-    // 没有动画的姿态：静态立绘 + 原来的晃动和特效
+    // 沒有動畫的姿態：靜態立繪 + 原來的晃動和特效
     await page.evaluate(() => setPose('dizzy', true)); await page.waitForTimeout(500)
     s = await state(); assert.equal(s.url, null); assert.equal(s.on, false); assert.equal(s.bodyClass, 'm-dizzy')
-    // 多会话的左右姿态也是静态
+    // 多工作階段的左右姿態也是靜態
     await page.evaluate(() => setPose('busy_left', true)); s = await state(); assert.equal(s.on, false)
 
-    // 设置关掉动画：当前姿态立刻换回静态；再打开换回动画
+    // 設定關掉動畫：當前姿態立刻換回靜態；再開啟換回動畫
     await page.evaluate(() => { setPose('thinking', true) }); await waitSheet()
     await page.evaluate(() => setBehavior({ idleEnabled: false, animatedSprites: false }))
     s = await state(); assert.equal(s.url, null); assert.equal(s.on, false); assert.equal(s.bodyClass, 'm-rock')
@@ -405,15 +405,15 @@ function manifest() {
     assert.equal((await state()).url, '工作状态-思考冒泡.webm')
 
     await page.evaluate(() => setPose('writing', true)); await waitSheet()
-    assert.equal((await state()).url, '写代码.webm')   // 2026-11-10 写东西只用写代码，轻快记录给了听你说
+    assert.equal((await state()).url, '写代码.webm')   // 2026-11-10 寫東西只用寫程式碼，輕快記錄給了聽你說
 
-    // 系统要求减少动画：有动画的姿态照样播动画（2026-11-18 起）
+    // 系統要求減少動畫：有動畫的姿態照樣播動畫（2026-11-18 起）
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.evaluate(() => { pose = null; setPose('thinking', true) }); await waitSheet()
     assert.equal((await state()).url, '工作状态-思考冒泡.webm')
     await page.emulateMedia({ reducedMotion: 'no-preference' })
 
-    // 拖着她：盖一层「被拎起来」，松手后回到原来的常态动画；被甩出火气后不盖
+    // 拖著她：蓋一層「被拎起來」，鬆手後回到原來的常態動畫；被甩出火氣後不蓋
     await page.evaluate(() => { pose = null; setPose('idle', true) }); await waitSheet()
     await page.evaluate(() => {
       dragSheet({ phase: 'drag' })
@@ -421,11 +421,11 @@ function manifest() {
     })
     await page.waitForFunction(() => sheet?.key === 'drag' && sheet.img)
     assert.equal((await state()).url, '被鼠标拖拽悬空反馈.webm')
-    // 松手（原地放下）：动画一直盖着，不露出静态立绘
+    // 鬆手（原地放下）：動畫一直蓋著，不露出靜態立繪
     const gap = await page.evaluate(async () => {
       let shown = 0, frames = 0
       dragSheet({ phase: 'end' })
-      // 松手那一刻：动画还得盖着（拖动时静态图的淡入淡出是关掉的，一去掉就是整张露出来）
+      // 鬆手那一刻：動畫還得蓋著（拖曳時靜態圖的淡入淡出是關掉的，一去掉就是整張露出來）
       if (!document.documentElement.classList.contains('sheet-on') || ![...sheetCanvases, ...sheetVideos].some(c => c.classList.contains('on'))) shown++
       for (const t0 = performance.now(); performance.now() - t0 < 1200; frames++) {
         await new Promise(r => requestAnimationFrame(r))
@@ -439,14 +439,14 @@ function manifest() {
     assert.notEqual(await page.evaluate(() => sheet?.key), 'drag')
     await page.evaluate(() => { clearTimeout(revertTimer); setPose('idle', true) })
 
-    // 偷吃：吃的那段一直循环（视频帧号见 animations.snack.video：34～67，倒放已编进视频）；点她接被抓包（视频第 68 帧起 = 精灵图第 52 帧）
+    // 偷吃：吃的那段一直迴圈（影片幀號見 animations.snack.video：34～67，倒放已編進影片）；點她接被抓包（影片第 68 幀起 = 精靈圖第 52 幀）
     await page.evaluate(() => show('snack', true)); await waitSheet()
     await page.waitForTimeout(5500)
     s = await state(); assert.ok(!s.holding && s.frame >= 34 && s.frame <= 67, `snack frame ${s.frame}`)
     await page.evaluate(() => performClick('pat')); await waitSheet()
     s = await state(); assert.equal(s.pose, 'snack_caught'); assert.ok(s.frame >= 68)
     await page.evaluate(() => { clearTimeout(revertTimer); setPose('idle', true) })
-    // 偷吃没被抓、自己吃完：先演收起零食（视频第 116 帧往后 = 精灵图第 100 帧），再回待机
+    // 偷吃沒被抓、自己吃完：先演收起零食（影片第 116 幀往後 = 精靈圖第 100 幀），再回待機
     await page.evaluate(() => show('snack', true)); await waitSheet()
     const snackEnd = await page.evaluate(async () => {
       const seen = { minFrame: 999 }
@@ -458,14 +458,14 @@ function manifest() {
     })
     assert.equal(snackEnd.pose, 'idle'); assert.ok(snackEnd.minFrame >= 116 && snackEnd.minFrame < 999, `snack exit frame ${snackEnd.minFrame}`)
 
-    // 余额：第一次拿到额度不演，换档才演对应钱袋
-    await page.evaluate(() => setQuota('claude', { text: 't', low: false, bars: [{ label: '5小时', left: .9 }] }))
+    // 餘額：第一次拿到額度不演，換檔才演對應錢袋
+    await page.evaluate(() => setQuota('claude', { text: 't', low: false, bars: [{ label: '5小時', left: .9 }] }))
     assert.equal((await state()).pose, 'idle')
-    await page.evaluate(() => setQuota('claude', { text: 't', low: false, bars: [{ label: '5小时', left: .6 }, { label: '本周', left: .3 }] }))
+    await page.evaluate(() => setQuota('claude', { text: 't', low: false, bars: [{ label: '5小時', left: .6 }, { label: '本週', left: .3 }] }))
     await waitSheet(); s = await state(); assert.equal(s.pose, 'quota_count'); assert.equal(s.url, '余额-数金皱眉.webm')
     await page.evaluate(() => { clearTimeout(revertTimer); setPose('idle', true) })
 
-    // 闲置随机池：按分组展开（测试里直接限定分组，设置页已不能挑）；关掉动画就没有动画小动作
+    // 閒置隨機池：按分組展開（測試裡直接限定分組，設定頁已不能挑）；關掉動畫就沒有動畫小動作
     const pool = (groups, animatedSprites = true) => page.evaluate(([g, on]) => { setBehavior({ idleEnabled: true, idleFrequency: 'lively', animatedSprites: on }); idleSettings.actions = g; clearTimeout(idleTimer)
       const extra = Object.entries(char().animations).filter(([p, a]) => a.idle && idleSettings.actions.includes(a.idle) && anim(p)).map(([p]) => p)
       return IdlePolicy.candidates(idleSettings, { pose: 'idle', quiet: 0, extra, available: ['hum'] }) }, [groups, animatedSprites])
@@ -473,12 +473,12 @@ function manifest() {
     const groupOf = g => Object.entries(JSON.parse(fs.readFileSync(path.join(root, 'characters/claude/character.json'), 'utf8')).animations).filter(([, a]) => a.idle === g).map(([p]) => p)
     assert.deepEqual((await pool(['hum', 'fidget'])).sort(), ['hum', ...groupOf('fidget')].sort())
     for (const p of ['look', 'tap', 'cube', 'bubbles', 'nails', 'pen_spin', 'eye_rub']) assert.ok(groupOf('fidget').includes(p), `fidget group lacks ${p}`)
-    // 2026-11-07 新加的手工组：开了才有，关了没有
-    assert.deepEqual((await pool(['craft'])).sort(), groupOf('craft').sort()); assert.ok(groupOf('craft').length >= 5)   // 2026-11-09 手工从 12 个减到 5 个
+    // 2026-11-07 新加的手工組：開了才有，關了沒有
+    assert.deepEqual((await pool(['craft'])).sort(), groupOf('craft').sort()); assert.ok(groupOf('craft').length >= 5)   // 2026-11-09 手工從 12 個減到 5 個
     assert.ok(!(await pool(['play'])).some(p => groupOf('craft').includes(p)))
-    // 拆礼物没有专门的触发时机，放在玩耍组里随机
+    // 拆禮物沒有專門的觸發時機，放在玩耍組裡隨機
     assert.ok((await pool(['play'])).includes('update'))
-    assert.ok((await pool(['play'])).includes('detective'))   // 2026-11-18 自制「小侦探」，不限时段
+    assert.ok((await pool(['play'])).includes('detective'))   // 2026-11-18 自制「小偵探」，不限時段
     await page.evaluate(() => { setBehavior({ idleEnabled: true }); idleSettings.actions = ['hum'] })
     await page.evaluate(() => { setPose('idle', true); lastActive = Date.now(); idleTick() })
     assert.equal((await state()).pose, 'hum')
@@ -486,40 +486,40 @@ function manifest() {
     assert.deepEqual(await pool(['fidget', 'magic', 'snack', 'claude'], false), [])
     await page.evaluate(() => setBehavior({ idleEnabled: false }))
 
-    // 时令：按月份、时段、公历和农历日期筛选（农历用浏览器自带的日历）
+    // 時令：按月份、時段、公曆和農曆日期篩選（農曆用瀏覽器自帶的日曆）
     const at = s => page.evaluate(s => { setBehavior({ idleEnabled: false }); idleSettings.actions = ['food', 'season', 'play']; clearTimeout(idleTimer); return idleAnimations(new Date(s)) }, s)
-    let list = await at('2026-08-19T12:30:00')   // 农历七月初七、夏天、中午
+    let list = await at('2026-08-19T12:30:00')   // 農曆七月初七、夏天、中午
     for (const p of ['qixi', 'rice', 'watermelon', 'fan', 'watergun']) assert.ok(list.includes(p), `${p} missing on 2026-08-19 noon`)
     for (const p of ['dinner', 'snow_step', 'hotpot', 'zhongyuan', 'chongyang', 'laba']) assert.ok(!list.includes(p), `${p} should not be on 2026-08-19 noon`)
-    list = await at('2026-10-18T18:00:00')   // 农历九月初九、秋天、傍晚
+    list = await at('2026-10-18T18:00:00')   // 農曆九月初九、秋天、傍晚
     for (const p of ['chongyang', 'chongyanggao', 'rice', 'leaves', 'crab']) assert.ok(list.includes(p), `${p} missing on 2026-10-18 evening`)
-    list = await at('2027-01-15T09:00:00')   // 农历腊月初八、冬天、上午
-    // 堆雪人、糖葫芦、年糕 2026-11-10 起归元旦，不在随机里
+    list = await at('2027-01-15T09:00:00')   // 農曆臘月初八、冬天、上午
+    // 堆雪人、糖葫蘆、年糕 2026-11-10 起歸元旦，不在隨機裡
     for (const p of ['laba', 'snow_step', 'hand_warmer', 'sweet_potato']) assert.ok(list.includes(p), `${p} missing on 2027-01-15`)
     assert.ok(!list.includes('rice') && !list.includes('hotpot'))
     list = await at('2026-04-05T15:00:00'); assert.ok(list.includes('qingtuan') && list.includes('kite'))
-    // 2026-11-07 新加的时令 / 吃喝：夏天有刨冰、听蝉、汽水，冬天有踏雪、烤红薯、暖手炉
+    // 2026-11-07 新加的時令 / 吃喝：夏天有刨冰、聽蟬、汽水，冬天有踏雪、烤地瓜、暖手爐
     list = await at('2026-08-19T12:30:00')
     for (const p of ['shaved_ice', 'cicada', 'soda', 'corn', 'sunshade', 'pudding']) assert.ok(list.includes(p), `${p} missing in August`)
     for (const p of ['snow_step', 'sweet_potato', 'hand_warmer', 'snowflake']) assert.ok(!list.includes(p), `${p} should not be in August`)
     list = await at('2027-01-15T09:00:00')
     for (const p of ['snow_step', 'sweet_potato', 'hand_warmer', 'warm_breath', 'snowflake']) assert.ok(list.includes(p), `${p} missing in January`)
     for (const p of ['cicada', 'shaved_ice', 'soda']) assert.ok(!list.includes(p), `${p} should not be in January`)
-    // 2026-11-10 起这些归问候：早上好=刷牙、中午好=午餐、下午好=咖啡/可可、晚上好=晚餐、晚安=拍枕头，随便什么时候都不在随机里；凌晨不再打招呼
+    // 2026-11-10 起這些歸問候：早安=刷牙、中午好=午餐、下午好=咖啡/可可、晚上好=晚餐、晚安=拍枕頭，隨便什麼時候都不在隨機裡；凌晨不再打招呼
     const anyTime = await page.evaluate(() => { setBehavior({ idleEnabled: false }); idleSettings.actions = ['fidget', 'food']; clearTimeout(idleTimer)
       return ['2026-11-07T08:00:00', '2026-11-07T12:00:00', '2026-11-07T15:00:00', '2026-11-07T18:00:00', '2027-01-15T15:00:00', '2026-11-07T23:30:00'].flatMap(s => idleAnimations(new Date(s))) })
     for (const p of ['lunch', 'dinner', 'toothbrush', 'coffee', 'cocoa', 'pillow']) assert.ok(!anyTime.includes(p), `${p} should be a greeting now, not idle`)
     const greet = await page.evaluate(() => Object.fromEntries(['greet_morning', 'greet_noon', 'greet_afternoon', 'greet_evening', 'greet_night', 'greet_dawn'].map(p => [p, anim(p)?.sheets || null])))
     assert.deepEqual(greet, { greet_morning: ['晨间刷牙'], greet_noon: ['吃午餐'], greet_afternoon: ['闻咖啡豆', '冲可可'], greet_evening: ['吃晚餐'], greet_night: ['拍枕头'], greet_dawn: null })
-    // 抽签：先抽组再抽组里的，组多了也不会把哼歌挤掉
+    // 抽籤：先抽組再抽組裡的，組多了也不會把哼歌擠掉
     const picks = await page.evaluate(() => { setBehavior({ idleEnabled: true, idleFrequency: 'lively' }); idleSettings.actions = ['hum', 'talent', 'play']; clearTimeout(idleTimer)
       const seen = {}; for (let i = 0; i < 300; i++) { setPose('idle', true); clearTimeout(revertTimer); lastActive = Date.now(); idleTick(); seen[pose] = (seen[pose] || 0) + 1 }
       clearTimeout(revertTimer); return seen })
     assert.ok(picks.hum > 60 && picks.hum < 140, `hum picked ${picks.hum}/300`)
     await page.evaluate(() => { setBehavior({ idleEnabled: false }); setPose('idle', true) })
 
-    // 走路：起步动作演完（进入步伐循环）才让外壳挪窗口；外壳回 done 就站回去；这边没地方走就换方向；奔跑只朝左
-    // 螃蟹步身体朝左：只往左走，指定往右不走
+    // 走路：起步動作演完（進入步伐迴圈）才讓外殼挪視窗；外殼回 done 就站回去；這邊沒地方走就換方向；奔跑只朝左
+    // 螃蟹步身體朝左：只往左走，指定往右不走
     assert.equal(await page.evaluate(() => startWalk('walk_crab', 1)), false)
     await page.evaluate(() => { messages.length = 0; startWalk('walk_crab') })
     await page.waitForFunction(() => messages.some(m => m.walk), null, { timeout: 5000 })
@@ -527,11 +527,11 @@ function manifest() {
     assert.equal(walkMsg.m.dir, -1); assert.ok(walkMsg.m.speed > 0 && walkMsg.m.ms >= 3000); assert.ok(walkMsg.cycled && walkMsg.frame >= 37)
     await page.waitForTimeout(2500)
     s = await state(); assert.ok(s.frame >= 37 && s.frame <= 58, `crab cycle frame ${s.frame}`)
-    // 走完：先演收尾（螃蟹步从第 92 帧播到最后），播完才回待机，中间一直是动画、不露静态图
+    // 走完：先演收尾（螃蟹步從第 92 幀播到最後），播完才回待機，中間一直是動畫、不露靜態圖
     const outro = await page.evaluate(async () => {
       const keep = { img: sheet.img, canvas: sheet.canvas }
       walkEnded('done')
-      // 收尾接着用正在播的这张图、这块画布：不重新读图、不交叉淡入（原来会卡一下再淡入，向左跑收尾看着生硬）
+      // 收尾接著用正在播的這張圖、這塊畫布：不重新讀圖、不交叉淡入（原來會卡一下再淡入，向左跑收尾看著生硬）
       if (sheet.img !== keep.img || sheet.canvas !== keep.canvas || sheet.frame !== 92) throw new Error('outro reloaded the sheet instead of continuing in place: frame ' + sheet.frame)
       const seen = { minFrame: 999, gaps: 0 }
       for (const t0 = performance.now(); pose !== 'idle' && performance.now() - t0 < 5000;) {
@@ -543,11 +543,11 @@ function manifest() {
     })
     assert.equal(outro.pose, 'idle'); assert.ok(outro.minFrame >= 92, `outro started at ${outro.minFrame}`); assert.equal(outro.gaps, 0)
     await waitSheet(); assert.equal((await state()).url, '待机呼吸休闲.webm')
-    // 新图读取期间旧动画继续播，新首帧接手后旧画布只淡出、不再换帧（精灵图播放器，用前面画的测试小图再加一张）
+    // 新圖讀取期間舊動畫繼續播，新首幀接手後舊畫布只淡出、不再換幀（精靈圖播放器，用前面畫的測試小圖再加一張）
     await page.evaluate(() => {
       clearTimeout(revertTimer)
       const cv = document.createElement('canvas'); cv.width = 8 * 64; cv.height = 15 * 36; cv.getContext('2d').fillRect(0, 0, cv.width, cv.height)
-      char().sheets['测试精灵图2'] = cv.toDataURL('image/png'); char().animations.__sprite2 = { sheets: ['测试精灵图2'], loop: true }
+      char().sheets['測試精靈圖2'] = cv.toDataURL('image/png'); char().animations.__sprite2 = { sheets: ['測試精靈圖2'], loop: true }
       playSheet(anim('__sprite'), null)
     })
     await page.waitForFunction(() => sheet?.img && !sheet.video && sheetFront === sheet.canvas && sheet.timer !== null && !fading)
@@ -572,21 +572,21 @@ function manifest() {
     await page.waitForFunction(() => !fading, null, { timeout: 3000 })
     await page.evaluate(() => { show('thinking', true); show('writing', true); show('hum', true) })
     await waitSheet()
-    // 等到交叉淡入真的结束（原来固定等 260 毫秒，Windows 上解码慢时淡出还没收完就查，偶尔失败，2026-11-25）
+    // 等到交叉淡入真的結束（原來固定等 260 毫秒，Windows 上解碼慢時淡出還沒收完就查，偶爾失敗，2026-11-25）
     await page.waitForFunction(() => pose === 'hum' && sheet?.img && sheet.canvas === sheetFront && (sheet.video ? sheetFront.classList.contains('on') : sheetFront.width > 1) && !fading, null, { timeout: 3000 })
       .catch(() => { throw new Error('a superseded switch interfered with the final canvas') })
     await page.evaluate(() => { clearTimeout(revertTimer); show('idle', true) }); await waitSheet()
     await page.evaluate(() => { messages.length = 0; startWalk('walk_crab', -1) }); await page.waitForFunction(() => messages.some(m => m.walk))
-    await page.evaluate(() => { messages.length = 0; walkEnded('blocked') })   // 左边没地方：螃蟹步不往右，换成漂浮踏步往右
+    await page.evaluate(() => { messages.length = 0; walkEnded('blocked') })   // 左邊沒地方：螃蟹步不往右，換成漂浮踏步往右
     await page.waitForFunction(() => messages.some(m => m.walk)); assert.equal(await page.evaluate(() => messages.find(m => m.walk).walk.dir), 1)
     assert.equal((await state()).pose, 'walk_float')
-    await page.evaluate(() => walkEnded('blocked')); assert.equal((await state()).pose, 'idle')   // 两边都没地方：站回去
+    await page.evaluate(() => walkEnded('blocked')); assert.equal((await state()).pose, 'idle')   // 兩邊都沒地方：站回去
     await page.evaluate(() => { messages.length = 0; startWalk('run_left') }); await page.waitForFunction(() => messages.some(m => m.walk), null, { timeout: 6000 })
     assert.equal(await page.evaluate(() => messages.find(m => m.walk).walk.dir), -1)
-    await page.evaluate(() => { messages.length = 0; walkEnded('blocked') })   // 左边没地方：换成能往右走的
+    await page.evaluate(() => { messages.length = 0; walkEnded('blocked') })   // 左邊沒地方：換成能往右走的
     await page.waitForFunction(() => messages.some(m => m.walk), null, { timeout: 6000 })
     s = await state(); assert.equal(s.pose, 'walk_float'); assert.equal(await page.evaluate(() => messages.find(m => m.walk).walk.dir), 1)
-    // 走着被点 / 被拖：告诉外壳停下
+    // 走著被點 / 被拖：告訴外殼停下
     await page.evaluate(() => { messages.length = 0; performClick('pat') })
     assert.ok(await page.evaluate(() => messages.some(m => 'walk' in m && m.walk === null)))
     await page.evaluate(() => { clearTimeout(revertTimer); setPose('idle', true); messages.length = 0; startWalk('walk_float', 1) })
@@ -595,16 +595,16 @@ function manifest() {
     assert.ok(await page.evaluate(() => messages.some(m => 'walk' in m && m.walk === null)))
     await page.evaluate(() => { setMotionActive(false); clearTimeout(revertTimer); setPose('idle', true) })
 
-    // 视频读不到：报给外壳、隔 0.4 秒重读，连着三次不行改播待机视频，不露静态立绘
+    // 影片讀不到：報給外殼、隔 0.4 秒重讀，連著三次不行改播待機影片，不露靜態立繪
     await page.evaluate(() => { messages.length = 0; char().videos['被吓一跳'] += '.missing'; pose = null; setPose('surprised', true) })
     await page.waitForFunction(() => messages.filter(x => x.videoError?.includes('.missing')).length >= 3 && sheet?.video && sheet.img && !sheet.url.includes('.missing'), null, { timeout: 10000 })
     assert.equal((await state()).url, '待机呼吸休闲.webm')
-    // 精灵图（别的角色）读不到：报给外壳，改播待机动画
-    await page.evaluate(() => { messages.length = 0; char().sheets['测试精灵图'] = 'file:///claudia-missing.webp'; playSheet(anim('__sprite'), null) })
+    // 精靈圖（別的角色）讀不到：報給外殼，改播待機動畫
+    await page.evaluate(() => { messages.length = 0; char().sheets['測試精靈圖'] = 'file:///claudia-missing.webp'; playSheet(anim('__sprite'), null) })
     await page.waitForFunction(() => messages.some(x => x.imageError?.includes('claudia-missing')) && sheet?.img && sheet.fallback)
     assert.equal((await state()).url, '待机呼吸休闲.webm')
 
-    // 视频缓存（2026-11-27）：同一段同时要两次只读一次；超过上限从最久没用的扔、扔掉的 blob 地址释放；正挂在 <video> 上的不扔
+    // 影片快取（2026-11-27）：同一段同時要兩次只讀一次；超過上限從最久沒用的扔、扔掉的 blob 地址釋放；正掛在 <video> 上的不扔
     const cache = await page.evaluate(async () => {
       stopSheet(); await new Promise(r => setTimeout(r, 300))
       for (const k of [...videoCache.keys()]) dropVideo(k)
@@ -617,12 +617,12 @@ function manifest() {
         const [x, y] = await Promise.all([load(clip(65)), load(clip(65))])
         const dedupe = [reads, x === y, x.startsWith('blob:')]
         const b = await load(clip(66))
-        sheet = { video: true, canvas: { tagName: 'VIDEO', src: x } }   // 第一段假装正在播
+        sheet = { video: true, canvas: { tagName: 'VIDEO', src: x } }   // 第一段假裝正在播
         await load(clip(67)); await load(clip(68))
         const kept = [...videoCache.keys()].map(k => atob(k.split(',')[1])[0])
-        const bGone = await realFetch(b).then(() => false, () => true)   // 扔掉的 blob 地址已经释放
+        const bGone = await realFetch(b).then(() => false, () => true)   // 扔掉的 blob 地址已經釋放
         sheet = null; trimVideos()
-        // 切走了（取消了、没人等）：读完不进缓存；主动预读（keep）没人等也进（2026-11-27）
+        // 切走了（取消了、沒人等）：讀完不進快取；主動預讀（keep）沒人等也進（2026-11-27）
         VIDEO_CACHE_BYTES = budget
         const abandoned = clip(69), prefetched = clip(70)
         loadVideo(abandoned, () => {}, () => {})()

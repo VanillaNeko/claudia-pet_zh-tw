@@ -1,9 +1,9 @@
-"""检查更新（2026-11-28 用户定：默认开，只提醒、不自动下载）。Windows 版是 app/src/UpdateCheck.cs，两边规则一样。
+"""檢查更新（2026-11-28 使用者定：預設開，只提醒、不自動下載）。Windows 版是 app/src/UpdateCheck.cs，兩邊規則一樣。
 
-只向 GitHub 问一句「最新发布的版本号是多少」（releases/latest），不带任何用户信息，不上传数据。
-由负责人做（一台电脑只问一次）：一天最多一次，当上负责人一分钟后才第一次问；设置「关于」里可以「现在检查」。
-结果记在数据目录的 update.json：{checkedAt 上次问的时间（秒）, latest 最新版本号, url 下载页, error 上次没问成的原因,
-notified 已经让她说过的版本}。每只的设置页都读这个文件显示；有新版本时负责人让她在气泡里说一次（同一个版本只说一次）。
+只向 GitHub 問一句「最新發布的版本號是多少」（releases/latest），不帶任何使用者資訊，不上傳資料。
+由負責人做（一台電腦只問一次）：一天最多一次，當上負責人一分鐘後才第一次問；設定「關於」裡可以「現在檢查」。
+結果記在資料目錄的 update.json：{checkedAt 上次問的時間（秒）, latest 最新版本號, url 下載頁, error 上次沒問成的原因,
+notified 已經讓她說過的版本}。每隻的設定頁都讀這個檔案顯示；有新版本時負責人讓她在氣泡裡說一次（同一個版本只說一次）。
 """
 import json
 import threading
@@ -27,7 +27,7 @@ def _parts(v):
 
 
 def newer(latest, current):
-    """latest 比 current 新：按「数字.数字.数字」比，前面的 v、后面的 -beta 之类不看；认不出来的不算新"""
+    """latest 比 current 新：按「數字.數字.數字」比，前面的 v、後面的 -beta 之類不看；認不出來的不算新"""
     a, b = _parts(latest), _parts(current)
     if a is None or b is None:
         return False
@@ -36,7 +36,7 @@ def newer(latest, current):
 
 
 def parse(text):
-    """从 GitHub 的回答里取 (版本号, 下载页)；认不出来返回 None"""
+    """從 GitHub 的回答裡取 (版本號, 下載頁)；認不出來返回 None"""
     try:
         d = json.loads(text)
     except ValueError:
@@ -62,27 +62,27 @@ def save(state):
     try:
         store.write_json(state_file(), state)
     except OSError as e:
-        store.log("记不下检查更新的结果: " + str(e))
+        store.log("記不下檢查更新的結果: " + str(e))
 
 
 def fetch(done):
-    """后台线程问一次 GitHub，问完在那个线程上调 done(release, error)：release 是 (版本, 下载页) 或 None。
-    调用方自己回主线程（GLib.idle_add）"""
+    """背景執行緒問一次 GitHub，問完在那個執行緒上調 done(release, error)：release 是 (版本, 下載頁) 或 None。
+    呼叫方自己回主執行緒（GLib.idle_add）"""
     def run():
         try:
-            req = urllib.request.Request(API, headers={"User-Agent": "claudia-pet",   # GitHub 要求带；只写程序名，不带用户信息
+            req = urllib.request.Request(API, headers={"User-Agent": "claudia-pet",   # GitHub 要求帶；只寫程式名，不帶使用者資訊
                                                        "Accept": "application/vnd.github+json"})
             with urllib.request.urlopen(req, timeout=15) as r:
                 release = parse(r.read(1_000_000).decode("utf-8", "replace"))
-            done(release, None if release else "没认出最新版本号")
-        except Exception as e:   # 网络、证书、HTTP 错误都一样：记下原因，下次再问
+            done(release, None if release else "沒認出最新版本號")
+        except Exception as e:   # 網路、證書、HTTP 錯誤都一樣：記下原因，下次再問
             code = getattr(e, "code", None)
-            done(None, f"GitHub 回了 {code}" if code else f"没连上 GitHub（{e}）")
+            done(None, f"GitHub 回了 {code}" if code else f"沒連上 GitHub（{e}）")
     threading.Thread(target=run, daemon=True, name="update-check").start()
 
 
 def for_page(checking):
-    """给设置页的一份：最新版本、比现在的新不新、下载页、上次什么时候问的、上次没问成的原因、正在问"""
+    """給設定頁的一份：最新版本、比現在的新不新、下載頁、上次什麼時候問的、上次沒問成的原因、正在問"""
     d = load()
     latest = d.get("latest") if isinstance(d.get("latest"), str) else None
     return {"latest": latest, "newer": bool(latest and newer(latest, store.version())),

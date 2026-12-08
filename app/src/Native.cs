@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Claudia
 {
-    /// <summary>用到的几个 Windows 系统调用：窗口样式、层级、按像素摆位置和前台进程识别。</summary>
+    /// <summary>用到的幾個 Windows 系統呼叫：視窗樣式、層級、按畫素擺位置和前景程序識別。</summary>
     static class Native
     {
         public const int GWL_EXSTYLE = -20;
@@ -20,16 +20,16 @@ namespace Claudia
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
-        /// <summary>不抢焦点、不出现在 Alt+Tab 里</summary>
+        /// <summary>不搶焦點、不出現在 Alt+Tab 裡</summary>
         public static void MakeToolWindow(IntPtr hwnd) =>
             SetWindowLong(hwnd, GWL_EXSTYLE, GetWindowLong(hwnd, GWL_EXSTYLE) | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW);
 
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
 
         static readonly uint MyPid = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
-        /// <summary>取消置顶（变成普通窗口，会被别的窗口挡住）</summary>
-        /// 取消置顶后系统会把它放在所有普通窗口最前面，还是压在你正在用的窗口上，要等那个窗口再激活一次才盖过来：
-        /// 所以再把它挪到当前前台窗口的后面（就像你刚点了一下那个窗口）
+        /// <summary>取消置頂（變成普通視窗，會被別的視窗擋住）</summary>
+        /// 取消置頂後系統會把它放在所有普通視窗最前面，還是壓在你正在用的視窗上，要等那個視窗再啟用一次才蓋過來：
+        /// 所以再把它挪到當前前景視窗的後面（就像你剛點了一下那個視窗）
         public static void DropFromTop(IntPtr hwnd)
         {
             SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
@@ -38,7 +38,7 @@ namespace Claudia
             var root = GetAncestor(front, 2); if (root != IntPtr.Zero) front = root;   // GA_ROOT
             var cls = new StringBuilder(64); GetClassName(front, cls, 64);
             GetWindowThreadProcessId(front, out var pid);
-            if (ZOrderRule.TuckBelow(cls.ToString(), pid == MyPid))   // 桌面、任务栏、自己的菜单下面不插（见 ZOrderRule）
+            if (ZOrderRule.TuckBelow(cls.ToString(), pid == MyPid))   // 桌面、工作列、自己的選單下面不插（見 ZOrderRule）
                 SetWindowPos(hwnd, front, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
 

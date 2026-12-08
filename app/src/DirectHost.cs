@@ -10,31 +10,31 @@ using Forms = System.Windows.Forms;
 namespace Claudia
 {
     /// <summary>
-    /// 放桌宠网页的窗口，照 CrossPet（app/windows/src/DirectHost.cs，MIT）改的：普通 WinForms 窗口去掉重定向画布
-    /// （WS_EX_NOREDIRECTIONBITMAP）+ 普通 WebView2 子窗口，网页由系统（DWM）直接合成，透明的地方逐像素透出后面。
-    /// 以前用 WPF 透明窗口 + WebView2CompositionControl（把网页每一帧截下来贴进 WPF）：
-    /// - 换屏 / 换系统缩放后网页区域停在旧缩放的像素上，补对齐、换新控件都不行，只有重启才对（2026-11-22，WebView2 157）；
-    /// - 外壳占用和网页帧率成正比（每一帧都要拷进透明窗口，2026-11-06 实测待机外壳 15%）；
-    /// - 界面线程一停，画面就冻在半截；反复藏、放还有概率让 WPF 渲染线程挂掉（UCEERR_RENDERTHREADFAILURE）。
-    /// 普通 WebView2 子窗口自己跟着显示器缩放走，画面也不经界面线程。
-    /// 鼠标：分层窗口（WS_EX_LAYERED，整体不透明度 255）+ 按鼠标位置切 WS_EX_TRANSPARENT——鼠标在能点的那几块上才接，别处穿到后面的窗口。
-    /// 网页直接收鼠标，setPointerBridge(true) 后把按下、拖动、单击、右键交给外壳（见 index.html 和 Pet.Mouse.cs）。
-    /// 窗口位置、大小一律是物理像素。置顶不在这里管：跟着 Claude 时由 Pet.Follow 的 PlaceAbove 排层级，桌面模式由 Pet.Fullscreen 的 UpdateDeskLayer 按三档摆
+    /// 放桌寵網頁的視窗，照 CrossPet（app/windows/src/DirectHost.cs，MIT）改的：普通 WinForms 視窗去掉重定向畫布
+    /// （WS_EX_NOREDIRECTIONBITMAP）+ 普通 WebView2 子視窗，網頁由系統（DWM）直接合成，透明的地方逐畫素透出後面。
+    /// 以前用 WPF 透明視窗 + WebView2CompositionControl（把網頁每一幀截下來貼進 WPF）：
+    /// - 換屏 / 換系統縮放後網頁區域停在舊縮放的畫素上，補對齊、換新控制元件都不行，只有重啟才對（2026-11-22，WebView2 157）；
+    /// - 外殼佔用和網頁幀率成正比（每一幀都要拷進透明視窗，2026-11-06 實測待機外殼 15%）；
+    /// - 介面執行緒一停，畫面就凍在半截；反覆藏、放還有機率讓 WPF 渲染執行緒掛掉（UCEERR_RENDERTHREADFAILURE）。
+    /// 普通 WebView2 子視窗自己跟著顯示器縮放走，畫面也不經介面執行緒。
+    /// 滑鼠：分層視窗（WS_EX_LAYERED，整體不透明度 255）+ 按滑鼠位置切 WS_EX_TRANSPARENT——滑鼠在能點的那幾塊上才接，別處穿到後面的視窗。
+    /// 網頁直接收滑鼠，setPointerBridge(true) 後把按下、拖曳、按一下、右鍵交給外殼（見 index.html 和 Pet.Mouse.cs）。
+    /// 視窗位置、大小一律是物理畫素。置頂不在這裡管：跟著 Claude 時由 Pet.Follow 的 PlaceAbove 排層級，桌面模式由 Pet.Fullscreen 的 UpdateDeskLayer 按三檔擺
     /// </summary>
     sealed class DirectHost : Forms.Form
     {
         public WebView2 Web { get; private set; } = NewWeb();
         static WebView2 NewWeb() => new WebView2 { DefaultBackgroundColor = Color.Transparent, Dock = Forms.DockStyle.Fill };
         readonly DispatcherTimer passTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
-        List<Rectangle> hitRects = new List<Rectangle>();   // 能点的那几块，窗口内的物理像素
+        List<Rectangle> hitRects = new List<Rectangle>();   // 能點的那幾塊，視窗內的物理畫素
         byte alpha = 255;
 
-        /// <summary>窗口收到的消息先给它看（第一只的全局快捷键 WM_HOTKEY）：返回 true = 处理掉了</summary>
+        /// <summary>視窗收到的訊息先給它看（第一隻的全域快速鍵 WM_HOTKEY）：返回 true = 處理掉了</summary>
         public Func<int, IntPtr, bool> MessageHook { get; set; }
-        /// <summary>每条窗口消息都通知一下（msg、wParam、lParam），不拦截</summary>
+        /// <summary>每條視窗訊息都通知一下（msg、wParam、lParam），不攔截</summary>
         public event Action<int, IntPtr, IntPtr> RawMessage;
 
-        /// <summary>一直让鼠标穿过（藏起来时）：不管鼠标在哪都不接</summary>
+        /// <summary>一直讓滑鼠穿過（藏起來時）：不管滑鼠在哪都不接</summary>
         public bool ForcePassThrough
         {
             get => forcePass;
@@ -48,8 +48,8 @@ namespace Claudia
             FormBorderStyle = Forms.FormBorderStyle.None;
             ShowInTaskbar = false;
             StartPosition = Forms.FormStartPosition.Manual;
-            AutoScaleMode = Forms.AutoScaleMode.None;   // 大小由外壳按画布 × 人物大小 × 系统缩放算好，不让 WinForms 再缩
-            Bounds = new Rectangle(-10000, -10000, width, height);   // 先放屏幕外，拿到窗口句柄后按像素摆到该在的位置
+            AutoScaleMode = Forms.AutoScaleMode.None;   // 大小由外殼按畫布 × 人物大小 × 系統縮放算好，不讓 WinForms 再縮
+            Bounds = new Rectangle(-10000, -10000, width, height);   // 先放螢幕外，拿到視窗控制代碼後按畫素擺到該在的位置
             Controls.Add(Web);
             passTimer.Tick += (_, __) => UpdatePassThrough();
             passTimer.Start();
@@ -70,21 +70,21 @@ namespace Claudia
             base.OnHandleCreated(e);
             SetLayeredWindowAttributes(Handle, 0, alpha, LWA_ALPHA);
         }
-        protected override void OnPaintBackground(Forms.PaintEventArgs e) { }   // 没有重定向画布，画了也看不见
+        protected override void OnPaintBackground(Forms.PaintEventArgs e) { }   // 沒有重定向畫布，畫了也看不見
         protected override void WndProc(ref Forms.Message m)
         {
-            RawMessage?.Invoke(m.Msg, m.WParam, m.LParam);   // 只通知、不拦（AppBar 的全屏通知要 lParam，见 Pet.Fullscreen）
+            RawMessage?.Invoke(m.Msg, m.WParam, m.LParam);   // 只通知、不攔（AppBar 的全螢幕通知要 lParam，見 Pet.Fullscreen）
             if (MessageHook != null && MessageHook(m.Msg, m.WParam)) { m.Result = IntPtr.Zero; return; }
             base.WndProc(ref m);
-            // 换到缩放不同的屏幕、改了系统缩放：外壳按新缩放重设物理像素大小（Pet.Start 里接）。
-            // 不靠 Form.DpiChanged：.NET Framework 上它要在 App.config 里另开 WinForms 的按显示器缩放才会来
+            // 換到縮放不同的螢幕、改了系統縮放：外殼按新縮放重設物理畫素大小（Pet.Start 裡接）。
+            // 不靠 Form.DpiChanged：.NET Framework 上它要在 App.config 裡另開 WinForms 的按顯示器縮放才會來
             if (m.Msg == WM_DPICHANGED) DpiScaleChanged?.Invoke(this, EventArgs.Empty);
         }
-        /// <summary>窗口所在屏幕的系统缩放变了（WM_DPICHANGED）</summary>
+        /// <summary>視窗所在螢幕的系統縮放變了（WM_DPICHANGED）</summary>
         public event EventHandler DpiScaleChanged;
         const int WM_DPICHANGED = 0x02E0;
 
-        /// <summary>浏览器进程挂了（网页控件废了）：换一个新的网页控件，返回旧的（调用方 Dispose）</summary>
+        /// <summary>瀏覽器程序掛了（網頁控制元件廢了）：換一個新的網頁控制元件，返回舊的（呼叫方 Dispose）</summary>
         public WebView2 ReplaceWeb()
         {
             var old = Web;
@@ -94,7 +94,7 @@ namespace Claudia
             return old;
         }
 
-        /// <summary>整个窗口的不透明度：藏起来时 0（以前 WPF 窗口的 Opacity = 0）</summary>
+        /// <summary>整個視窗的不透明度：藏起來時 0（以前 WPF 視窗的 Opacity = 0）</summary>
         public void SetVisible(bool on)
         {
             alpha = on ? (byte)255 : (byte)0;
@@ -102,10 +102,10 @@ namespace Claudia
         }
 
         public void SetHitRects(IEnumerable<Rectangle> rects) { hitRects = rects.ToList(); UpdatePassThrough(); }
-        /// <summary>现在用着的能点区域（外壳测试 tests/MotionHandoff.cs 看）</summary>
+        /// <summary>現在用著的能點區域（外殼測試 tests/MotionHandoff.cs 看）</summary>
         public IReadOnlyList<Rectangle> HitRects => hitRects;
 
-        /// <summary>鼠标在能点的那几块上才接。按住左键时不改：拖动中（窗口跟着鼠标走），或在别的窗口上按着拖过来</summary>
+        /// <summary>滑鼠在能點的那幾塊上才接。按住左鍵時不改：拖曳中（視窗跟著滑鼠走），或在別的視窗上按著拖過來</summary>
         void UpdatePassThrough()
         {
             if (!IsHandleCreated || IsDisposed) return;
@@ -123,7 +123,7 @@ namespace Claudia
             if (want != ex) Native.SetWindowLong(Handle, Native.GWL_EXSTYLE, want);
         }
 
-        /// <summary>窗口所在屏幕的系统缩放（1 = 100%）</summary>
+        /// <summary>視窗所在螢幕的系統縮放（1 = 100%）</summary>
         public double DpiScale
         {
             get

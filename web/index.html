@@ -2,17 +2,17 @@
 <html><head><meta charset="utf-8">
 <style>
 @property --aura { syntax: '<color>'; inherits: true; initial-value: #ffd9b0; }
-/* --k：文字区域（气泡、名牌、额度）相对人物再放大多少，外壳调 setSizes 设；锁着时 1 */
+/* --k：文字區域（氣泡、名牌、額度）相對人物再放大多少，外殼調 setSizes 設；鎖著時 1 */
 :root { --aura: #ffd9b0; --aura-o: .35; --k: 1; }
 html, body { margin: 0; background: transparent; overflow: hidden; -webkit-user-select: none; cursor: default;
   font-family: -apple-system, "PingFang SC", sans-serif; }
-/* 从下往上排：底栏（名牌 + 额度）固定高度贴着窗口底边，人物在它上面，气泡从人物头顶往上长。
-   这样名牌开关、额度有几行、台词有多长，人物都不挪位置，额度也不会被长台词挤出窗口
-   （Windows 上微软雅黑行高大，之前开着名牌、台词折两三行时额度会被挤出去） */
+/* 從下往上排：底欄（名牌 + 額度）固定高度貼著視窗底邊，人物在它上面，氣泡從人物頭頂往上長。
+   這樣名牌開關、額度有幾行、台詞有多長，人物都不挪位置，額度也不會被長台詞擠出視窗
+   （Windows 上微軟雅黑行高大，之前開著名牌、台詞折兩三行時額度會被擠出去） */
 #wrap { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: var(--fit-h, 100vh); }
 #wrap > * { flex-shrink: 0; }
-#fit { transform-origin: 0 0; }   /* 网页实际拿到的大小和画布对不上时整体等比缩放（见 refit） */
-/* 底栏最小高度按 max(1, k)：字比人小时不缩，人物不往下掉 */
+#fit { transform-origin: 0 0; }   /* 網頁實際拿到的大小和畫布對不上時整體等比縮放（見 refit） */
+/* 底欄最小高度按 max(1, k)：字比人小時不縮，人物不往下掉 */
 #foot { min-height: calc(62px * max(1, var(--k))); flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
 #bubble { position: relative; z-index: 3; margin-bottom: calc(-10px * var(--k)); max-width: calc(228px * var(--k)); min-height: calc(18px * var(--k));
   margin-top: calc(4px * var(--k)); padding: calc(5px * var(--k)) calc(11px * var(--k)); border-radius: calc(12px * var(--k));
@@ -25,9 +25,9 @@ html, body { margin: 0; background: transparent; overflow: hidden; -webkit-user-
 #aura { position: absolute; left: 50%; top: 50%; width: 240px; height: 240px; margin: -120px 0 0 -120px;
   border-radius: 50%; opacity: var(--aura-o);
   background: radial-gradient(circle closest-side, var(--aura) 0%, color-mix(in srgb, var(--aura) 45%, transparent) 45%, transparent 100%);
-  transition: --aura 0.8s, opacity .8s; }   /* 呼吸（放大 4%）由脚本按 12 帧设，见 auraPulse */
-/* 背景光晕：浅色背景上是柔和的氛围，深色背景上会变成一圈发亮的圆盘（像佛光）。
-   html 上的 aura-on / aura-off 由宿主按右键菜单的选择设；都没有（自动）时跟着系统深浅色，深色模式下不显示 */
+  transition: --aura 0.8s, opacity .8s; }   /* 呼吸（放大 4%）由指令碼按 12 幀設，見 auraPulse */
+/* 背景光暈：淺色背景上是柔和的氛圍，深色背景上會變成一圈發亮的圓盤（像佛光）。
+   html 上的 aura-on / aura-off 由宿主按右鍵選單的選擇設；都沒有（自動）時跟著系統深淺色，深色模式下不顯示 */
 html.aura-off #aura, html.aura-off .aura-rings { display: none; }
 @media (prefers-color-scheme: dark) { html:not(.aura-on) #aura, html:not(.aura-on) .aura-rings { display: none; } }
 #shadow { position: absolute; left: 50%; bottom: 7px; width: 110px; height: 10px; margin-left: -55px;
@@ -39,27 +39,27 @@ html.clicking #body { animation-play-state: paused !important; }
 html.moving #body { animation: none !important; transform: none !important; }
 html.moving #body img { transition: none !important; }
 html.moving #cards .scard { animation: none !important; }
-/* 立绘按高度占满人物框；比框宽的（张开翅膀、带小帮手、抱大碗……）往左右多伸出去，最多到整个舞台宽，
-   而不是整体缩小——这样所有姿态里人物一样高 */
+/* 立繪按高度佔滿人物框；比框寬的（張開翅膀、帶小幫手、抱大碗……）往左右多伸出去，最多到整個舞臺寬，
+   而不是整體縮小——這樣所有姿態裡人物一樣高 */
 #body img { position: absolute; top: 0; bottom: 0; left: -27.5%; width: 155%; height: 100%; object-fit: contain; object-position: 50% 100%;
   opacity: 0; transition: opacity .18s ease; }
 #body img.on { opacity: 1; }
-/* 还没有图片的 <img>：WebKitGTK（Linux 版）会给它画一圈灰色占位框，刚打开时看得到（2026-11-17）；WebView2 不画，加上也没影响 */
+/* 還沒有圖片的 <img>：WebKitGTK（Linux 版）會給它畫一圈灰色佔位框，剛開啟時看得到（2026-11-17）；WebView2 不畫，加上也沒影響 */
 #body img:not([src]), #body img[src=""] { visibility: hidden; }
 #body img#blink { transition: none; }
-html.flipping #body img, html.flipping #body .sheet { transition: none; }   /* 补帧翻页：硬切，不交叉淡入（淡入时前后两帧叠在一起像重影）；从动画换过来时动画画布也直接消失 */
-/* 动画动作（claude-pet 动作包的精灵图，逐帧画到 canvas 上）：两块画布轮流交叉淡入；播放时静态立绘淡出 */
+html.flipping #body img, html.flipping #body .sheet { transition: none; }   /* 補幀翻頁：硬切，不交叉淡入（淡入時前後兩幀疊在一起像重影）；從動畫換過來時動畫畫布也直接消失 */
+/* 動畫動作（claude-pet 動作包的精靈圖，逐幀畫到 canvas 上）：兩塊畫布輪流交叉淡入；播放時靜態立繪淡出 */
 #body .sheet { position: absolute; pointer-events: none; opacity: 0; transition: opacity .18s ease; }
-#body video.sheet { object-fit: fill; }   /* 视频动画（2026-11-25 试验）：和精灵图画布同一套淡入淡出、同一个位置 */
+#body video.sheet { object-fit: fill; }   /* 影片動畫（2026-11-25 試驗）：和精靈圖畫布同一套淡入淡出、同一個位置 */
 #body .sheet.on { opacity: 1; }
 html.sheet-on #body img { opacity: 0 !important; }
 html.moving #body .sheet { transition: none !important; }
 #fx { position: absolute; inset: 0; transition: opacity .3s; pointer-events: none; }
-/* 闲着久了：身边的特效淡出（见「特效降帧」） */
+/* 閒著久了：身邊的特效淡出（見「特效降幀」） */
 #fx.rest { opacity: 0; transition: opacity 1.2s; }
-/* 看不见（被挡住、锁屏）：所有动画暂停 */
+/* 看不見（被擋住、鎖定螢幕）：所有動畫暫停 */
 html.frozen *, html.frozen *::before, html.frozen *::after { animation-play-state: paused !important; }
-/* 多会话：每个正在干活的对话一张小卡片，放在桌宠两侧 / 四个角 */
+/* 多工作階段：每個正在工作的對話一張小卡片，放在桌寵兩側 / 四個角 */
 #cards { position: absolute; inset: 0; pointer-events: none; }
 .scard { position: absolute; width: 66px; height: 56px; transition: left .35s ease, top .35s ease, opacity .35s ease, transform .35s ease; opacity: 0; transform: scale(.6); }
 .scard.on { opacity: .72; transform: scale(.92); }
@@ -85,10 +85,10 @@ html.frozen *, html.frozen *::before, html.frozen *::after { animation-play-stat
 @keyframes puff { 0% { opacity: .95; transform: translate(0,0) scale(.3); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.3); } }
 .m-dash  { animation: dash 2.2s ease-in-out forwards; }
 .m-leave { animation: leave 1s ease-in forwards; }
-#stage.leaving { animation: leave 1s ease-in forwards; }   /* 退出时整层一起走开：光晕、脚下影子跟着人走，不留在原地（2026-11-25 用户反馈） */
+#stage.leaving { animation: leave 1s ease-in forwards; }   /* 退出時整層一起走開：光暈、腳下影子跟著人走，不留在原地（2026-11-25 使用者反饋） */
 @keyframes leave { 0% { transform: none; } 100% { transform: translateX(28%) rotate(4deg); opacity: 0; } }
 @keyframes dash { 0%, 55% { transform: none; } 100% { transform: translateX(28%) rotate(4deg); opacity: 0; } }
-/* 名牌和额度不垫白底：透明背景，字带一圈白色描边，落在 Claude 窗口浅色、深色背景上都看得清 */
+/* 名牌和額度不墊白底：透明背景，字帶一圈白色描邊，落在 Claude 視窗淺色、深色背景上都看得清 */
 #caption, #quota { --halo: calc(1px * var(--k)); text-shadow: 0 0 var(--halo) #fff, 0 0 calc(var(--halo) * 2) #fff, 0 0 calc(var(--halo) * 3) rgba(255,255,255,.9), 0 0 calc(var(--halo) * 4) rgba(255,255,255,.7); }
 #caption { margin-top: calc(-2px * var(--k)); padding: calc(2px * var(--k)) calc(9px * var(--k)); border-radius: calc(8px * var(--k)); background: transparent;
   color: #6b4a3a; font-weight: 600; font-size: calc(11px * var(--k)); min-height: calc(14px * var(--k));
@@ -100,26 +100,26 @@ html.no-name #caption { display: none; }
 #quota:empty { display: none; }
 #quota div { white-space: nowrap; }
 #quota.low { color: #c0392b; background: transparent; }
-#quota .notice { color: #6b4a3a; font-weight: 600; }   /* 重置提醒那一行：不跟着额度紧张变红 */
-/* 额度条样式（quota-bars.js）：每个额度一行——名字、条、已用百分比、重置时间（照 Claude 自己的样子显示用了多少）。
-   条统一用 Claude 橙；已用 ≥ 90% 时百分比标红（2026-11-07 用户定，原来按剩余分蓝 / 橙 / 红三档） */
+#quota .notice { color: #6b4a3a; font-weight: 600; }   /* 重置提醒那一行：不跟著額度緊張變紅 */
+/* 額度條樣式（quota-bars.js）：每個額度一行——名字、條、已用百分比、重置時間（照 Claude 自己的樣子顯示用了多少）。
+   條統一用 Claude 橙；已用 ≥ 90% 時百分比標紅（2026-11-07 使用者定，原來按剩餘分藍 / 橙 / 紅三檔） */
 #quota.bars:not(:empty) { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; text-align: left; min-width: calc(170px * var(--k)); }
-#quota .qbar { display: contents; white-space: nowrap; }   /* 一行四格：名字、条、百分比、时间，各行对齐成表 */
-#quota.bars > div:not(.qbar) { grid-column: 1 / -1; }   /* 文字行（余额）、重置提醒、峰谷条、备注占满一行 */
+#quota .qbar { display: contents; white-space: nowrap; }   /* 一行四格：名字、條、百分比、時間，各行對齊成表 */
+#quota.bars > div:not(.qbar) { grid-column: 1 / -1; }   /* 文字行（餘額）、重置提醒、峰谷條、備註佔滿一行 */
 #quota .ql { padding-right: calc(4px * var(--k)); white-space: nowrap; }
 #quota .qtrack { min-width: calc(30px * var(--k)); height: calc(5px * var(--k)); border-radius: calc(3px * var(--k)); background: #e4dcd6; overflow: hidden; }
 #quota .qtrack i { display: block; height: 100%; border-radius: inherit; background: var(--bar); }
 #quota .qp { padding-left: calc(4px * var(--k)); font-weight: 700; color: var(--bar); text-align: right; white-space: nowrap; }
 #quota .qt { padding-left: calc(4px * var(--k)); font-size: calc(8.5px * var(--k)); color: #a8958a; white-space: nowrap; }
-#quota .qc.qbarcell { display: flex; align-items: center; gap: calc(3px * var(--k)); }   /* 合并显示里的短条格子 */
+#quota .qc.qbarcell { display: flex; align-items: center; gap: calc(3px * var(--k)); }   /* 合併顯示裡的短條格子 */
 #quota .qc.qbarcell .ql { padding-right: 0; }
 #quota .qc.qbarcell .qtrack { width: calc(34px * var(--k)); min-width: 0; flex: none; }
-#quota.tight .qc.qbarcell .qtrack { width: calc(20px * var(--k)); }   /* 四家都开、并成三格时放不下：条短一点 */
+#quota.tight .qc.qbarcell .qtrack { width: calc(20px * var(--k)); }   /* 四家都開、併成三格時放不下：條短一點 */
 #quota .qc.qbarcell .qp { padding-left: 0; }
 #quota .ok, #quota .low { --bar: #d97757; }
 #quota .qbar.low .qp { color: #c0392b; }
 #quota .qnote { font-size: calc(8.5px * var(--k)); color: #a8958a; }
-/* 峰谷时段（设置里选款式）。时间条：一天 24 小时，红 = 高峰、绿 = 空闲，竖线 = 现在（北京时间）；颜色要够深，浅色桌面上也看得清 */
+/* 峰谷時段（設定裡選款式）。時間條：一天 24 小時，紅 = 高峰、綠 = 空閒，豎線 = 現在（北京時間）；顏色要夠深，淺色桌面上也看得清 */
 #quota .peak { padding: calc(2px * var(--k)) 0 0; }
 #quota .peakbar { position: relative; width: calc(150px * var(--k)); height: calc(6px * var(--k)); margin: 0 auto; border-radius: calc(3px * var(--k)); overflow: hidden; background: #7cc493; box-shadow: inset 0 0 0 calc(.5px * var(--k)) rgba(74,36,24,.35); }
 #quota .peakbar i { position: absolute; top: 0; bottom: 0; }
@@ -132,24 +132,24 @@ html.no-name #caption { display: none; }
 #quota .peakticks span { position: absolute; top: 0; transform: translateX(-50%); }
 #quota .peakticks span:first-child { transform: none; }
 #quota .peakticks span:last-child { transform: translateX(-100%); }
-/* 文字款：一行「● 高峰」或「● 空闲」 */
+/* 文字款：一行「● 高峰」或「● 空閒」 */
 #quota .peaktext { font-weight: 600; }
 #quota .peaktext.peak-on { color: #dc5f51; }
 #quota .peaktext.valley-on { color: #4aa265; }
 #quota .peaktext::before { content: ''; display: inline-block; width: calc(7px * var(--k)); height: calc(7px * var(--k)); margin-right: calc(4px * var(--k)); border-radius: 50%; background: currentColor; vertical-align: calc(.5px * var(--k)); }
-/* 额度合并显示：一家 AI 一行，名字一列、每个额度窗口一列（quota-aggregate.js），只有紧张的百分比变红 */
+/* 額度合併顯示：一家 AI 一行，名字一列、每個額度視窗一列（quota-aggregate.js），只有緊張的百分比變紅 */
 #quota.agg:not(:empty) { display: grid; justify-content: center; text-align: left; font-variant-numeric: tabular-nums; }
 #quota .qn { white-space: nowrap; padding-right: calc(7px * var(--k)); font-weight: 600; }
 #quota .qc { white-space: nowrap; padding: 0 calc(6px * var(--k)); }
 #quota .qn + .qc { padding-left: 0; }
 #quota .qc + .qc { border-left: 1px solid rgba(107,74,58,.25); }
 #quota .qc .low { color: #c0392b; font-weight: 700; }
-/* 四家都有时 4 行要塞进底栏（#foot 的 62px 预算里额度小窗最多约 43px），人物才不会被顶上去；字放大时预算也按 k 放大 */
+/* 四家都有時 4 行要塞進底欄（#foot 的 62px 預算裡額度小窗最多約 43px），人物才不會被頂上去；字放大時預算也按 k 放大 */
 #quota.tight { font-size: calc(9px * var(--k)); line-height: 1.1; }
 #quota.tight .qc { padding: 0 calc(4px * var(--k)); }
 #quota.tight .qn { padding-right: calc(5px * var(--k)); }
 
-/* 身体动作：切换时用 animation 平滑接上 */
+/* 身體動作：切換時用 animation 平滑接上 */
 .m-bob   { animation: bob 3.2s ease-in-out infinite; }
 .m-hop   { animation: bob-big .8s ease-in-out infinite; }
 .m-jump  { animation: jump .7s ease-in-out infinite; }
@@ -158,12 +158,12 @@ html.no-name #caption { display: none; }
 .m-sway  { animation: rock 1.8s ease-in-out infinite; }
 .m-slow  { animation: bob-tiny 4.5s ease-in-out infinite; }
 .m-shake { animation: shake 1.4s ease-in-out infinite; }
-/* 红温：浑身发抖、泛红光；被甩晕：东倒西歪 */
+/* 紅溫：渾身發抖、泛紅光；被甩暈：東倒西歪 */
 .m-angry { animation: angry .14s linear infinite; }
 .m-angry img { filter: drop-shadow(0 0 7px rgba(255, 60, 30, .75)) saturate(1.15); }
 .m-dizzy { animation: dizzy 1.1s ease-in-out infinite; }
-/* 被扔出去碰边：和 m-jolt 一样先演一下开场，再接一直循环的轻微动作（不会停住）。
-   循环动作都从不变形开始，接开场的结尾时不会跳一下；摇晃以脚为支点（#body 的 transform-origin 在脚下） */
+/* 被扔出去碰邊：和 m-jolt 一樣先演一下開場，再接一直迴圈的輕微動作（不會停住）。
+   迴圈動作都從不變形開始，接開場的結尾時不會跳一下；搖晃以腳為支點（#body 的 transform-origin 在腳下） */
 .m-bonk    { animation: bonk .5s cubic-bezier(.3,1.6,.5,1) 1, wince 1.8s ease-in-out .5s infinite; }
 .m-stagger { animation: stagger 1.2s ease-in-out 1, wobble 1.5s ease-in-out 1.2s infinite; }
 .m-fallen  { animation: plop .45s ease-out 1, breathe 3.4s ease-in-out .45s infinite; }
@@ -176,7 +176,7 @@ html.no-name #caption { display: none; }
 @keyframes flop { 0% { transform: translateY(-6%) scale(.95,1.08); } 40% { transform: scale(1.06,.86); } 70% { transform: scale(.99,1.03); } 100% { transform: none; } }
 @keyframes breathe { 0%, 100% { transform: none; } 50% { transform: scale(1.008,1.022); } }
 @keyframes rise { 0% { transform: translateY(4%) scale(1.04,.93); } 60% { transform: translateY(-2%) scale(.98,1.03); } 100% { transform: none; } }
-/* 多会话时被甩：小卡片东倒西歪 */
+/* 多工作階段時被甩：小卡片東倒西歪 */
 #cards.shaken .scard { animation: card-wobble .22s ease-in-out 4 alternate; }
 #cards.shaken .scard:nth-child(even) { animation-direction: alternate-reverse; }
 @keyframes card-wobble { from { transform: scale(.92) translate(-5px, 2px) rotate(-16deg); } to { transform: scale(.92) translate(5px, -3px) rotate(16deg); } }
@@ -214,9 +214,9 @@ addEventListener('error', e => {
   if (!(e.target && e.target.tagName === 'IMG' && e.target.src)) return
   window.chrome?.webview?.postMessage({ imageError: e.target.src })
 }, true)
-// 脚本出错：交给外壳记进日志（Claudia 加的，方便发现删改后漏掉的引用）
+// 指令碼出錯：交給外殼記進記錄檔（Claudia 加的，方便發現刪改後漏掉的引用）
 addEventListener('error', e => {
-  if (e.target && e.target.tagName) return   // 图片之类的资源错误上面处理
+  if (e.target && e.target.tagName) return   // 圖片之類的資源錯誤上面處理
   window.chrome?.webview?.postMessage({ jsError: `${e.message} @ ${(e.filename || '').split('/').pop()}:${e.lineno}` })
 })
 addEventListener('unhandledrejection', e => window.chrome?.webview?.postMessage({ jsError: 'promise: ' + (e.reason?.message || e.reason) }))
@@ -232,47 +232,47 @@ addEventListener('unhandledrejection', e => window.chrome?.webview?.postMessage(
 <script src="tumble.js"></script>
 <script src="sheet-player.js"></script>
 <script>
-// Claudia 画面：由 Windows 外壳（Claudia.exe）调用这几个函数
-//   init(manifest)          角色清单（characters/*/character.json + 立绘）
-//   setCharacter(id)        设定角色（Claudia 只有 Claude 娘）
-//   applyCharState(id, s)   Claude 的工作状态（插件写的 claude-state.json）
-//   setQuota(id, q, at)     Claude 的额度（插件写的 claude-quota.json；at 是它的修改时间，秒）
-//   setQuotaStyle(s)        额度怎么显示：'text' 文字（默认）/ 'bars' 额度条（quota-bars.js）
-//   handleClick(kind)       单击 = pat（摸摸头），右键菜单「戳一下」= poke
+// Claudia 畫面：由 Windows 外殼（Claudia.exe）呼叫這幾個函式
+//   init(manifest)          角色清單（characters/*/character.json + 立繪）
+//   setCharacter(id)        設定角色（Claudia 只有 Claude 娘）
+//   applyCharState(id, s)   Claude 的工作狀態（外掛寫的 claude-state.json）
+//   setQuota(id, q, at)     Claude 的額度（外掛寫的 claude-quota.json；at 是它的修改時間，秒）
+//   setQuotaStyle(s)        額度怎麼顯示：'text' 文字（預設）/ 'bars' 額度條（quota-bars.js）
+//   handleClick(kind)       按一下 = pat（摸摸頭），右鍵選單「戳一下」= poke
 
 const MOTION = {
   idle: 'm-bob', listening: 'm-hop', thinking: 'm-rock', reading: 'm-rock', writing: 'm-bob', running: 'm-quick',
   searching: 'm-sway', delegating: 'm-sway', happy: 'm-jump', proud: 'm-hop', oops: 'm-shake', surprised: 'm-jolt',
   pat: 'm-sway', pout: 'm-sway', sleeping: 'm-slow', tired: 'm-slow', hum: 'm-sway', stretch: 'm-squish', yawn: 'm-squish', drawing: 'm-rock',
   bye: 'm-dash',
-  // 角色专属姿态（没列出的默认轻轻浮动）
+  // 角色專屬姿態（沒列出的預設輕輕浮動）
   compact: 'm-squish', sorry: 'm-slow', clawd: 'm-sway',
   asking: 'm-hop', update: 'm-gift',
-  // 甩她 / 红温
+  // 甩她 / 紅溫
   annoyed: 'm-rock', puffed: 'm-jolt', redhot: 'm-angry', sulk: 'm-slow', dizzy: 'm-dizzy', coaxed: 'm-sway', forgiven: 'm-hop',
-  // 被扔出去碰边（tumble.js）
+  // 被扔出去碰邊（tumble.js）
   bonk: 'm-bonk', stagger: 'm-stagger', fallen: 'm-fallen', faceplant: 'm-faceplant',
-  // 按时段 / 节日打招呼
+  // 按時段 / 節日打招呼
   greet_morning: 'm-hop', greet_noon: 'm-bob', greet_afternoon: 'm-sway', greet_evening: 'm-sway', greet_night: 'm-slow',
   fest_halloween: 'm-gift', fest_christmas: 'm-gift', fest_newyear: 'm-jump', fest_spring: 'm-gift', fest_lantern: 'm-gift',
   fest_dragonboat: 'm-gift', fest_midautumn: 'm-gift',
 }
 const LOCAL_LINES = {
-  idle: ['……', '在呢'], pat: ['嘿嘿', '（蹭蹭）'], surprised: ['诶？！'], hum: ['♪～'], stretch: ['伸个懒腰～'],
-  yawn: ['哈啊……'], sleeping: ['zZz'], tired: ['有点累了…'],
+  idle: ['……', '在呢'], pat: ['嘿嘿', '（蹭蹭）'], surprised: ['欸？！'], hum: ['♪～'], stretch: ['伸個懶腰～'],
+  yawn: ['哈啊……'], sleeping: ['zZz'], tired: ['有點累了…'],
 }
-// 新加的姿态还没画立绘时，先用哪张顶上
+// 新加的姿態還沒畫立繪時，先用哪張頂上
 const POSE_FALLBACK = { pout: 'pat', compact: 'writing', sorry: 'listening', asking: 'listening', update: 'happy', bye: 'happy',
   busy_left: 'thinking', busy_right: 'thinking', swamped_left: 'busy_left', swamped_right: 'busy_right',
   annoyed: 'surprised', puffed: 'surprised', redhot: 'surprised', sulk: 'surprised', dizzy: 'oops', coaxed: 'pat', forgiven: 'happy',
   bonk: 'surprised', stagger: 'dizzy', fallen: 'dizzy', faceplant: 'dizzy' }
 const TRANSIENT = { happy: 5000, proud: 6000, oops: 4000, surprised: 3000, pat: 4000, hum: 4000, stretch: 3200, yawn: 3000,
   annoyed: 4500, puffed: 5000, dizzy: 3000, coaxed: 3500, forgiven: 5000,
-  sorry: 3000 }   // 道歉有了鞠躬动画（2026-11-25）：菜单点播时鞠一会儿就直起身挠头，不一直鞠着；工作中照旧由 thinkTimer 接「思考」
+  sorry: 3000 }   // 道歉有了鞠躬動畫（2026-11-25）：選單點播時鞠一會兒就直起身撓頭，不一直鞠著；工作中照舊由 thinkTimer 接「思考」
 for (const p of Object.keys(MOTION)) if (p.startsWith('greet_')) TRANSIENT[p] = 5500; else if (p.startsWith('fest_')) TRANSIENT[p] = 6500
-const DWELL = 2500              // 每个状态至少停留这么久，太快的切换合并成最后一个
-const BACK_TO_THINKING = 1500   // 工具做完后等这么久没有新工具，才回到「思考」
-const LISTEN_TO_THINKING = 1800 // 收到消息先「听」，稍后自动转「思考」
+const DWELL = 2500              // 每個狀態至少停留這麼久，太快的切換合併成最後一個
+const BACK_TO_THINKING = 1500   // 工具做完後等這麼久沒有新工具，才回到「思考」
+const LISTEN_TO_THINKING = 1800 // 收到訊息先「聽」，稍後自動轉「思考」
 const SLEEP_AFTER = 10 * 60 * 1000
 
 const $ = id => document.getElementById(id)
@@ -292,22 +292,22 @@ const char = () => manifest.characters[charId]
 const linesOf = p => (char()?.lines && char().lines[p]) || LOCAL_LINES[p]
 function framesFor(p) {
   const c = char(); if (!c) return []
-  for (let q = p, i = 0; q && i < 4; q = POSE_FALLBACK[q], i++) if (c.poses[q]) return c.poses[q]   // 没画的顺着替补往下找
+  for (let q = p, i = 0; q && i < 4; q = POSE_FALLBACK[q], i++) if (c.poses[q]) return c.poses[q]   // 沒畫的順著替補往下找
   return c.poses.idle || c.poses.default || []
 }
 
-// ---- 画面 ----
-// 没有眨眼图时去掉地址：设成空字符串，浏览器会拿网页自己的地址去当图片加载，日志里多一条误导人的「立绘加载失败: …/index.html」
+// ---- 畫面 ----
+// 沒有眨眼圖時去掉地址：設成空字串，瀏覽器會拿網頁自己的地址去當圖片載入，記錄檔裡多一條誤導人的「立繪載入失敗: …/index.html」
 function setBlinkSrc(u) { if (u) $('blink').src = u; else $('blink').removeAttribute('src') }
-// 两张图轮流交叉淡入：新图加载好之后再盖上来，旧图淡出，不会出现空白。
-// 每次换图都清掉旧的 onload，回调里再核对一次身份，避免过期回调把两张图的前后顺序搅乱。
+// 兩張圖輪流交叉淡入：新圖載入好之後再蓋上來，舊圖淡出，不會出現空白。
+// 每次換圖都清掉舊的 onload，回呼裡再核對一次身份，避免過期回呼把兩張圖的前後順序攪亂。
 const imgA = $('a'), imgB = $('b')
 function showImage(url, instant) {
   if (!url || url === currentUrl) return
   currentUrl = url
   swappedAt = Date.now()
   imgA.onload = imgB.onload = null
-  if (instant) {  // 换角色时舞台是隐藏的，直接换图，不要和上一个角色叠在一起
+  if (instant) {  // 換角色時舞臺是隱藏的，直接換圖，不要和上一個角色疊在一起
     spare.classList.remove('on'); spare.removeAttribute('src')
     active.src = url; active.classList.add('on')
     return
@@ -322,28 +322,28 @@ function showImage(url, instant) {
   }
   next.src = url
 }
-// 兜底：任何时候都保证正好有一张图在显示
+// 兜底：任何時候都保證正好有一張圖在顯示
 setInterval(() => {
   if (active === spare) spare = active === imgA ? imgB : imgA
   if (!active.classList.contains('on') && !spare.classList.contains('on')) {
     if (!active.getAttribute('src') && currentUrl) active.src = currentUrl
     active.classList.add('on')
   }
-  // 「正在播动画」的标记还挂着、却没有动画在播：静态图全被它压成透明，人就不见了（2026-11-18 装上去后碰到过一次，没复现出来源）。
-  // 去掉标记让静态图露出来，并记进日志，下次能查是从哪个姿态来的
+  // 「正在播動畫」的標記還掛著、卻沒有動畫在播：靜態圖全被它壓成透明，人就不見了（2026-11-18 裝上去後碰到過一次，沒復現出來源）。
+  // 去掉標記讓靜態圖露出來，並記進記錄檔，下次能查是從哪個姿態來的
   const root = document.documentElement
   if (root.classList.contains('sheet-on') && !sheet && !sheetFront) {
     root.classList.remove('sheet-on')
-    window.chrome?.webview?.postMessage({ jsError: `sheet-on 残留已清除（姿态 ${pose}，在播翻页 ${!!flip}）` })
+    window.chrome?.webview?.postMessage({ jsError: `sheet-on 殘留已清除（姿態 ${pose}，在播翻頁 ${!!flip}）` })
   }
 }, 2000)
 
-// instant：同一个姿态里只是数字变了（比如更新进度），直接换掉，不淡出淡入
+// instant：同一個姿態裡只是數字變了（比如更新進度），直接換掉，不淡出淡入
 function setFx(p, instant) {
   const fx = $('fx'), owner = charId, poseAt = p, generation = characterGeneration
   const render = () => {
     if (owner !== charId || generation !== characterGeneration || pose !== poseAt || multi) return
-    // character.json 的 fx 可以为姿态选择特效，例如 proud 使用金色闪光
+    // character.json 的 fx 可以為姿態選擇特效，例如 proud 使用金色閃光
     const named = char()?.fx?.[p]
     const inner = !window.ClaudiaFx || anim(p) ? '' : named && ClaudiaFx.named?.[named] ? ClaudiaFx.named[named] : ClaudiaFx.surroundings(p)
     fx.innerHTML = inner ? `<svg viewBox="0 0 ${ClaudiaFx.CW} ${ClaudiaFx.CH}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>` : ''
@@ -353,17 +353,17 @@ function setFx(p, instant) {
   fx.classList.add('hide')
   setTimeout(render, 220)
 }
-let cutNext = false   // 为 true 时这次换图硬切、不交叉淡入（碰边后直接发火，见 tumbleAngryBack）
+let cutNext = false   // 為 true 時這次換圖硬切、不交叉淡入（碰邊後直接發火，見 tumbleAngryBack）
 function setPose(p, instant) {
   if (p === pose) return
-  if (walking && p !== walking.pose) stopWalk()   // 走着走着换了别的状态：停下
-  if (exiting && p !== exiting.pose) cancelExit()   // 离场动作演到一半被拖动、碰边等直接换走
+  if (walking && p !== walking.pose) stopWalk()   // 走著走著換了別的狀態：停下
+  if (exiting && p !== exiting.pose) cancelExit()   // 離場動作演到一半被拖曳、碰邊等直接換走
   if (p !== pose) exitedFrom = null
   stopFlip()
   pose = p; poseSince = Date.now()
   demoCards()
   const a = anim(p)
-  if (a) {   // 动画自己在动、画面里自带道具和特效：不叠 CSS 晃动和我们画的特效
+  if (a) {   // 動畫自己在動、畫面裡自帶道具和特效：不疊 CSS 晃動和我們畫的特效
     playSheet(a, framesFor(p)[0])
     $('body').className = ''
   } else {
@@ -380,11 +380,11 @@ function setPose(p, instant) {
   document.documentElement.style.setProperty('--aura-o', Math.min(.75, aura[1] * 1.4))
   setFx(p)
 }
-// ---- 补帧：静态姿态按顺序翻页（character.json 的 frames）----
-// frames.<姿态> = { seq: [图名…], ms: [每张停多久…], loop }：图名是 characters/<角色>/ 里的文件名（不带扩展名）；
-// ms 比 seq 少一个时最后一张一直停着（碰边一套都这样，等 tumble 计时换回去），loop 时从头再来。
-// 翻页期间换图不淡入（html.flipping），新帧载好后直接切；交叉淡入会让相邻两帧叠在一起，看着发糊。
-// 系统要求减少动画时只显示第一张。
+// ---- 補幀：靜態姿態按順序翻頁（character.json 的 frames）----
+// frames.<姿態> = { seq: [圖名…], ms: [每張停多久…], loop }：圖名是 characters/<角色>/ 裡的檔名（不帶副檔名）；
+// ms 比 seq 少一個時最後一張一直停著（碰邊一套都這樣，等 tumble 計時換回去），loop 時從頭再來。
+// 翻頁期間換圖不淡入（html.flipping），新幀載好後直接切；交叉淡入會讓相鄰兩幀疊在一起，看著發糊。
+// 系統要求減少動畫時只顯示第一張。
 let flip = null
 function flipSeq(p) {
   const f = char()?.frames?.[p]
@@ -400,11 +400,11 @@ function stopFlip() {
   document.documentElement.classList.remove('flipping')
 }
 function startFlip(p, seq, instant) {
-  // 系统要求减少动画时也照样翻页，和精灵图动画一样（2026-11-18 用户定：有动画的姿态一律播）。
-  // 2026-11-23 发现：Linux 桌面关了 GTK 动画（xsettings Gtk/EnableAnimations 0）时 WebKitGTK 报「减少动画」，派活只停在第一张
+  // 系統要求減少動畫時也照樣翻頁，和精靈圖動畫一樣（2026-11-18 使用者定：有動畫的姿態一律播）。
+  // 2026-11-23 發現：Linux 桌面關了 GTK 動畫（xsettings Gtk/EnableAnimations 0）時 WebKitGTK 報「減少動畫」，派任務只停在第一張
   if (seq.steps.length < 2) { showImage(seq.steps[0][0], instant); return }
-  for (const [url] of seq.steps.slice(1)) new Image().src = url   // 先把后面几帧载进缓存，到点就能切
-  document.documentElement.classList.add('flipping')   // 第一帧也硬切：从上一个姿态直接换过来（撞上 / 着地的那一下）
+  for (const [url] of seq.steps.slice(1)) new Image().src = url   // 先把後面幾幀載進快取，到點就能切
+  document.documentElement.classList.add('flipping')   // 第一幀也硬切：從上一個姿態直接換過來（撞上 / 著地的那一下）
   showImage(seq.steps[0][0], instant)
   flip = { pose: p, seq, i: 0, timer: null }
   flipNext()
@@ -414,7 +414,7 @@ function flipNext() {
   if (!f) return
   const ms = f.seq.steps[f.i][1]
   const last = f.i + 1 >= f.seq.steps.length
-  if (!ms || (last && !f.seq.loop)) return   // 停在这张（flipping 留到换姿态时 stopFlip 再去掉，免得最后一张淡到一半变慢）
+  if (!ms || (last && !f.seq.loop)) return   // 停在這張（flipping 留到換姿態時 stopFlip 再去掉，免得最後一張淡到一半變慢）
   f.timer = characterTimeout(() => {
     if (flip !== f || pose !== f.pose) return
     f.i = last ? 0 : f.i + 1
@@ -422,15 +422,15 @@ function flipNext() {
     flipNext()
   }, ms)
 }
-// ---- 动画动作：claude-pet 动作包（作者 hunmer，hunmer/aboutme-pets 的 pets/claude，CC BY-NC-SA 4.0）----
-// 动画放在角色目录\anim：视频（.webm）的「文件名 → 地址」在 char().videos，精灵图在 char().sheets（2026-11-27 起 Claude 角色只留视频，
-// 精灵图只给别的角色用）；character.json 的 animations 写每个姿态用哪几段、播哪几帧（视频按帧号 ÷ 帧率换算成时间）：
-//   sheets 随机选一张；from / to 播放范围；loop 播完从头再来；hold [a, b] 播到 to 后在 a～b 之间来回（睡着时一直睡）；
-//   full 让临时状态停满整段（不然按 TRANSIENT 的时长换回去，靠交叉淡入盖住）。
-// 每张 8 列、每帧 640×360、12 fps；作者每个动作第 1 帧里人物在 x 206–444、y 40–321，按人物高、脚底、中线和静态立绘对齐。
-// 有动画的姿态一律播动画，不退回静态立绘（2026-11-18 用户定：被动画替换的静态图全部移出项目，连待机 idle.webp 也不留，
-// 系统要求减少动画时也照样播动画；精灵图读不出来就改播待机动画）。只有还没做动画的姿态用静态图。省电模式 2026-11-18 整个删掉，以后按程序实际情况另做
-// animOn 只给测试和以后的开关用，外壳不再发 animatedSprites
+// ---- 動畫動作：claude-pet 動作包（作者 hunmer，hunmer/aboutme-pets 的 pets/claude，CC BY-NC-SA 4.0）----
+// 動畫放在角色目錄\anim：影片（.webm）的「檔名 → 地址」在 char().videos，精靈圖在 char().sheets（2026-11-27 起 Claude 角色只留影片，
+// 精靈圖只給別的角色用）；character.json 的 animations 寫每個姿態用哪幾段、播哪幾幀（影片按幀號 ÷ 幀率換算成時間）：
+//   sheets 隨機選一張；from / to 播放範圍；loop 播完從頭再來；hold [a, b] 播到 to 後在 a～b 之間來回（睡著時一直睡）；
+//   full 讓臨時狀態停滿整段（不然按 TRANSIENT 的時長換回去，靠交叉淡入蓋住）。
+// 每張 8 列、每幀 640×360、12 fps；作者每個動作第 1 幀裡人物在 x 206–444、y 40–321，按人物高、腳底、中線和靜態立繪對齊。
+// 有動畫的姿態一律播動畫，不退回靜態立繪（2026-11-18 使用者定：被動畫替換的靜態圖全部移出專案，連待機 idle.webp 也不留，
+// 系統要求減少動畫時也照樣播動畫；精靈圖讀不出來就改播待機動畫）。只有還沒做動畫的姿態用靜態圖。省電模式 2026-11-18 整個刪掉，以後按程式實際情況另做
+// animOn 只給測試和以後的開關用，外殼不再發 animatedSprites
 const SHEET = { cols: 8, w: 640, h: 360, frames: 120, fps: 12, charH: 281, feetY: 321, centerX: 325 }
 const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)')
 const sheetCanvases = [$('sheetA'), $('sheetB')], sheetVideos = [$('videoA'), $('videoB')]
@@ -446,8 +446,8 @@ addEventListener('resize', () => {
 function anim(p) {
   const c = char(), a = c?.animations?.[p]
   if (!a || !animOn) return null
-  const urls = (a.sheets || []).map(n => c.sheets?.[n] || c.videos?.[n]).filter(Boolean)   // 没有精灵图、只有视频也算（2026-11-27）
-  // 走视频时用视频里的帧号（来回播的动画转码时把倒放那段也编进去了，帧号跟精灵图不一样，见 character.json 的 animations[].video）
+  const urls = (a.sheets || []).map(n => c.sheets?.[n] || c.videos?.[n]).filter(Boolean)   // 沒有精靈圖、只有影片也算（2026-11-27）
+  // 走影片時用影片裡的幀號（來回播的動畫轉碼時把倒放那段也編進去了，幀號跟精靈圖不一樣，見 character.json 的 animations[].video）
   const video = a.video && (a.sheets || []).some(n => c.videos?.[n]) ? a.video : null
   return urls.length ? { ...a, ...video, urls } : null
 }
@@ -457,31 +457,31 @@ function transientMs(p) {
   const clip = a.ms || Math.round(((a.to ?? (a.frames ?? SHEET.frames) - 1) - (a.from ?? 0) + 1) / (a.fps || SHEET.fps) * 1000) + 150
   return Math.max(base || 0, clip)
 }
-// 设置变了：当前姿态按新规则重画一次
+// 設定變了：當前姿態按新規則重畫一次
 function refreshAnim() { const p = pose; if (!p || multi || farewellLine !== null) return; pose = null; setPose(p, true) }
 REDUCED_MOTION.addEventListener?.('change', () => { if (!sheet) refreshAnim() })
-// 拖着她时播「被拎起来」（不换姿态，只盖一层动画）；被甩出火气、赌气、碰边、道别、多会话时照旧
+// 拖著她時播「被拎起來」（不換姿態，只蓋一層動畫）；被甩出火氣、賭氣、碰邊、道別、多工作階段時照舊
 const NO_DRAG_SHEET = new Set(['annoyed', 'puffed', 'redhot', 'sulk', 'dizzy'])
 function dragSheet(m) {
   if (m.phase === 'drag') {
     const a = anim('drag')
     if (a && sheet?.key !== 'drag' && !tumble && farewellLine === null && !multi && !sulking && !NO_DRAG_SHEET.has(pose)) playSheet(a, null, 'drag')
   } else if (sheet?.key === 'drag') {
-    // 不先关掉「被拎起来」：等接下来的动画读好再交叉淡入盖上，不然读图那零点几秒会露出底下的静态立绘
+    // 不先關掉「被拎起來」：等接下來的動畫讀好再交叉淡入蓋上，不然讀圖那零點幾秒會露出底下的靜態立繪
     clearTimeout(revertTimer)
     const p = pose
-    if (transientMs(p) || anim(p)?.walk) setPose(restPose())   // 拖之前在演的临时动作、走路（收尾）不接着演
-    else { pose = null; setPose(p, true) }    // 常态（待机、思考……）按原样重新播
-    if (sheet?.key === 'drag') stopSheet()    // 换过去的是静态姿态（或者没换成）：这时才收起
+    if (transientMs(p) || anim(p)?.walk) setPose(restPose())   // 拖之前在演的臨時動作、走路（收尾）不接著演
+    else { pose = null; setPose(p, true) }    // 常態（待機、思考……）按原樣重新播
+    if (sheet?.key === 'drag') stopSheet()    // 換過去的是靜態姿態（或者沒換成）：這時才收起
   }
 }
-// 时令：animations[].when 限定闲置动作什么时候能出现。months 月份；hours [[起, 止)] 几点到几点；
-// dates ["MM-DD", "MM-DD"] 公历日期范围；lunar ["MM-DD", "MM-DD"] 农历日期范围（用浏览器自带的农历，闰月不算）
+// 時令：animations[].when 限定閒置動作什麼時候能出現。months 月份；hours [[起, 止)] 幾點到幾點；
+// dates ["MM-DD", "MM-DD"] 公曆日期範圍；lunar ["MM-DD", "MM-DD"] 農曆日期範圍（用瀏覽器自帶的農曆，閏月不算）
 const LUNAR_FORMAT = (() => { try { return new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { month: 'numeric', day: 'numeric' }) } catch { return null } })()
 function lunarMD(d) {
   if (!LUNAR_FORMAT) return null
   const parts = LUNAR_FORMAT.formatToParts(d), m = parts.find(x => x.type === 'month')?.value, day = parts.find(x => x.type === 'day')?.value
-  if (!/^\d+$/.test(m || '') || !/^\d+$/.test(day || '')) return null   // 闰月写成「闰6」
+  if (!/^\d+$/.test(m || '') || !/^\d+$/.test(day || '')) return null   // 閏月寫成「閏6」
   return String(m).padStart(2, '0') + '-' + String(day).padStart(2, '0')
 }
 const inRange = (md, r) => r[0] <= r[1] ? md >= r[0] && md <= r[1] : md >= r[0] || md <= r[1]
@@ -494,31 +494,31 @@ function whenOk(w, d = new Date()) {
   return true
 }
 
-// ---- 自己走路：网页定方向、速度、走多久，外壳逐帧平移窗口（不出 Claude 窗口），走完记下新位置 ----
-// 走路动画都是「原地」画的：起步动作演完（进入步伐循环 cycle）才开始挪窗口；奔跑只朝左，不做镜像（不改原画面）
+// ---- 自己走路：網頁定方向、速度、走多久，外殼逐幀平移視窗（不出 Claude 視窗），走完記下新位置 ----
+// 走路動畫都是「原地」畫的：起步動作演完（進入步伐迴圈 cycle）才開始挪視窗；奔跑只朝左，不做映象（不改原畫面）
 let walking = null, walkTimer = null   // walking：{ pose, dir, retried }
-// dir：指定方向（不指定就在这个动作能走的方向里随机）；retried：已经换过一次方向，再没地方走就不再换
+// dir：指定方向（不指定就在這個動作能走的方向裡隨機）；retried：已經換過一次方向，再沒地方走就不再換
 function startWalk(p, dir = 0, retried = false) {
   const a = anim(p)
   if (!a?.walk || !window.chrome?.webview) return false
   const dirs = a.walk.dirs || [-1, 1]
-  if (dir && !dirs.includes(dir)) return false   // 画面朝一边的（螃蟹步、奔跑都朝左）不往另一边走，不然面朝左却往右挪
+  if (dir && !dirs.includes(dir)) return false   // 畫面朝一邊的（螃蟹步、奔跑都朝左）不往另一邊走，不然面朝左卻往右挪
   dir = dir || pick(dirs)
   if (pose !== p) show(p, true)
-  if (pose !== p) return false   // 正在道别之类，没换过去
+  if (pose !== p) return false   // 正在道別之類，沒換過去
   walking = { pose: p, dir, retried }
   const w = walking, [lo, hi] = a.walk.ms || [3000, 6000], ms = Math.round(lo + Math.random() * (hi - lo))
   const go = () => {
     if (walking !== w || pose !== p) return
-    const speed = $('body').offsetHeight * fit * a.walk.speed * (window.devicePixelRatio || 1)   // 每秒走人物身高的几成（物理像素；画面被等比缩放时按实际画出来的身高，见 refit）
+    const speed = $('body').offsetHeight * fit * a.walk.speed * (window.devicePixelRatio || 1)   // 每秒走人物身高的幾成（物理畫素；畫面被等比縮放時按實際畫出來的身高，見 refit）
     window.chrome.webview.postMessage({ walk: { dir, speed: Math.round(speed), ms } })
     clearTimeout(walkTimer)
-    walkTimer = setTimeout(() => { if (walking === w) walkEnded('done') }, ms + 3000)   // 外壳没回话也别一直原地踏步
+    walkTimer = setTimeout(() => { if (walking === w) walkEnded('done') }, ms + 3000)   // 外殼沒回話也別一直原地踏步
   }
   if (!sheet || sheet.cycled) go(); else sheet.onCycle = go
   return true
 }
-// 外壳报告走完：done 走够了 / edge 走到边了 / blocked 这边没地方走（换个方向，或者换一种能往那边走的）
+// 外殼報告走完：done 走夠了 / edge 走到邊了 / blocked 這邊沒地方走（換個方向，或者換一種能往那邊走的）
 function walkEnded(reason) {
   const w = walking
   if (!w) return
@@ -530,7 +530,7 @@ function walkEnded(reason) {
     if (alt && startWalk(alt, back, true)) return
   }
   if (pose !== w.pose) return
-  // 走完：先演动画自己的收尾（停步、书飞回怀里、转回正面，跳过去用两块画布交叉淡入），播到最后一帧标准站姿再接待机
+  // 走完：先演動畫自己的收尾（停步、書飛回懷裡、轉回正面，跳過去用兩塊畫布交叉淡入），播到最後一幀標準站姿再接待機
   const a = anim(w.pose)
   if (a?.outro != null && reason !== 'blocked') {
     const end = a.to ?? SHEET.frames - 1
@@ -543,7 +543,7 @@ function walkEnded(reason) {
 }
 function stopWalk() { if (!walking) return; walking = null; clearTimeout(walkTimer); window.chrome?.webview?.postMessage({ walk: null }) }
 
-// 余额分五档（按剩得最少的那个窗口）：换了一档就演一下对应的钱袋；刚启动第一次拿到额度时不演
+// 餘額分五檔（按剩得最少的那個視窗）：換了一檔就演一下對應的錢袋；剛啟動第一次拿到額度時不演
 let quotaTierSeen = null
 function quotaTier(q) {
   const left = Math.min(...(q?.bars || []).map(b => b.left))
@@ -551,10 +551,10 @@ function quotaTier(q) {
   return left >= .8 ? 'quota_full' : left >= .5 ? 'quota_jingle' : left >= .25 ? 'quota_count' : left >= .1 ? 'quota_empty' : 'quota_broke'
 }
 
-// 名牌上的名字：设置里可以关掉（额度照常显示）
+// 名牌上的名字：設定裡可以關掉（額度照常顯示）
 function setShowName(on) { document.documentElement.classList.toggle('no-name', !on) }
-// 文字大小（设置里和人物大小分开调）：外壳交来人物大小、文字大小、锁没锁；这里定好文字区域放大多少（--k），
-// 把画布尺寸交回外壳去设窗口（窗口 = 画布 × 人物大小）。规则在 text-size.js；锁着时 k = 1，和以前一样
+// 文字大小（設定裡和人物大小分開調）：外殼交來人物大小、文字大小、鎖沒鎖；這裡定好文字區域放大多少（--k），
+// 把畫布尺寸交回外殼去設視窗（視窗 = 畫布 × 人物大小）。規則在 text-size.js；鎖著時 k = 1，和以前一樣
 function setSizes(size, textSize, linked) {
   const L = TextSize.layout(size, TextSize.effectiveText(size, textSize, linked))
   document.documentElement.style.setProperty('--k', String(L.k))
@@ -562,17 +562,17 @@ function setSizes(size, textSize, linked) {
   refit()
   return JSON.stringify({ w: L.w, h: L.h, foot: L.foot })
 }
-// ---- 网页自己铺满窗口（照 CrossPet 1.3.9 的 refit）----
-// 外壳按「画布 × 人物大小」设窗口、按人物大小设网页缩放，正常时网页正好是画布大小。Windows 上 WebView2 偶尔多乘或少乘一个比例
-// （系统缩放算两遍、系统「辅助功能 → 文本大小」不是 100%……），网页就比画布大或小；#wrap 底边对齐，被挤出去的总是顶上的气泡
-// （issue #2：4K、150%～169%，气泡只露下沿）。与其一种种认原因，不如量自己实际拿到多大：对不上就把整个画面等比缩放、底边居中铺进去。
-// 对外（hitRects）一律用画布坐标，外壳那边的换算不用变；对得上时 fit = 1，什么都不动。
-// 换屏后网页区域停在旧缩放上那种（网页只占窗口一角）这里只能缩小塞进去，真正的修法在外壳：CheckZoom 补对齐、重建网页控件
+// ---- 網頁自己鋪滿視窗（照 CrossPet 1.3.9 的 refit）----
+// 外殼按「畫布 × 人物大小」設視窗、按人物大小設網頁縮放，正常時網頁正好是畫布大小。Windows 上 WebView2 偶爾多乘或少乘一個比例
+// （系統縮放算兩遍、系統「輔助功能 → 文本大小」不是 100%……），網頁就比畫布大或小；#wrap 底邊對齊，被擠出去的總是頂上的氣泡
+// （issue #2：4K、150%～169%，氣泡只露下沿）。與其一種種認原因，不如量自己實際拿到多大：對不上就把整個畫面等比縮放、底邊居中鋪進去。
+// 對外（hitRects）一律用畫布座標，外殼那邊的換算不用變；對得上時 fit = 1，什麼都不動。
+// 換屏後網頁區域停在舊縮放上那種（網頁只佔視窗一角）這裡只能縮小塞進去，真正的修法在外殼：CheckZoom 補對齊、重建網頁控制元件
 let canvasW = 0, canvasH = 0, fit = 1, fitX = 0, fitY = 0
 function refit() {
   const box = $('fit'), vw = innerWidth, vh = innerHeight
   let f = canvasW > 0 && canvasH > 0 && vw > 0 && vh > 0 ? Math.min(vw / canvasW, vh / canvasH) : 1
-  if (Math.abs(f - 1) < 0.015) f = 1   // 取整误差
+  if (Math.abs(f - 1) < 0.015) f = 1   // 取整誤差
   fit = f
   if (f === 1) {
     fitX = fitY = 0
@@ -580,22 +580,22 @@ function refit() {
     document.documentElement.style.removeProperty('--fit-h')
     return
   }
-  fitX = (vw - canvasW * f) / 2; fitY = vh - canvasH * f   // 左右居中、底边对齐（和平时 #wrap 的排法一样）
+  fitX = (vw - canvasW * f) / 2; fitY = vh - canvasH * f   // 左右居中、底邊對齊（和平時 #wrap 的排法一樣）
   box.style.width = canvasW + 'px'; box.style.height = canvasH + 'px'
   box.style.transform = `translate(${fitX}px, ${fitY}px) scale(${f})`
   document.documentElement.style.setProperty('--fit-h', canvasH + 'px')
 }
 addEventListener('resize', refit)
-// 网页坐标（getBoundingClientRect 量的）→ 画布坐标
+// 網頁座標（getBoundingClientRect 量的）→ 畫布座標
 function toCanvas(r) { return { left: (r.left - fitX) / fit, top: (r.top - fitY) / fit, width: r.width / fit, height: r.height / fit } }
-// ---- 鼠标交给外壳（Windows 的 DirectHost，照 CrossPet）----
-// Windows 外壳的窗口由系统直接合成（app/src/DirectHost.cs），没有那层接鼠标的透明画布了，鼠标直接落到网页上。
-// 外壳调 setPointerBridge(true) 后，按下、拖动、单击、右键都交给外壳照旧处理（摸头 / 拖动和甩 / 菜单），网页自己不响应：
-//   { pointer: 'down' }               左键按下：外壳记下按下时鼠标在屏幕上的位置（拖动物理要知道从哪儿拎起来的）
-//   { pointer: 'drag' }               按住移动超过 4 像素：外壳接手拖动（之后的轨迹外壳从系统鼠标历史取，见 Pet.Physics.cs）
-//   { pointer: 'click', x, y }        单击（没拖），x、y 是画布坐标
-//   { pointer: 'menu' }               右键
-// Linux 外壳自己在 GTK 里接鼠标，不调 setPointerBridge，这段不起作用
+// ---- 滑鼠交給外殼（Windows 的 DirectHost，照 CrossPet）----
+// Windows 外殼的視窗由系統直接合成（app/src/DirectHost.cs），沒有那層接滑鼠的透明畫布了，滑鼠直接落到網頁上。
+// 外殼調 setPointerBridge(true) 後，按下、拖曳、按一下、右鍵都交給外殼照舊處理（摸頭 / 拖曳和甩 / 選單），網頁自己不響應：
+//   { pointer: 'down' }               左鍵按下：外殼記下按下時滑鼠在螢幕上的位置（拖曳物理要知道從哪兒拎起來的）
+//   { pointer: 'drag' }               按住移動超過 4 畫素：外殼接手拖曳（之後的軌跡外殼從系統滑鼠歷史取，見 Pet.Physics.cs）
+//   { pointer: 'click', x, y }        按一下（沒拖），x、y 是畫布座標
+//   { pointer: 'menu' }               右鍵
+// Linux 外殼自己在 GTK 裡接滑鼠，不調 setPointerBridge，這段不起作用
 let pointerBridge = false
 function setPointerBridge(on) { pointerBridge = !!on }
 {
@@ -622,15 +622,15 @@ function setPointerBridge(on) { pointerBridge = !!on }
   for (const t of ['click', 'dblclick', 'auxclick']) addEventListener(t, swallow, true)
   addEventListener('contextmenu', e => { if (!pointerBridge) return; swallow(e); toShell({ pointer: 'menu' }) }, true)
 }
-// 背景光晕：'auto'（跟着系统深浅色）/ 'on' / 'off'，由宿主调用
+// 背景光暈：'auto'（跟著系統深淺色）/ 'on' / 'off'，由宿主呼叫
 function setAuraMode(mode) {
   const c = document.documentElement.classList
   c.toggle('aura-on', mode === 'on')
   c.toggle('aura-off', mode === 'off')
   updateAnimationTimers()
 }
-// 能点到的区域（画布像素，[x, y, 宽, 高]；画面被等比缩放时换算回画布坐标，见 refit）：桌宠本体、气泡、名牌、额度。窗口其余透明的地方让点击穿过去，
-// 点到后面的窗口（窗口比桌宠大，是给动作、气泡留的空间）
+// 能點到的區域（畫布畫素，[x, y, 寬, 高]；畫面被等比縮放時換算回畫布座標，見 refit）：桌寵本體、氣泡、名牌、額度。視窗其餘透明的地方讓點選穿過去，
+// 點到後面的視窗（視窗比桌寵大，是給動作、氣泡留的空間）
 const hitElements = ['body', 'bubble', 'caption', 'quota'].map($)
 const hitTransformElements = ['body', 'bubble', 'stage', 'impact'].map($)
 let lastHitRects = '', hitFrame = 0, hitAnimationTimer = 0
@@ -652,15 +652,15 @@ function scheduleHitRects() {
   hitFrame = requestAnimationFrame(() => {
     hitFrame = 0
     if (pageHidden) return
-    // 往外滑走的时候（退出的 leaving、「再见」动作的 m-dash）不报新位置：外壳按点击区域算人物本体、把她夹在工作区里，
-    // 滑到边上会被当成出界拉回来，靠边退出时一卡一卡的（2026-11-26 用户反馈）。滑走时也不需要点到她；类名去掉后照常报
+    // 往外滑走的時候（退出的 leaving、「再見」動作的 m-dash）不報新位置：外殼按點選區域算人物本體、把她夾在工作區裡，
+    // 滑到邊上會被當成出界拉回來，靠邊退出時一卡一卡的（2026-11-26 使用者反饋）。滑走時也不需要點到她；類名去掉後照常報
     if ($('stage').classList.contains('leaving') || $('body').classList.contains('m-dash')) return
     const rects = hitRects(), key = JSON.stringify(rects)
     if (key !== lastHitRects) {
       lastHitRects = key
       window.chrome.webview.postMessage({ hitRects: rects })
     }
-    // CSS 变形和 Q 弹不改变布局尺寸，沿用原来的采样间隔，但只在动画期间由网页自己量。
+    // CSS 變形和 Q 彈不改變佈局尺寸，沿用原來的取樣間隔，但只在動畫期間由網頁自己量。
     if (hitTransformElements.some(el => el.getAnimations().some(a => a.pending || a.playState === 'running' || bodyAnimations.has(a))))
       hitAnimationTimer = setTimeout(scheduleHitRects, 250)
   })
@@ -671,20 +671,20 @@ for (const el of hitElements) hitResize.observe(el)
 for (const el of new Set([...hitElements, ...hitTransformElements, document.documentElement]))
   hitClasses.observe(el, { attributes: true, attributeFilter: ['class'] })
 addEventListener('resize', scheduleHitRects)
-// 手动退出前的告别：这句话钉住，退出前不让别的台词或清空盖掉
+// 手動退出前的告別：這句話釘住，退出前不讓別的台詞或清空蓋掉
 let farewellLine = null
-// 从菜单退出：挥手道别（没画 bye 立绘的先用 happy），最后一秒转身走开。
-// line 为空时说一句她自己的道别台词；ms 是外壳多久之后退出
+// 從選單退出：揮手道別（沒畫 bye 立繪的先用 happy），最後一秒轉身走開。
+// line 為空時說一句她自己的道別台詞；ms 是外殼多久之後退出
 function farewell(line, ms = 2000) {
   motionMood.clear()
   clickSequence.cancel()
   if (multi) { const m = multi; multi = null; clearInterval(m.flipTimer); clearTimeout(m.recheck); clearTimeout(m.chatter); clearTimeout(m.sayTimer); for (const c of m.cards.values()) c.el.remove(); $('more').classList.remove('on') }
   clearTimeout(thinkTimer); clearTimeout(stuckTimer)
-  // 道别不等收尾：睡着、举手、多会话（busy）这些带离场动作的姿态，原来会先演收尾、演完再换 bye，
-  // 可那时 farewellLine 已经设上、show 直接返回，外壳 2 秒后就退了——一下都没挥（2026-11-25 用户反馈退出有时不挥手）
+  // 道別不等收尾：睡著、舉手、多工作階段（busy）這些帶離場動作的姿態，原來會先演收尾、演完再換 bye，
+  // 可那時 farewellLine 已經設上、show 直接返回，外殼 2 秒後就退了——一下都沒揮（2026-11-25 使用者反饋退出有時不揮手）
   cancelExit(); exitedFrom = pose
   show('bye', true)
-  $('body').className = 'm-bob'   // 先挥着手轻轻晃，别一上来就走
+  $('body').className = 'm-bob'   // 先揮著手輕輕晃，別一上來就走
   setTimeout(() => { $('body').className = ''; $('stage').classList.add('leaving') }, Math.max(0, ms - 1100))
   farewellLine = line || pick(linesOf('bye') || ['']) || ''
   say(farewellLine)
@@ -696,7 +696,7 @@ function say(line) {
   b.textContent = line
   b.classList.remove('hide')
 }
-// ---- 额度：Claude 的 5 小时 / 每周窗口（插件写 claude-quota.json）。'text' 文字（默认）/ 'bars' 额度条（quota-bars.js）----
+// ---- 額度：Claude 的 5 小時 / 每週視窗（外掛寫 claude-quota.json）。'text' 文字（預設）/ 'bars' 額度條（quota-bars.js）----
 let quotaStyle = 'text'
 function setQuotaStyle(s) { quotaStyle = s === 'bars' ? 'bars' : 'text'; renderQuota() }
 function renderQuota() {
@@ -706,29 +706,29 @@ function renderQuota() {
   const bars = quotaStyle === 'bars' && QuotaBars.of(q, Date.now() / 1000)
   if (bars) {
     QuotaBars.render(el, bars)
-    el.className = 'bars'   // 不加 low：快用完的那一行自己变红，整块不变红底
-    // 底栏（#foot）有高度预算，超了人物会被顶上去：额度条放不下就这一次按文字画
+    el.className = 'bars'   // 不加 low：快用完的那一行自己變紅，整塊不變紅底
+    // 底欄（#foot）有高度預算，超了人物會被頂上去：額度條放不下就這一次按文字畫
     const k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k')) || 1
     if ($('foot').offsetHeight <= 62 * Math.max(1, k) + 0.5) return
   }
-  // 多个额度窗口用「｜」隔开，每个占一行，不在半中间折行
+  // 多個額度視窗用「｜」隔開，每個佔一行，不在半中間折行
   el.replaceChildren(...(q?.text || '').split(/\s*｜\s*/).filter(Boolean).map(t => {
     const line = document.createElement('div'); line.textContent = t; return line
   }))
-  if (q?.text && q.note) { const n = document.createElement('div'); n.className = 'qnote'; n.textContent = q.note; el.append(n) }   // 多久前的数据
+  if (q?.text && q.note) { const n = document.createElement('div'); n.className = 'qnote'; n.textContent = q.note; el.append(n) }   // 多久前的資料
   el.className = q?.low ? 'low' : ''
 }
-// 临时动作（打招呼、开心、被摸头……）演完回到哪：AI 还在干活 / 等你回答就回到那个样子，
-// 不然一条要跑好几分钟的命令中途她演了个招呼，之后一直没有新事件，就会站着不动
+// 臨時動作（打招呼、開心、被摸頭……）演完回到哪：AI 還在工作 / 等你回答就回到那個樣子，
+// 不然一條要跑好幾分鐘的指令中途她演了個招呼，之後一直沒有新事件，就會站著不動
 function restPose() {
   if (aiActivity()) { const p = charState[charId].pose; return p === 'listening' ? 'thinking' : p }
-  return 'idle'   // 额度低不再常驻「累了」（2026-11-25 用户定）：累了改成闲置随机动作，见 tiredFirst
+  return 'idle'   // 額度低不再常駐「累了」（2026-11-25 使用者定）：累了改成閒置隨機動作，見 tiredFirst
 }
-// 这个角色有没有某个姿态的专属立绘
+// 這個角色有沒有某個姿態的專屬立繪
 const hasPose = p => !!char()?.poses?.[p]
-// 能演：有静态立绘或者有动画（被动画替换的姿态已经没有静态图了）
+// 能演：有靜態立繪或者有動畫（被動畫替換的姿態已經沒有靜態圖了）
 const canShow = p => hasPose(p) || !!anim(p)
-// 角色外观相关的 CSS 变量：气泡边框、读书时飘的字符颜色
+// 角色外觀相關的 CSS 變數：氣泡邊框、讀書時飄的字元顏色
 function applyLook(c) {
   const root = document.documentElement.style
   root.setProperty('--accent', c.accent || '#e0b48a')
@@ -736,24 +736,24 @@ function applyLook(c) {
   root.setProperty('--glyph-stroke', c.glyph?.stroke || 'none')
 }
 
-// 换到某个状态：遵守最短停留；短暂状态过后回到常态（闲着 / 额度紧张时累了）
-// 刚换上的这段动画自己配的台词（character.json 的 clipLines，按动画文件名）：点击反应四段动作不同，共用一套摸头台词对不上（2026-11-07）。
-// 没配的返回 null，照旧用这个姿态的 lines
+// 換到某個狀態：遵守最短停留；短暫狀態過後回到常態（閒著 / 額度緊張時累了）
+// 剛換上的這段動畫自己配的台詞（character.json 的 clipLines，按動畫檔名）：點選反應四段動作不同，共用一套摸頭台詞對不上（2026-11-07）。
+// 沒配的返回 null，照舊用這個姿態的 lines
 function clipLines() {
   if (!sheet?.url || sheet.key) return null
   const name = decodeURIComponent(sheet.url.split('?')[0].split('/').pop()).replace(/\.[^.]+$/, '')
   return char()?.clipLines?.[name] || null
 }
 function show(p, urgent) {
-  if (farewellLine !== null) return   // 正在道别：Claude 的工作事件先不打断
-  if (p === 'idle') p = restPose()   // Claude 发来「闲着」时也要看额度：快用完了就是累的样子
-  if (!userShowing && p !== pose && pose === holdPose && Date.now() < holdUntil && !HOLD_BREAKERS.has(p)) {   // 派活的第一圈还没播完（holdFirstCycle）
+  if (farewellLine !== null) return   // 正在道別：Claude 的工作事件先不打斷
+  if (p === 'idle') p = restPose()   // Claude 發來「閒著」時也要看額度：快用完了就是累的樣子
+  if (!userShowing && p !== pose && pose === holdPose && Date.now() < holdUntil && !HOLD_BREAKERS.has(p)) {   // 派任務的第一圈還沒播完（holdFirstCycle）
     clearTimeout(pending); pending = characterTimeout(() => show(p, true), holdUntil - Date.now()); return
   }
   const wait = shownAt + DWELL - Date.now()
   clearTimeout(pending)
   if (!urgent && wait > 0) { pending = characterTimeout(() => show(p, true), wait); return }
-  // 正在演离场动作（醒过来、收起零食……）：演完再换；又来了新状态就改成换到新的那个
+  // 正在演離場動作（醒過來、收起零食……）：演完再換；又來了新狀態就改成換到新的那個
   if (exiting) { exiting.next = () => show(p, true); return }
   if (p !== pose && leaveVia(() => show(p, true), p)) return
   shownAt = Date.now()
@@ -770,23 +770,23 @@ function show(p, urgent) {
     if (!leaveVia(back)) back()
   }, ms)
 }
-// ---- 离场动作：animations[].exit {from, to} ----
-// 离开这个姿态之前，先把动画里它自己的收尾演完（睡觉：醒过来、睁眼站好；偷吃没被抓：把书收回怀里），播到标准站姿再换。
-// 走路的收尾另见 walkEnded。拖动、碰边、多会话、道别时不等，直接换
-// exit.except：换到这些姿态时不演收尾（偷吃时被点到，直接接被抓包）。target 是要换到的姿态
-let exiting = null, exitTimer = null, exitedFrom = null   // exiting：{ pose, next }；exitedFrom：已经演过收尾的那个姿态
+// ---- 離場動作：animations[].exit {from, to} ----
+// 離開這個姿態之前，先把動畫裡它自己的收尾演完（睡覺：醒過來、睜眼站好；偷吃沒被抓：把書收回懷裡），播到標準站姿再換。
+// 走路的收尾另見 walkEnded。拖曳、碰邊、多工作階段、道別時不等，直接換
+// exit.except：換到這些姿態時不演收尾（偷吃時被點到，直接接被抓包）。target 是要換到的姿態
+let exiting = null, exitTimer = null, exitedFrom = null   // exiting：{ pose, next }；exitedFrom：已經演過收尾的那個姿態
 const WAKE_RATE = 2
 function leaveVia(next, target = null, rate = 1) {
   const a = anim(pose)
-  if (menuThrough === pose) { menuThrough = null; return false }   // 菜单点播的整段被 Claude 的新状态打断：直接切过去，不演收尾（2026-11-26 用户定）
+  if (menuThrough === pose) { menuThrough = null; return false }   // 選單點播的整段被 Claude 的新狀態打斷：直接切過去，不演收尾（2026-11-26 使用者定）
   if (!a?.exit || exiting || exitedFrom === pose || (target && a.exit.except?.includes(target))) return false
   if (document.documentElement.classList.contains('moving') || tumble || multi || farewellLine !== null) return false
-  // exit.continue：不跳到 exit.from，从正在播的那一帧一直正着播到收尾结束（循环段播完这一轮、再接视频里原本的后半段），不跳帧、不倒放。
-  // 用在循环段两头和收尾对不上的动作上（2026-11-23 有事问你：Wan 出片后半段整体偏了，跳过去会闪一下）。睡觉不用：点醒要马上醒
+  // exit.continue：不跳到 exit.from，從正在播的那一幀一直正著播到收尾結束（迴圈段播完這一輪、再接影片裡原本的後半段），不跳幀、不倒放。
+  // 用在迴圈段兩頭和收尾對不上的動作上（2026-11-23 有事問你：Wan 出片後半段整體偏了，跳過去會閃一下）。睡覺不用：點醒要馬上醒
   const s = sheet, to = a.exit.to ?? (a.frames ?? SHEET.frames) - 1, p = pose
   let from = a.exit.continue && s?.img && s.url && a.urls.includes(s.url) && s.frame < a.exit.from ? s.frame : a.exit.from
-  // exit.jump：循环段第 cycle[0] 帧起每一帧在循环末尾最像的那一帧（出片后逐帧比对算好）。停下时先跳过去，只跑完最后一小段再收尾，
-  // 不用把整圈跑完（2026-11-23 派活：循环 5.6 秒、两只布偶每圈都不一样，没法按固定圈长换算）
+  // exit.jump：迴圈段第 cycle[0] 幀起每一幀在迴圈末尾最像的那一幀（出片後逐幀比對算好）。停下時先跳過去，只跑完最後一小段再收尾，
+  // 不用把整圈跑完（2026-11-23 派任務：迴圈 5.6 秒、兩隻布偶每圈都不一樣，沒法按固定圈長換算）
   if (a.exit.jump && a.cycle && from >= a.cycle[0] && from <= a.cycle[1]) from = a.exit.jump[from - a.cycle[0]] ?? from
   const fadeJump = !!(a.exit.jump && s?.img && from !== s.frame)   // 真的跳了：交叉淡入（sheet-player 的 playSheet）
   exiting = { pose: p, next }
@@ -795,22 +795,22 @@ function leaveVia(next, target = null, rate = 1) {
   clearTimeout(exitTimer)
   exitTimer = characterTimeout(() => {
     const e = exiting; exiting = null
-    if (e && pose === e.pose) { exitedFrom = e.pose; e.next() }   // 收尾演完了：接下来换姿态时不再演一遍
+    if (e && pose === e.pose) { exitedFrom = e.pose; e.next() }   // 收尾演完了：接下來換姿態時不再演一遍
   }, Math.round((to - from + 1) / ((a.fps || SHEET.fps) * rate) * 1000) + 150)
   return true
 }
 function cancelExit() { if (!exiting) return; exiting = null; clearTimeout(exitTimer) }
-// 你点她、从右键菜单换动作：马上换，不等当前动作把收尾演完（2026-11-25 用户定：忙碌这种循环动作点了还在转圈，像没反应）。
-// Claude 那边的状态变化（干完活、转去思考……）照旧走 show，把收尾演完再换
+// 你點她、從右鍵選單換動作：馬上換，不等當前動作把收尾演完（2026-11-25 使用者定：忙碌這種迴圈動作點了還在轉圈，像沒反應）。
+// Claude 那邊的狀態變化（幹完活、轉去思考……）照舊走 show，把收尾演完再換
 function showNow(p) {
   cancelExit(); exitedFrom = pose; menuThrough = null; holdUntil = 0
   userShowing = true
   try { show(p, true) } finally { userShowing = false }
 }
-// ---- 派活这类动作的两条规矩（2026-11-26 用户定）----
-// holdFirstCycle：Claude 那边切到它以后，先完整播完一圈循环段（入场 + 一圈），这期间 Claude 的其他状态先等着、播完再换（换的时候照旧演收尾）；
-//   要你处理的（有事问你、哎呀）不等。你点她、右键菜单换动作也不等。
-// menu: 'full'：右键菜单点播时从头一直播到收尾结束再回待机（派活 10 秒），途中 Claude 来了新状态直接切走、不演收尾（leaveVia）
+// ---- 派任務這類動作的兩條規矩（2026-11-26 使用者定）----
+// holdFirstCycle：Claude 那邊切到它以後，先完整播完一圈迴圈段（入場 + 一圈），這期間 Claude 的其他狀態先等著、播完再換（換的時候照舊演收尾）；
+//   要你處理的（有事問你、哎呀）不等。你點她、右鍵選單換動作也不等。
+// menu: 'full'：右鍵選單點播時從頭一直播到收尾結束再回待機（派任務 10 秒），途中 Claude 來了新狀態直接切走、不演收尾（leaveVia）
 let holdUntil = 0, holdPose = null, userShowing = false, menuThrough = null
 const HOLD_BREAKERS = new Set(['asking', 'oops'])
 function holdMs(p) { const a = anim(p); return a?.holdFirstCycle && a.cycle ? Math.round((a.cycle[1] + 1) / (a.fps || SHEET.fps) * 1000) + 300 : 0 }
@@ -829,20 +829,20 @@ function playThrough(p) {
   return true
 }
 
-// ---- Windows 外壳接口 ----
+// ---- Windows 外殼介面 ----
 function init(m) {
   manifest = m
   for (const c of Object.values(m.characters))
-    for (const list of Object.values(c.poses)) for (const u of list) { const i = new Image(); i.onerror = () => window.chrome?.webview?.postMessage({ imageError: u }); i.src = u }   // 预加载失败也报（页面里的监听收不到）
-  // 没有当前角色时按 id 排序，保证初始化顺序稳定
-  // 正在换角色、要换上的那个还在新清单里：让它换完（换衣服时外壳会重新 init）
+    for (const list of Object.values(c.poses)) for (const u of list) { const i = new Image(); i.onerror = () => window.chrome?.webview?.postMessage({ imageError: u }); i.src = u }   // 預載入失敗也報（頁面裡的監聽收不到）
+  // 沒有當前角色時按 id 排序，保證初始化順序穩定
+  // 正在換角色、要換上的那個還在新清單裡：讓它換完（換衣服時外殼會重新 init）
   if (characterTarget && manifest.characters[characterTarget]) return
   if (characterTarget) { ++characterGeneration; clearTimeout(characterTimer); characterTimer = null; characterTarget = null; $('stage').classList.remove('swap') }
   if (!charId || !manifest.characters[charId]) setCharacter(Object.keys(m.characters).sort()[0], true)
   else { $('caption').textContent = char().name }
 }
 
-// 登场台词冷却：同一个角色 30 分钟内只打一次招呼，在几个 AI 的 App 之间来回切时不用每次都听「XX 来了」
+// 登場台詞冷卻：同一個角色 30 分鐘內只打一次招呼，在幾個 AI 的 App 之間來回切時不用每次都聽「XX 來了」
 const GREET_COOLDOWN = 30 * 60 * 1000
 const greetedAt = {}
 function greetDue(id) {
@@ -856,8 +856,8 @@ function setCharacter(id, quiet) {
   if (id === charId && !characterTimer) return
   const generation = ++characterGeneration
   clearTimeout(characterTimer)
-  // 上一个角色还没跑完的定时动作（听完转思考、工具结束回思考、排队等着换的动作、演完回待机）全部作废：
-  // 不然会落到换上来的角色身上——她明明闲着，却突然开始思考 / 写东西（PR #26 @KQYaili 报的「串台」）
+  // 上一個角色還沒跑完的定時動作（聽完轉思考、工具結束回思考、排隊等著換的動作、演完回待機）全部作廢：
+  // 不然會落到換上來的角色身上——她明明閒著，卻突然開始思考 / 寫東西（PR #26 @KQYaili 報的「串臺」）
   const dropTimers = () => { clearTimeout(thinkTimer); clearTimeout(pending); clearTimeout(revertTimer); clearTimeout(stuckTimer) }
   const endMulti = () => {
     if (!multi) return
@@ -868,7 +868,7 @@ function setCharacter(id, quiet) {
   dropTimers()
   characterTarget = id
   endMulti()
-  characterTimeout(refreshMulti, 700, id, generation)   // 换过去的角色如果也有好几个对话在干活，接着演
+  characterTimeout(refreshMulti, 700, id, generation)   // 換過去的角色如果也有好幾個對話在工作，接著演
   const stage = $('stage')
   const p = $('poof'); p.classList.remove('go'); void p.offsetWidth; p.classList.add('go')
   stage.classList.add('swap')
@@ -877,7 +877,7 @@ function setCharacter(id, quiet) {
     characterTimer = null
     characterTarget = null
     if (!manifest.characters[id]) { $('stage').classList.remove('swap'); return }
-    dropTimers()   // 冒烟这 0.33 秒里，上一个角色的事件可能又排了新的
+    dropTimers()   // 冒煙這 0.33 秒裡，上一個角色的事件可能又排了新的
     endMulti()
     lastActive = Date.now()
     charId = id; pose = null; currentUrl = ''; shownAt = 0
@@ -888,22 +888,22 @@ function setCharacter(id, quiet) {
     const s = charState[id]
     const busy = s && Date.now() / 1000 - s.ts < 60 && !TRANSIENT[s.pose] && s.pose !== 'idle'
     setPose(busy ? s.pose : restPose(), true)
-    if (busy) watchStuck()   // 接着演她自己的活：卡住兜底按她自己的时间重新算
+    if (busy) watchStuck()   // 接著演她自己的活：卡住兜底按她自己的時間重新算
     if (busy && s.pose === 'listening') thinkTimer = characterTimeout(() => show('thinking'), LISTEN_TO_THINKING)
-    // 这个时段 / 节日还没打过招呼：演专属的登场动作；打过了就用平常那句（30 分钟冷却）
+    // 這個時段 / 節日還沒打過招呼：演專屬的登場動作；打過了就用平常那句（30 分鐘冷卻）
     if (quiet) say('')
-    else if (!timeGreet(id, busy)) say(greetDue(id) ? (c.greeting || `${c.name} 在这儿～`) : '')
+    else if (!timeGreet(id, busy)) say(greetDue(id) ? (c.greeting || `${c.name} 在這兒～`) : '')
     renderQuota()
-    // 新立绘加载好再淡入，避免先看到空白
+    // 新立繪載入好再淡入，避免先看到空白
     const reveal = () => stage.classList.remove('swap')
     if (active.complete && spare.complete) characterTimeout(reveal, 60); else characterTimeout(reveal, 160)
   }, 330)
 }
 
-// ---- 按时段 / 节日打招呼 ----
-// 每个角色在每个时段（早上、中午、下午、晚上、深夜、凌晨）第一次见面时演一次专属动作；节日当天第一次见面换成节日装扮。
-// 打过招呼的记在本机（localStorage），重启 App 不会重复。没画立绘的角色只说台词；连台词都没有就用平常那句。
-// 农历节日的公历日期（春节、元宵、端午、中秋），用 lunardate 算好写死，2036 年之后需要补
+// ---- 按時段 / 節日打招呼 ----
+// 每個角色在每個時段（早上、中午、下午、晚上、深夜、凌晨）第一次見面時演一次專屬動作；節日當天第一次見面換成節日裝扮。
+// 打過招呼的記在本機（localStorage），重啟 App 不會重複。沒畫立繪的角色只說台詞；連台詞都沒有就用平常那句。
+// 農曆節日的公曆日期（春節、元宵、端午、中秋），用 lunardate 算好寫死，2036 年之後需要補
 const LUNAR = {
   2026: ['02-17', '03-03', '06-19', '09-25'], 2027: ['02-06', '02-20', '06-09', '09-15'], 2028: ['01-26', '02-09', '05-28', '10-03'],
   2029: ['02-13', '02-27', '06-16', '09-22'], 2030: ['02-03', '02-17', '06-05', '09-12'], 2031: ['01-23', '02-06', '06-24', '10-01'],
@@ -914,12 +914,12 @@ const pad2 = n => String(n).padStart(2, '0')
 const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
 function timeSlot(d) {
   const h = d.getHours()
-  // 凌晨 2–5 点（dawn）2026-11-10 起不打招呼：没有 greet_dawn，timeGreet 自然跳过
+  // 凌晨 2–5 點（dawn）2026-11-10 起不打招呼：沒有 greet_dawn，timeGreet 自然跳過
   return h >= 23 || h < 2 ? 'night' : h < 5 ? 'dawn' : h < 11 ? 'morning' : h < 14 ? 'noon' : h < 18 ? 'afternoon' : 'evening'
 }
 function festivalOf(d) {
   const y = d.getFullYear(), md = ymd(d).slice(5), [spring, lantern, dragonboat, midautumn] = LUNAR[y] || []
-  // 单日的节日优先（春节连着七天，元宵偶尔不在里面也照样单独算）
+  // 單日的節日優先（春節連著七天，元宵偶爾不在裡面也照樣單獨算）
   if (md === lantern) return 'lantern'
   if (md === dragonboat) return 'dragonboat'
   if (md === midautumn) return 'midautumn'
@@ -930,7 +930,7 @@ function festivalOf(d) {
     const days = (d - new Date(`${y}-${spring}T00:00:00`)) / 86400000
     if (days >= 0 && days < 7) return 'spring'   // 初一到初七
   }
-  return null   // 国庆（2026-11-05 用户定）不再单独打招呼
+  return null   // 國慶（2026-11-05 使用者定）不再單獨打招呼
 }
 function greetMemory(update) {
   let m = {}
@@ -938,15 +938,15 @@ function greetMemory(update) {
   if (update) { update(m); try { localStorage.setItem('claudia-greeted', JSON.stringify(m)) } catch {} }
   return m
 }
-// 返回 true = 打过招呼了（演了专属动作或说了专属台词）
+// 返回 true = 打過招呼了（演了專屬動作或說了專屬台詞）
 function timeGreet(id, busy) {
   const c = manifest.characters[id]
   if (!c) return false
   const now = new Date(), fest = festivalOf(now), slot = timeSlot(now)
-  const day = ymd(new Date(now - 5 * 3600000))   // 凌晨 5 点前还算前一天：深夜 23–2 点是同一个时段
+  const day = ymd(new Date(now - 5 * 3600000))   // 凌晨 5 點前還算前一天：深夜 23–2 點是同一個時段
   const slotKey = `slot:${day}:${slot}`, festKey = `fest:${ymd(now)}:${fest}`
   const done = greetMemory()[id] || []
-  // 能演：有静态立绘或者有动画（节日大多已经换成动画、没有静态图了）
+  // 能演：有靜態立繪或者有動畫（節日大多已經換成動畫、沒有靜態圖了）
   const playable = p => !!(c.poses?.[p] || (id === charId && anim(p)))
   const has = p => playable(p) || !!c.lines?.[p]
   let p = null
@@ -956,18 +956,18 @@ function timeGreet(id, busy) {
   greetMemory(m => { m[id] = [...(m[id] || []).filter(k => k.includes(day) || k.includes(ymd(now))), slotKey, ...(fest ? [festKey] : [])] })
   greetedAt[id] = Date.now()
   const line = pick(c.lines?.[p] || [c.greeting || ''])
-  if (!busy && playable(p)) { show(p, true); say(line) }   // 正在干活时不打断，只说一句
+  if (!busy && playable(p)) { show(p, true); say(line) }   // 正在工作時不打斷，只說一句
   else say(line)
   return true
 }
-// 一直开着的时候，进入新的时段 / 节日也打个招呼：只在闲着、最近有人在（没睡着）的时候
+// 一直開著的時候，進入新的時段 / 節日也打個招呼：只在閒著、最近有人在（沒睡著）的時候
 setInterval(() => {
   if (!charId) return
   if ((pose !== 'idle' && pose !== 'tired') || Date.now() - lastActive > SLEEP_AFTER) return
   timeGreet(charId, false)
 }, 60000)
 
-// 换了衣服（皮肤）：外壳重新 init 过立绘清单后调它，正在显示的就是这个角色就重新换上
+// 換了衣服（皮膚）：外殼重新 init 過立繪清單後調它，正在顯示的就是這個角色就重新換上
 function refreshLook(id) {
   if (charId !== id || (characterTarget && characterTarget !== id)) return
   charId = null
@@ -980,9 +980,9 @@ function setName(id, name) {
   if (id === charId) $('caption').textContent = name
 }
 
-// 兜底：干活的样子（思考、读写、跑命令……）停了这么久没有任何新事件，就当这一轮已经停了，回去待机。
-// Claude 被你中途打断时不一定发「结束」，不然她会一直停在思考。
-// 「等你回答」不算：那是在等你，本来就可能很久
+// 兜底：工作的樣子（思考、讀寫、跑指令……）停了這麼久沒有任何新事件，就當這一輪已經停了，回去待機。
+// Claude 被你中途打斷時不一定發「結束」，不然她會一直停在思考。
+// 「等你回答」不算：那是在等你，本來就可能很久
 const STUCK_AFTER = 3 * 60 * 1000
 const NOT_WORKING = new Set(['idle', 'sleeping', 'asking', 'tired', 'hungry', 'happy', 'proud', 'oops', 'surprised'])
 let stuckTimer = null
@@ -997,13 +997,13 @@ function watchStuck() {
   }, STUCK_AFTER)
 }
 
-// ---- 特效降帧（闲着时自动停特效；不是设置里的开关）----
-// 实测（M 系列 Mac）：身边的 SVG 特效（星星、思考云、小卡片）是耗电大头，SVG 自己的时钟跑时整个桌宠占一个核的 16%～19%，
-// 停掉特效只剩 1.5%；人物浮动、光晕是 CSS 变换，几乎不花钱。所以只管特效：
-// - 暂停 SVG 自己的时钟，跟着屏幕刷新按帧推进（#fx、多会话卡片都算）：平时 60 帧（干活时约 11%）。
-//   15 帧时画笔、终端里的字明显一顿一顿，用户反馈过
-// - 闲着（待机 / 累 / 睡着）超过 30 秒：特效淡出并停下；睡着的 zZz 保留，每秒 5 帧
-// - 窗口看不见（被挡住、锁屏、屏幕休眠）：外壳调 setPageHidden(true)，全部暂停
+// ---- 特效降幀（閒著時自動停特效；不是設定裡的開關）----
+// 實測（M 系列 Mac）：身邊的 SVG 特效（星星、思考雲、小卡片）是耗電大頭，SVG 自己的時鐘跑時整個桌寵佔一個核的 16%～19%，
+// 停掉特效只剩 1.5%；人物浮動、光暈是 CSS 變換，幾乎不花錢。所以只管特效：
+// - 暫停 SVG 自己的時鐘，跟著螢幕重新整理按幀推進（#fx、多工作階段卡片都算）：平時 60 幀（工作時約 11%）。
+//   15 幀時畫筆、終端裡的字明顯一頓一頓，使用者反饋過
+// - 閒著（待機 / 累 / 睡著）超過 30 秒：特效淡出並停下；睡著的 zZz 保留，每秒 5 幀
+// - 視窗看不見（被擋住、鎖定螢幕、螢幕休眠）：外殼調 setPageHidden(true)，全部暫停
 const RESTING = new Set(['idle', 'tired', 'sleeping'])
 let fxResting = false, pageHidden = false, fxClock = null, fxFps = 0, restTimer = null
 let fxNodes = []
@@ -1012,9 +1012,9 @@ function fxTick() {
   for (const s of fxNodes) {
     if (s._fxT === undefined) { s.pauseAnimations(); s._fxT = s.getCurrentTime(); s._fxS = now }
     else if (!s.animationsPaused()) {
-      // 窗口藏起来再露出来时，重新核对 SVG 动画的暂停状态：
-      // 它自己的时钟和这里按帧拨的时间交替生效，终端里的字一帧在一帧不见、zZz 错位（#9 @SkywingJam 发现并录屏对照）。
-      // 重新停住，从上一帧的时间接着走（也不跨过藏起来的那段）
+      // 視窗藏起來再露出來時，重新核對 SVG 動畫的暫停狀態：
+      // 它自己的時鐘和這裡按幀撥的時間交替生效，終端裡的字一幀在一幀不見、zZz 錯位（#9 @SkywingJam 發現並錄屏對照）。
+      // 重新停住，從上一幀的時間接著走（也不跨過藏起來的那段）
       s.pauseAnimations(); s._fxT = s._fxLast ?? s.getCurrentTime(); s._fxS = now
     }
     s._fxLast = s._fxT + (now - s._fxS) / 1000
@@ -1026,17 +1026,17 @@ function applyFxRate() {
   $('fx').classList.toggle('rest', fxResting && pose !== 'sleeping' && !pageHidden)
   document.documentElement.classList.toggle('frozen', pageHidden)
   if (fps === fxFps && (fps === 0 || fxClock)) return
-  // 停过表（藏起来、闲着歇了）再开：从停下时的那一帧接着走，不一下子跳过停着的那段
+  // 停過表（藏起來、閒著歇了）再開：從停下時的那一幀接著走，不一下子跳過停著的那段
   if (fxFps <= 0 && fps > 0) { const now = performance.now(); for (const s of fxNodes) if (s._fxLast !== undefined) { s._fxT = s._fxLast; s._fxS = now } }
   fxFps = fps
   updateBodyClock()
   clearInterval(fxClock); fxClock = null
   if (fxRaf) { cancelAnimationFrame(fxRaf); fxRaf = 0 }
   if (fps > 0) {
-    // 跟着屏幕刷新出帧（隔几帧出一帧），节拍均匀；单用定时器和屏幕刷新对不齐，一帧停得长一帧停得短，移动的文字、画笔看着一抖一抖
+    // 跟著螢幕重新整理出幀（隔幾幀出一幀），節拍均勻；單用定時器和螢幕重新整理對不齊，一幀停得長一幀停得短，移動的文字、畫筆看著一抖一抖
     fxTick()
     fxRaf = requestAnimationFrame(fxLoop)
-    // 兜底：窗口在后台、刚从全屏回来时 requestAnimationFrame 可能不触发，这时按定时器走
+    // 兜底：視窗在背景、剛從全螢幕回來時 requestAnimationFrame 可能不觸發，這時按定時器走
     fxClock = setInterval(() => {
       if (performance.now() - fxLast > 250) { fxLast = performance.now(); fxTick(); if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop) }
     }, 1000 / Math.min(fps, 10))
@@ -1062,18 +1062,18 @@ function noteRest(p) {
   if (fxResting) { fxResting = false; applyFxRate() }
   if (RESTING.has(p)) restTimer = setTimeout(() => { if (RESTING.has(pose)) { fxResting = true; applyFxRate() } }, 30000)
 }
-// 无限循环的身体动画和会话卡片共用 60 FPS 的时间表；一次性动画仍走 CSS 时间轴。
+// 無限迴圈的身體動畫和工作階段卡片共用 60 FPS 的時間表；一次性動畫仍走 CSS 時間軸。
 const BODY_FPS = 60
 const BODY_FRAME = 1000 / BODY_FPS
 const bodyAnimations = new Map()
 let bodyNext = null, bodyRaf = 0
 function bodyTick(now) {
   const deadline = bodyNext ?? now
-  if (now + .1 < deadline) return false  // 容许刷新时间戳的取整误差
+  if (now + .1 < deadline) return false  // 容許重新整理時間戳的取整誤差
   bodyNext = deadline + (Math.floor((now + .1 - deadline) / BODY_FRAME) + 1) * BODY_FRAME
   for (const [animation, clock] of bodyAnimations) {
     if (animation.pending) continue
-    // 已经被取消的别再设时间：给取消了的动画设 currentTime 会把它复活成脱离样式的动画，一直留在身上
+    // 已經被取消的別再設時間：給取消了的動畫設 currentTime 會把它復活成脫離樣式的動畫，一直留在身上
     if (animation.playState === 'idle') { bodyAnimations.delete(animation); continue }
     clock.start ??= now
     animation.currentTime = clock.time + now - clock.start
@@ -1091,9 +1091,9 @@ function updateBodyClock() {
   if (needsFrame && !bodyRaf) bodyRaf = requestAnimationFrame(bodyLoop)
   if (!needsFrame && bodyRaf) { cancelAnimationFrame(bodyRaf); bodyRaf = 0 }
 }
-// 元素样式里已经不用的 CSS 动画：取消掉，不交给上面的时间表。Qt WebEngine（PySide6 6.9 自带的 Chromium 140）里，
-// 被脚本 pause() 过的 CSS 动画在类名去掉以后不会自己消失，还留在 getAnimations() 里；原来照旧每帧推它，
-// 换回视频以后人还带着上一个静态姿态的晃动（碰边的 wobble、待机图的 bob……）一直上下抖（2026-11-29 Linux：甩一次以后开始抖）
+// 元素樣式裡已經不用的 CSS 動畫：取消掉，不交給上面的時間表。Qt WebEngine（PySide6 6.9 自帶的 Chromium 140）裡，
+// 被指令碼 pause() 過的 CSS 動畫在類名去掉以後不會自己消失，還留在 getAnimations() 裡；原來照舊每幀推它，
+// 換回影片以後人還帶著上一個靜態姿態的晃動（碰邊的 wobble、待機圖的 bob……）一直上下抖（2026-11-29 Linux：甩一次以後開始抖）
 function dropStaleCss(animations) {
   const names = new Map()
   return animations.filter(a => {
@@ -1110,7 +1110,7 @@ function refreshBodyAnimations() {
   if (!pageHidden) {
     const body = $('body'), cards = $('cards')
     const animations = dropStaleCss(cards.getAnimations({ subtree: true }))
-    const own = dropStaleCss(body.getAnimations())   // 点击 Q 弹时也清：不交给时间表，但留下来的同样会定在身上
+    const own = dropStaleCss(body.getAnimations())   // 點選 Q 彈時也清：不交給時間表，但留下來的同樣會定在身上
     if (!document.documentElement.classList.contains('clicking')) animations.push(...own)
     for (const animation of animations) {
       if (!(animation instanceof CSSAnimation) || animation.effect.getComputedTiming().iterations !== Infinity) continue
@@ -1129,10 +1129,10 @@ const bodyObserver = new MutationObserver(refreshBodyAnimations)
 for (const el of [document.documentElement, $('body')])
   bodyObserver.observe(el, { attributes: true, attributeFilter: ['class'] })
 bodyObserver.observe($('cards'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
-// ---- 光晕呼吸：3 秒一次，放大到 1.04 再缩回（两段都是 ease-in-out，和原来的 CSS 动画一样）----
-// 原来用 CSS 动画一直在动，网页每秒出 60 帧，外壳要把每一帧拷进透明窗口（WebView2CompositionControl）：
-// 实测待机时外壳约 15%、显卡进程 13–24% 单核几乎全花在这（2026-11-06）。改成脚本每秒设 12 次：
-// 精灵图在换帧时顺便更新光晕。没有帧可换时，只给可见的光晕单独计时。
+// ---- 光暈呼吸：3 秒一次，放大到 1.04 再縮回（兩段都是 ease-in-out，和原來的 CSS 動畫一樣）----
+// 原來用 CSS 動畫一直在動，網頁每秒出 60 幀，外殼要把每一幀拷進透明視窗（WebView2CompositionControl）：
+// 實測待機時外殼約 15%、顯示卡程序 13–24% 單核幾乎全花在這（2026-11-06）。改成指令碼每秒設 12 次：
+// 精靈圖在換幀時順便更新光暈。沒有幀可換時，只給可見的光暈單獨計時。
 const AURA_PERIOD = 3000, AURA_GROW = .04
 const auraEl = $('aura'), DARK = matchMedia('(prefers-color-scheme: dark)')
 let auraTimer = null
@@ -1171,15 +1171,15 @@ function setPageHidden(h) {
 }
 applyFxRate()
 
-// ---- 多会话：同一个 AI 好几个对话同时在干活 ----
-// 外壳把新插件的独立会话状态和旧插件的聚合状态交过来。两个以上同时在干活时她「手忙脚乱」：
-// 左右两帧来回切（busy_left / busy_right；三个以上换更崩溃的 swamped_*），每个对话一张小卡片演它正在做的事，
-// 她转向哪边，哪边的卡片就亮。干完的卡片打绿勾、出错的变红抖一下，停几秒后消失；有对话在等你回答时她换成「等你回答」
-const sessions = {}         // 旧插件的聚合状态
-const sessionStates = new Map()      // 角色 → Map(会话 ID → 新插件的状态)
-const SESSION_DONE_SHOW = 4  // 干完 / 出错的卡片停几秒
-const SESSION_FLIP = 1500    // 左右两帧多久换一次
-let multi = null             // 正在演：{ side, flipTimer, cards: Map(会话id → {el, pose, shownAt, pending}), order: [会话id] }
+// ---- 多工作階段：同一個 AI 好幾個對話同時在工作 ----
+// 外殼把新外掛的獨立工作階段狀態和舊外掛的聚合狀態交過來。兩個以上同時在工作時她「手忙腳亂」：
+// 左右兩幀來回切（busy_left / busy_right；三個以上換更崩潰的 swamped_*），每個對話一張小卡片演它正在做的事，
+// 她轉向哪邊，哪邊的卡片就亮。幹完的卡片打綠勾、出錯的變紅抖一下，停幾秒後消失；有對話在等你回答時她換成「等你回答」
+const sessions = {}         // 舊外掛的聚合狀態
+const sessionStates = new Map()      // 角色 → Map(工作階段 ID → 新外掛的狀態)
+const SESSION_DONE_SHOW = 4  // 幹完 / 出錯的卡片停幾秒
+const SESSION_FLIP = 1500    // 左右兩幀多久換一次
+let multi = null             // 正在演：{ side, flipTimer, cards: Map(工作階段id → {el, pose, shownAt, pending}), order: [工作階段id] }
 
 function setSessions(id, map) {
   if (id === 'current') id = charId
@@ -1202,7 +1202,7 @@ function sessionKind(e, now) {
   if (e.pose === 'happy' || e.pose === 'proud') return age < SESSION_DONE_SHOW ? 'done' : null
   if ((e.pose === 'oops' || e.pose === 'surprised') && e.event === 'Stop') return age < SESSION_DONE_SHOW ? 'error' : null
   if (e.pose === 'idle' || e.pose === 'sleeping') return null
-  return age < STUCK_AFTER / 1000 ? 'work' : null   // 一轮中途某个工具出错：还在干活，只是卡片变红
+  return age < STUCK_AFTER / 1000 ? 'work' : null   // 一輪中途某個工具出錯：還在工作，只是卡片變紅
 }
 function currentSessions() {
   const out = new Map(Object.entries(sessions[charId] || {}))
@@ -1219,11 +1219,11 @@ function refreshMulti() {
   const live = Object.entries(map).map(([sid, e]) => [sid, e, sessionKind(e, now)]).filter(x => x[2])
   const busy = live.filter(x => x[2] === 'work' || x[2] === 'ask').length
   if (!multi && (busy < 2 || farewellLine !== null)) return
-  // 只剩一个（或没有）对话在干活：等干完 / 出错的卡片演完（几秒），她就恢复成平常一个对话的样子
+  // 只剩一個（或沒有）對話在工作：等幹完 / 出錯的卡片演完（幾秒），她就恢復成平常一個對話的樣子
   if (multi && busy < 2 && !live.some(x => x[2] === 'done' || x[2] === 'error')) return endMulti()
   if (!multi) startMulti()
   lastActive = Date.now()
-  // 卡片顺序固定（先来的在前），不会跳来跳去；最多 4 张，多的显示「+N」
+  // 卡片順序固定（先來的在前），不會跳來跳去；最多 4 張，多的顯示「+N」
   for (const [sid] of live) if (!multi.order.includes(sid)) multi.order.push(sid)
   multi.order = multi.order.filter(sid => live.some(x => x[0] === sid))
   const shown = multi.order.slice(0, 4)
@@ -1254,10 +1254,10 @@ function refreshMulti() {
   multi.busy = busy
   multi.asking = live.some(x => x[2] === 'ask')
   multiPose()
-  // 干完的卡片过几秒自己消失：到时候再看一遍
+  // 幹完的卡片過幾秒自己消失：到時候再看一遍
   clearTimeout(multi.recheck); multi.recheck = setTimeout(refreshMulti, 1000)
 }
-// 卡片换内容：同一张卡片至少停 1.2 秒，快的工具不会闪
+// 卡片換內容：同一張卡片至少停 1.2 秒，快的工具不會閃
 function setCardPose(c, p) {
   clearTimeout(c.pending)
   if (c.pose === p) return
@@ -1267,7 +1267,7 @@ function setCardPose(c, p) {
   const svg = c.el.querySelector('svg')
   svg.setAttribute('viewBox', `0 0 ${ClaudiaFx.CW} ${ClaudiaFx.CH}`)
   svg.innerHTML = ClaudiaFx.cardProp(p)
-  try {   // 只留道具本身：按它实际占的范围裁。沿路径移动的小东西（画画的笔刷）原点在画布角上，量的时候先藏起来
+  try {   // 只留道具本身：按它實際佔的範圍裁。沿路徑移動的小東西（畫畫的筆刷）原點在畫布角上，量的時候先藏起來
     const moving = [...svg.querySelectorAll('animateMotion')].map(a => a.parentNode)
     moving.forEach(n => n.setAttribute('display', 'none'))
     const b = svg.getBBox(), pad = 8
@@ -1276,13 +1276,13 @@ function setCardPose(c, p) {
   } catch {}
   flipCard(c)
 }
-// 思考云是画在她右上方的，小尾巴朝左下指向她：卡片在她左边时左右翻过来，小尾巴才朝着她（有字的卡片不翻）
+// 思考雲是畫在她右上方的，小尾巴朝左下指向她：卡片在她左邊時左右翻過來，小尾巴才朝著她（有字的卡片不翻）
 function flipCard(c) {
   const cloud = c.pose && ClaudiaFx.cardProp(c.pose) === ClaudiaFx.cardProp('thinking')
   c.el.querySelector('svg').style.transform = cloud && c.side === 'left' ? 'scaleX(-1)' : ''
 }
 function startMulti() {
-  if (demo) { const p = pose; pose = null; demoCards(); pose = p }   // 真的多会话来了：示意卡片先收起
+  if (demo) { const p = pose; pose = null; demoCards(); pose = p }   // 真的多工作階段來了：示意卡片先收起
   clearTimeout(thinkTimer); clearTimeout(pending); clearTimeout(revertTimer); clearTimeout(stuckTimer)
   multi = { side: 'left', cards: new Map(), order: [], busy: 0, asking: false }
   $('fx').classList.add('hide')
@@ -1290,8 +1290,8 @@ function startMulti() {
   multi.lookTimer = setInterval(multiLook, 100)
   chatterLater()
 }
-// 多会话的台词：刚手忙脚乱时、升级成太忙时、有对话开始等你回答时各说一句（台词在 character.json 的 busy / swamped / asking），4 秒后收起
-// 一直忙着的时候（比如多个 Claude Code 会话长时间工作）：隔 35～55 秒再嘟囔一句，不然开头那句说完就一直不吭声
+// 多工作階段的台詞：剛手忙腳亂時、升級成太忙時、有對話開始等你回答時各說一句（台詞在 character.json 的 busy / swamped / asking），4 秒後收起
+// 一直忙著的時候（比如多個 Claude Code 工作階段長時間工作）：隔 35～55 秒再嘟囔一句，不然開頭那句說完就一直不吭聲
 function chatterLater() {
   if (!multi) return
   clearTimeout(multi.chatter)
@@ -1311,24 +1311,24 @@ function multiSay(kind) {
 function multiPose() {
   if (!multi) return
   const level = multi.asking ? 'asking' : multi.busy >= 3 ? 'swamped' : 'busy'
-  if (level !== multi.said && (level !== 'busy' || !multi.said)) multiSay(level)   // 从太忙降回两个时不再说
+  if (level !== multi.said && (level !== 'busy' || !multi.said)) multiSay(level)   // 從太忙降回兩個時不再說
   multi.said = level
   if (multi.asking) { if (pose !== 'asking') { setPose('asking'); $('fx').classList.add('hide') } }
   else {
-    // 两个对话：有「忙碌」动画就整段循环播（她自己左右看，卡片跟着她看的方向亮，见 multiLook）；没有就用左右两张静态图来回切
-    // 两个对话播「忙碌」，三个以上播「忙不过来」（抱着书摞左右晃）；没有动画时退回左右两张静态图
+    // 兩個對話：有「忙碌」動畫就整段迴圈播（她自己左右看，卡片跟著她看的方向亮，見 multiLook）；沒有就用左右兩張靜態圖來回切
+    // 兩個對話播「忙碌」，三個以上播「忙不過來」（抱著書摞左右晃）；沒有動畫時退回左右兩張靜態圖
     const lvl = multi.busy >= 3 ? 'swamped' : 'busy'
     const p = anim(lvl) ? lvl : `${lvl}_${multi.side}`
     if (pose !== p) { setPose(p, true); $('fx').classList.add('hide') }
   }
   multiFocus()
 }
-// 不是真的多会话、却在演「忙碌 / 忙不过来」（右键菜单点播）：摆两张示意卡片，不然她对着空气左右看。
-// 卡片跟真的多会话一样亮（忙碌按动画里她看的方向，忙不过来按左右哪张图），换别的姿态就收起（2026-11-24 用户反馈）
+// 不是真的多工作階段、卻在演「忙碌 / 忙不過來」（右鍵選單點播）：擺兩張示意卡片，不然她對著空氣左右看。
+// 卡片跟真的多工作階段一樣亮（忙碌按動畫裡她看的方向，忙不過來按左右哪張圖），換別的姿態就收起（2026-11-24 使用者反饋）
 let demo = null
 function demoCards() {
   const want = !multi && (pose === 'busy' || pose === 'swamped' || pose === 'swamped_left' || pose === 'swamped_right')
-  // 忙碌两张、忙不过来四张（和真的多会话一样：两个对话 / 三个以上），摆法同 refreshMulti
+  // 忙碌兩張、忙不過來四張（和真的多工作階段一樣：兩個對話 / 三個以上），擺法同 refreshMulti
   const kind = pose === 'busy' ? 'busy' : 'swamped'
   if (!want || (demo && demo.kind !== kind)) {
     if (demo) { clearInterval(demo.timer); for (const c of demo.cards) { c.el.classList.remove('on'); setTimeout(() => c.el.remove(), 400) } demo = null }
@@ -1362,7 +1362,7 @@ function demoFocus() {
 function multiFocus() {
   for (const c of multi.cards.values()) c.el.classList.toggle('focus', !multi.asking ? c.side === multi.side : c.el.classList.contains('ask'))
 }
-// 「忙碌」动画里她看哪边：animations.busy.look = [[起, 止, 'left'|'right'], …]（出片后逐帧标的）。看正前方时两边都不亮
+// 「忙碌」動畫裡她看哪邊：animations.busy.look = [[起, 止, 'left'|'right'], …]（出片後逐幀標的）。看正前方時兩邊都不亮
 function multiLook() {
   if (!multi || multi.asking || (pose !== 'busy' && pose !== 'swamped') || !sheet?.img) return
   const look = anim(pose)?.look || []
@@ -1379,7 +1379,7 @@ function endMulti() {
   $('more').classList.remove('on')
   multi = null
   shownAt = 0
-  // 回到只剩的那一个对话的样子（没有就是待机）
+  // 回到只剩的那一個對話的樣子（沒有就是待機）
   const left = Object.values(currentSessions()).filter(e => sessionKind(e, Date.now() / 1000) === 'work' || sessionKind(e, Date.now() / 1000) === 'ask')
   show(left.length ? left[0].pose : 'idle', true)
   watchStuck()
@@ -1392,14 +1392,14 @@ function applyCharState(id, s) {
   clickSequence.cancel()
   queueMicrotask(() => motionMood.attempt())
   lastActive = Date.now()
-  if (multi) return   // 正在演多会话：她的样子由各对话的状态决定（refreshMulti），这里不动
-  if (Date.now() < shakingUntil && s.event !== 'Stop') return   // 正被甩着：先只记下状态，甩停了 resumeWork 回到最新的活上
+  if (multi) return   // 正在演多工作階段：她的樣子由各對話的狀態決定（refreshMulti），這裡不動
+  if (Date.now() < shakingUntil && s.event !== 'Stop') return   // 正被甩著：先只記下狀態，甩停了 resumeWork 回到最新的活上
   clearTimeout(thinkTimer)
   watchStuck()
   const ev = s.event || ''
   if (s.pose === 'oops' || (ev === 'Stop' && s.pose === 'surprised')) lastTrouble[id] = Date.now()
-  else if (ev === 'Stop' && (s.pose === 'happy' || s.pose === 'proud')) lastTrouble[id] = 0  // 最后顺利完成了，不算
-  // 工具动作被紧跟着的「思考」盖掉时，状态里会捎带上它（after）：没演过的话先演，停够了再思考
+  else if (ev === 'Stop' && (s.pose === 'happy' || s.pose === 'proud')) lastTrouble[id] = 0  // 最後順利完成了，不算
+  // 工具動作被緊跟著的「思考」蓋掉時，狀態裡會捎帶上它（after）：沒演過的話先演，停夠了再思考
   if (ev === 'PreToolUse') seenTool[id] = s.ts
   if (s.after && s.afterTs !== seenTool[id]) {
     seenTool[id] = s.afterTs
@@ -1411,7 +1411,7 @@ function applyCharState(id, s) {
     if (s.pose === 'oops') show('oops')
     else thinkTimer = characterTimeout(() => show('thinking'), BACK_TO_THINKING)
   } else if (ev === 'UserPromptSubmit') {
-    // 刚出错 / 被打断后你又发了消息（多半是在纠正她）：有 correctedPose 的角色先认个错
+    // 剛出錯 / 被打斷後你又發了訊息（多半是在糾正她）：有 correctedPose 的角色先認個錯
     // （Claude 的「You're absolutely right!」）
     const sorry = char()?.correctedPose
     if (sorry && Date.now() - (lastTrouble[id] || 0) < 3 * 60 * 1000) {
@@ -1426,7 +1426,7 @@ function applyCharState(id, s) {
     motionMood.afterWork = true
     motionMood.attempt()
   } else if (ev === 'Stop' && (s.pose === 'happy' || s.pose === 'proud') && !sulking && angerLevel(angerNow())) {
-    // 干活时被甩、憋着的火还没消：干完不庆祝，直接按火气生气，说「干活时被你晃」的那套台词（秋后算账）
+    // 工作時被甩、憋著的火還沒消：幹完不慶祝，直接按火氣生氣，說「工作時被你晃」的那套台詞（秋後算賬）
     clearTimeout(shakeEndTimer)
     react('work')
   } else {
@@ -1434,8 +1434,8 @@ function applyCharState(id, s) {
   }
 }
 
-// q：插件写的原样；at：外壳交来的文件修改时间（秒）。显示和判断都用 QuotaBars.fresh 按当前时间算过的那份，
-// 每分钟再算一次：过了重置时间算满，太久没更新标出多久前（只在 Code 会话里有回复时才有新数据）
+// q：外掛寫的原樣；at：外殼交來的檔案修改時間（秒）。顯示和判斷都用 QuotaBars.fresh 按當前時間算過的那份，
+// 每分鐘再算一次：過了重置時間算滿，太久沒更新標出多久前（只在 Code 工作階段裡有回覆時才有新資料）
 const quotaRaw = {}, quotaAt = {}
 function setQuota(id, q, at) {
   quotaRaw[id] = q; quotaAt[id] = at
@@ -1447,44 +1447,44 @@ function applyQuota(id) {
   quota[id] = q
   if (id !== charId) return
   renderQuota()
-  if (pose === 'tired' && !anim('tired')) setPose('idle')   // 旧版额度低时停在静态「累了」：换上动画后不再常驻
+  if (pose === 'tired' && !anim('tired')) setPose('idle')   // 舊版額度低時停在靜態「累了」：換上動畫後不再常駐
   const tier = quotaTier(q)
   if (tier && quotaTierSeen && tier !== quotaTierSeen && anim(tier) && !aiActivity() && !multi && !tumble && farewellLine === null && RESTING.has(pose)) show(tier, true)
   if (tier) quotaTierSeen = tier
 }
 
-// x、y：外壳交来的点击位置（网页坐标）；Claudia 用不到，保留参数是为了和外壳的调用方式一致
+// x、y：外殼交來的點選位置（網頁座標）；Claudia 用不到，保留引數是為了和外殼的呼叫方式一致
 function handleClick(kind, x, y) {
   lastActive = Date.now()
-  // Q 弹不看系统的「减少动画」（2026-11-25：Linux 的 cage / VNC 桌面默认关动画，WebKit 就报减少动画，Q 弹整个没了）；要关用设置里的点击 Q 弹开关
-  // 碰边期间的点击不 Q 弹：扶起来有自己的「站起来」伸展，叠一层 Q 弹两个抢同一个动画（2026-11-27 用户定）
+  // Q 彈不看系統的「減少動畫」（2026-11-25：Linux 的 cage / VNC 桌面預設關動畫，WebKit 就報減少動畫，Q 彈整個沒了）；要關用設定裡的點選 Q 彈開關
+  // 碰邊期間的點選不 Q 彈：扶起來有自己的「站起來」伸展，疊一層 Q 彈兩個搶同一個動畫（2026-11-27 使用者定）
   clickSequence.play(() => performClick(kind, x, y), squashOn() && !tumble)
 }
 function performClick(kind, x, y) {
   lastActive = Date.now()
   if (tumble) { tumbleHelpUp(); return }
-  if (pose === 'snack' && anim('snack_caught')) { if (!exiting) show('snack_caught', true); return }   // 偷吃时被你点到 = 被抓包（已经在收起零食就算了）
-  if (pose === 'sleeping') {   // 点醒：先演醒过来（有离场动作时），再站回待机
+  if (pose === 'snack' && anim('snack_caught')) { if (!exiting) show('snack_caught', true); return }   // 偷吃時被你點到 = 被抓包（已經在收起零食就算了）
+  if (pose === 'sleeping') {   // 點醒：先演醒過來（有離場動作時），再站回待機
     if (exiting) return
-    say('唔…你回来啦')
-    const wake = () => { show('idle', true); say('唔…你回来啦') }
-    // 醒来那段原速要 3.6 秒才站好，点醒时放 2 倍（2026-11-27 用户定）；自己醒（Claude 来活）照原速
-    if (!leaveVia(wake, null, WAKE_RATE)) { show('yawn', true); say('唔…你回来啦') }
+    say('唔…你回來啦')
+    const wake = () => { show('idle', true); say('唔…你回來啦') }
+    // 醒來那段原速要 3.6 秒才站好，點醒時放 2 倍（2026-11-27 使用者定）；自己醒（Claude 來活）照原速
+    if (!leaveVia(wake, null, WAKE_RATE)) { show('yawn', true); say('唔…你回來啦') }
     return
   }
-  if (kind === 'pat' && (sulking || angerNow() >= ANGER_AT.annoyed)) { coaxHer(); return }   // 生着气的时候摸她 = 哄她
+  if (kind === 'pat' && (sulking || angerNow() >= ANGER_AT.annoyed)) { coaxHer(); return }   // 生著氣的時候摸她 = 哄她
   const pokePose = char()?.pokePose && canShow(char().pokePose) ? char().pokePose : 'surprised'
   replay(kind === 'poke' ? pokePose : pickClickPose())
 }
-// 点击反应（照 dsh-pet）：每点一下都从点击动画池里随机抽一段，从第一帧重新演，台词和停留时间也重来；
-// 抽到正在演的那段也从头再演。摸头有 4 段，傲娇生气（pout）1 段，每段抽中的机会一样
+// 點選反應（照 dsh-pet）：每點一下都從點選動畫池裡隨機抽一段，從第一幀重新演，台詞和停留時間也重來；
+// 抽到正在演的那段也從頭再演。摸頭有 4 段，傲嬌生氣（pout）1 段，每段抽中的機會一樣
 const CLICK_POSES = ['pat', 'pout']
 function pickClickPose() {
   const pool = CLICK_POSES.flatMap(p => (anim(p)?.urls || []).map(() => p))
   return pool.length ? pick(pool) : 'pat'
 }
 function replay(p) {
-  if (pose === p) pose = null   // 姿态没变时 setPose 什么都不做：先清掉，让它重新挑一段、从头播
+  if (pose === p) pose = null   // 姿態沒變時 setPose 什麼都不做：先清掉，讓它重新挑一段、從頭播
   showNow(p)
 }
 
@@ -1494,7 +1494,7 @@ function setMotionActive(on) {
   if (on) stopWalk()
   if (on) {
     tumbleCancel(); tumbled = false; tumblePolicy.throwStarted()
-    standUpWait?.(); standUpWait = null   // 又被拎起来了：还没做的「站起来」不做了
+    standUpWait?.(); standUpWait = null   // 又被拎起來了：還沒做的「站起來」不做了
     motionMood.begin()
     clearTimeout(shakeEndTimer)
     if (sulking || ['dizzy','annoyed','puffed','redhot','sulk'].includes(pose)) {
@@ -1511,16 +1511,16 @@ function setMotionActive(on) {
     for (const c of [...sheetCanvases, ...sheetVideos]) if (c !== sheetFront) c.classList.remove('on')
   }
 }
-// Q 弹（2026-11-27 用户定，照 dsh-pet）：只上下压——贴着地面压扁再回弹，没有左右压；只在点她和落地时压，撞左右墙、撞顶不压。
-// 点击和落地用同一条曲线（squashScale）、同一组设置：「Q 弹」开关（clickBounce）管两样，「Q 弹幅度」（squashAmount，
-// 设置里的 elasticity，默认 0.12）两样一起变深变浅。点击压到最深一档；落地按往下落的速度（照 dsh-pet 的 landingSquash：
-// 慢的压到 80%，1500 像素/秒以上压到和点击一样的 55%）
+// Q 彈（2026-11-27 使用者定，照 dsh-pet）：只上下壓——貼著地面壓扁再回彈，沒有左右壓；只在點她和落地時壓，撞左右牆、撞頂不壓。
+// 點選和落地用同一條曲線（squashScale）、同一組設定：「Q 彈」開關（clickBounce）管兩樣，「Q 彈幅度」（squashAmount，
+// 設定裡的 elasticity，預設 0.12）兩樣一起變深變淺。點選壓到最深一檔；落地按往下落的速度（照 dsh-pet 的 landingSquash：
+// 慢的壓到 80%，1500 畫素/秒以上壓到和點選一樣的 55%）
 function landingSquash(speed) {
   const t = Math.min(Math.max((Math.abs(speed) - 300) / (1500 - 300), 0), 1)
   return Math.min(.8, 1 - t * (1 - SQ_SQUASH))
 }
-// 幅度：等于参考值（squashBase，web/physics.json 里 elasticity 的默认值）时就是 dsh-pet 的深度；调大压得更深（最深压到 45%），0 不压。
-// 参考值和上限都由外壳随 setBehavior 发来，没发来之前不压
+// 幅度：等於參考值（squashBase，web/physics.json 裡 elasticity 的預設值）時就是 dsh-pet 的深度；調大壓得更深（最深壓到 45%），0 不壓。
+// 參考值和上限都由外殼隨 setBehavior 發來，沒發來之前不壓
 function squashDepth(base) { return Math.max(.45, 1 - (1 - base) * Math.min(2, squashAmount / squashBase)) }
 const squashOn = () => clickBounce && squashAmount > 0 && squashBase > 0
 function squashAnimate(depth) {
@@ -1528,22 +1528,22 @@ function squashAnimate(depth) {
   return $('impact').animate(frames, { duration: SQ_DURATION_MS, easing: 'linear' })
 }
 function landingImpact(speed) {
-  if (clickSequence.busy || !squashOn()) return   // 和点击 Q 弹一样不看系统的「减少动画」
-  if (speed < 120) return   // 轻轻落下不压
+  if (clickSequence.busy || !squashOn()) return   // 和點選 Q 彈一樣不看系統的「減少動畫」
+  if (speed < 120) return   // 輕輕落下不壓
   impactAnimation?.cancel()
   impactAnimation = squashAnimate(squashDepth(landingSquash(speed)))
   scheduleHitRects()
 }
-// ---- 甩她 / 红温 ----
-// 按住她快速来回甩，红温值往上加（甩 1 秒左右不耐烦，3～4 秒红温）：
-// 25 不耐烦（annoyed）→ 55 鼓脸（puffed）→ 90 红温（redhot，冒蒸汽、发抖），红温后背过身去赌气（sulk）。
-// （2026-11-07 用户说太容易红温：门槛从 20/45/75 提到 25/55/90，消气从每秒 2 提到 4；每次甩、撞边加多少没改）
-// 生气时摸她就是哄（coaxed）：赌气时摸三下原谅你（forgiven），没到红温时摸一下降一档。红温值不管它会慢慢降
+// ---- 甩她 / 紅溫 ----
+// 按住她快速來回甩，紅溫值往上加（甩 1 秒左右不耐煩，3～4 秒紅溫）：
+// 25 不耐煩（annoyed）→ 55 鼓臉（puffed）→ 90 紅溫（redhot，冒蒸汽、發抖），紅溫後背過身去賭氣（sulk）。
+// （2026-11-07 使用者說太容易紅溫：門檻從 20/45/75 提到 25/55/90，消氣從每秒 2 提到 4；每次甩、撞邊加多少沒改）
+// 生氣時摸她就是哄（coaxed）：賭氣時摸三下原諒你（forgiven），沒到紅溫時摸一下降一檔。紅溫值不管它會慢慢降
 let anger = 0, angerAt = Date.now(), sulking = false, coax = 0, sulkTimer = null, shakeEndTimer = null
-// 已经是这个动作时 show 不会换台词：哄她时每下都说一句
+// 已經是這個動作時 show 不會換台詞：哄她時每下都說一句
 const showSay = p => { const was = pose; show(p, true); if (was === p) say(pick(linesOf(p) || [''])) }
-const ANGER_DECAY = 4   // 每秒降多少（赌气时不降，要哄）
-const ANGER_AT = { annoyed: 25, puffed: 55, redhot: 90 }   // 各档门槛
+const ANGER_DECAY = 4   // 每秒降多少（賭氣時不降，要哄）
+const ANGER_AT = { annoyed: 25, puffed: 55, redhot: 90 }   // 各檔門檻
 function angerNow() {
   anger = Math.max(0, anger - (sulking || motionMood.pending ? 0 : (Date.now() - angerAt) / 1000 * ANGER_DECAY))
   angerAt = Date.now()
@@ -1552,8 +1552,8 @@ function angerNow() {
 function angerLevel(a) { return a >= ANGER_AT.redhot ? 'redhot' : a >= ANGER_AT.puffed ? 'puffed' : a >= ANGER_AT.annoyed ? 'annoyed' : null }
 function addAnger(n) { angerNow(); anger = Math.min(100, anger + n) }
 const angerBlocked = () => multi || farewellLine !== null
-// 按现在的红温值做反应
-// afterWork：干活时被甩、干完才发作，换成 work 开头的那套台词（workAnnoyed / workPuffed / workRedhot）
+// 按現在的紅溫值做反應
+// afterWork：工作時被甩、幹完才發作，換成 work 開頭的那套台詞（workAnnoyed / workPuffed / workRedhot）
 function react(afterWork) {
   if (motionMood.blocked) { motionMood.mark(afterWork); return }
   if (angerBlocked()) return
@@ -1569,13 +1569,13 @@ function react(afterWork) {
   sulkTimer = setTimeout(() => {
     if (!sulking) return
     show('sulk', true)
-    // 赌气太久没人哄：自己慢慢消气（不再说话，回到平常）
+    // 賭氣太久沒人哄：自己慢慢消氣（不再說話，回到平常）
     sulkTimer = setTimeout(() => { if (sulking) { sulking = false; anger = 30; angerAt = Date.now(); show('idle', true) } }, 45000)
   }, 3500)
 }
-// 外壳检测到正在被甩（按住快速来回拖）时隔一会儿调一次；停下来就按红温值反应。
-// AI 正在干活时被甩：晕着抱怨一句，停手就回去干活；火憋着，干完不庆祝、直接按火气生气（见 applyCharState 的 Stop）。
-// 在等你回答：不切走提问的样子，只催你一句。多会话手忙脚乱：小卡片被甩得东倒西歪
+// 外殼偵測到正在被甩（按住快速來回拖）時隔一會兒調一次；停下來就按紅溫值反應。
+// AI 正在工作時被甩：暈著抱怨一句，停手就回去工作；火憋著，幹完不慶祝、直接按火氣生氣（見 applyCharState 的 Stop）。
+// 在等你回答：不切走提問的樣子，只催你一句。多工作階段手忙腳亂：小卡片被甩得東倒西歪
 function shaken() {
   if (farewellLine !== null) return
   lastActive = Date.now()
@@ -1602,9 +1602,9 @@ function resolveMotionMood() {
     if (context === 'work') motionMood.afterWork = true
     if (motionMood.contextSaid !== context) {
       motionMood.contextSaid = context
-      if (context === 'multi') { complain('shakeMulti', ['我已经够乱了！']); wobbleCards() }
-      else if (context === 'asking') { if (pose !== 'asking') show('asking', true); complain('shakeAsk', ['别晃啦，快回答我呀！']) }
-      else complain('shakeWork', ['别晃啦，我在干活呢！'])
+      if (context === 'multi') { complain('shakeMulti', ['我已經夠亂了！']); wobbleCards() }
+      else if (context === 'asking') { if (pose !== 'asking') show('asking', true); complain('shakeAsk', ['別晃啦，快回答我呀！']) }
+      else complain('shakeWork', ['別晃啦，我在工作呢！'])
     }
     return // Work and unanswered questions retain priority; keep the emotion for later.
   }
@@ -1617,22 +1617,22 @@ function resolveMotionMood() {
   } else if (!tumbled) show('dizzy', true)
   tumbled = false
 }
-// 甩停了：回到手上的活（AI 最新的那个动作；不换台词，抱怨还留在气泡里）
+// 甩停了：回到手上的活（AI 最新的那個動作；不換台詞，抱怨還留在氣泡裡）
 function resumeWork() {
   if (aiActivity() !== 'work') return react()
   const p = charState[charId].pose
   setPose(p === 'listening' ? 'thinking' : p)
   shownAt = Date.now()
 }
-// AI 现在在干嘛：'asking'（等你回答）/ 'work'（干活）/ null（闲着）。看 AI 写来的最新状态，太久没动静的不算
+// AI 現在在幹嘛：'asking'（等你回答）/ 'work'（工作）/ null（閒著）。看 AI 寫來的最新狀態，太久沒動靜的不算
 function aiActivity() {
   const s = charState[charId]
   if (!s?.pose || Date.now() / 1000 - (s.ts || 0) > STUCK_AFTER / 1000) return null
-  if (pose === 'idle' || pose === 'sleeping' || pose === 'tired') return null   // 卡住的状态被兜底送回待机了
+  if (pose === 'idle' || pose === 'sleeping' || pose === 'tired') return null   // 卡住的狀態被兜底送回待機了
   if (s.pose === 'asking') return 'asking'
   return NOT_WORKING.has(s.pose) ? null : 'work'
 }
-// 抱怨一句：同一种 4 秒内只说一次，3.5 秒后收起
+// 抱怨一句：同一種 4 秒內只說一次，3.5 秒後收起
 const complainedAt = {}
 let complainTimer = null, wobbleTimer = null, shakingUntil = 0
 function complain(key, fallback) {
@@ -1645,7 +1645,7 @@ function complain(key, fallback) {
 }
 function wobbleCards() {
   const c = $('cards')
-  c.classList.remove('shaken'); void c.offsetWidth; c.classList.add('shaken')   // 重新触发动画
+  c.classList.remove('shaken'); void c.offsetWidth; c.classList.add('shaken')   // 重新觸發動畫
   clearTimeout(wobbleTimer)
   wobbleTimer = setTimeout(() => c.classList.remove('shaken'), 1000)
 }
@@ -1666,17 +1666,17 @@ function forgive() {
 }
 
 
-// ---- 被扔出去碰边：撞头 / 摇晃 → 趴地 / 摔倒（判断在 tumble.js）；倒地演完直接站回去：没火气说一句 getup 台词，有火气直接接生气 ----
-// 撞头在撞上那一刻换图，停稳后再保持一会儿；碰底边先记下，停稳后才开始演（弹跳、滑行时保持原样）。
-// 身体动作演完再结算情绪（resolveMotionMood 会等）；演过就不再演「晕乎乎」。
-// Claude 在干活：只闪 0.8 秒就回去干活；在等回答：不换图，只说一句；多个会话在忙：不触发。
-// 演到一半被拖走、别的状态把图换掉、或在设置里关掉：直接中断。
+// ---- 被扔出去碰邊：撞頭 / 搖晃 → 趴地 / 摔倒（判斷在 tumble.js）；倒地演完直接站回去：沒火氣說一句 getup 台詞，有火氣直接接生氣 ----
+// 撞頭在撞上那一刻換圖，停穩後再保持一會兒；碰底邊先記下，停穩後才開始演（彈跳、滑行時保持原樣）。
+// 身體動作演完再結算情緒（resolveMotionMood 會等）；演過就不再演「暈乎乎」。
+// Claude 在工作：只閃 0.8 秒就回去工作；在等回答：不換圖，只說一句；多個工作階段在忙：不觸發。
+// 演到一半被拖走、別的狀態把圖換掉、或在設定裡關掉：直接中斷。
 const tumblePolicy = new TumblePolicy()
 const TUMBLE_FLASH = 800
 let tumbleOn = true, tumble = null, tumbled = false
 const isMoving = () => document.documentElement.classList.contains('moving')
-// 撞边也加火气（2026-11-06 用户定）：用力撞一次边 +5；抽中碰边动作时只按动作算（不再加那 5）：撞头 +7、摔倒 +9、
-// 摇晃 → 趴地 +12。「用力」和碰边判断用同一个速度下限（TumblePolicy.MIN_SPEED）。和被甩一样停稳后才发作，干活、等回答时憋着
+// 撞邊也加火氣（2026-11-06 使用者定）：用力撞一次邊 +5；抽中碰邊動作時只按動作算（不再加那 5）：撞頭 +7、摔倒 +9、
+// 搖晃 → 趴地 +12。「用力」和碰邊判斷用同一個速度下限（TumblePolicy.MIN_SPEED）。和被甩一樣停穩後才發作，工作、等回答時憋著
 const ANGER_HIT = 5, ANGER_TUMBLE = { bonk: 7, fallen: 9, stagger: 12 }
 function hitAnger(n) {
   if (farewellLine !== null) return
@@ -1687,7 +1687,7 @@ function tumbleHit(m) {
   if (!m.edge || m.phase === 'drag' || farewellLine !== null) return
   const speed = m.edge === 'left' || m.edge === 'right' ? m.impactX : m.impactY
   if (!(speed >= TumblePolicy.MIN_SPEED)) return
-  const angryBefore = sulking || !!angerLevel(angerNow())   // 台词按撞之前的火气挑
+  const angryBefore = sulking || !!angerLevel(angerNow())   // 台詞按撞之前的火氣挑
   const kind = !tumbleOn || tumble || multi ? null : tumblePolicy.hit(m.edge, speed)
   hitAnger(kind ? ANGER_TUMBLE[kind] : ANGER_HIT)
   if (!kind) return
@@ -1695,8 +1695,8 @@ function tumbleHit(m) {
   const context = moodContext()
   if (context === 'asking') { complain('tumbleAsk', ['好痛…']); return }
   clearTimeout(pending); clearTimeout(revertTimer)
-  // 被晃出火气（或正在赌气）时说生气版台词（bonkAngry …），和爬起来之后的发火接得上
-  // angryEnd：演完会直接发火（tumbleAngryBack）。撞完后火气等着发作、不再衰减，这时算的到演完都成立
+  // 被晃出火氣（或正在賭氣）時說生氣版台詞（bonkAngry …），和爬起來之後的發火接得上
+  // angryEnd：演完會直接發火（tumbleAngryBack）。撞完後火氣等著發作、不再衰減，這時算的到演完都成立
   tumble = { kind, steps: TumblePolicy.STEPS[kind], i: -1, flash: context === 'work', pose: null, timer: null,
     angry: angryBefore, angryEnd: !context && !!angerLevel(angerNow()) }
   if (kind === 'bonk') tumbleStep()
@@ -1709,41 +1709,41 @@ function tumbleStep() {
   if (!step || (t.flash && t.i > 0)) return tumbleFinish()
   const [p, ms] = step
   setPose(p); shownAt = Date.now(); t.pose = p
-  // 撞头在飞行中途换图：第一张停到飞行结束再往后翻（2026-11-06 用户定，不然还在飞就翻完了，看不清），见 tumbleLanded
+  // 撞頭在飛行中途換圖：第一張停到飛行結束再往後翻（2026-11-06 使用者定，不然還在飛就翻完了，看不清），見 tumbleLanded
   if (isMoving() && !t.flash && flip?.pose === p) { clearTimeout(flip.timer); flip.timer = null; flip.held = true }
-  // 撞头揉完头之后（弯腰捡书、揉着头笑）是没事了的样子：演完要发火时停在 bonk-2（揉头、泛泪），不先笑再翻脸（2026-11-07 用户反馈）
+  // 撞頭揉完頭之後（彎腰撿書、揉著頭笑）是沒事了的樣子：演完要發火時停在 bonk-2（揉頭、泛淚），不先笑再翻臉（2026-11-07 使用者反饋）
   if (p === 'bonk' && t.angryEnd && flip?.pose === p) {
     const stop = flip.seq.steps.findIndex(([url]) => /\/bonk-2\.[^./]+$/.test(decodeURIComponent(url.split('?')[0])))
     if (stop >= 0) flip.seq = { ...flip.seq, steps: flip.seq.steps.slice(0, stop + 1) }
   }
   const lines = (t.angry && linesOf(p + 'Angry')) || linesOf(p); say(lines ? pick(lines) : '')
   if (t.flash) t.timer = characterTimeout(tumbleFinish, TUMBLE_FLASH)
-  else if (t.helpWanted && ON_FLOOR.has(p) && !isMoving()) t.timer = characterTimeout(tumbleFinish, HELP_BEAT)   // 之前点过她：一趴下就扶
+  else if (t.helpWanted && ON_FLOOR.has(p) && !isMoving()) t.timer = characterTimeout(tumbleFinish, HELP_BEAT)   // 之前點過她：一趴下就扶
   else if (!isMoving()) t.timer = characterTimeout(tumbleNext, ms)
 }
-// 下一段之前确认图还是她的：被新的工作、提问之类换掉了就不再接着演
+// 下一段之前確認圖還是她的：被新的工作、提問之類換掉了就不再接著演
 function tumbleNext() { if (tumble && pose === tumble.pose) tumbleStep(); else tumbleFinish(true) }
 function tumbleLanded() {
   const t = tumble
   if (!t) return
-  if (t.i < 0) { tumbleStep(); return }   // 这时才摔下去：点过她的话 tumbleStep 一趴下就扶
+  if (t.i < 0) { tumbleStep(); return }   // 這時才摔下去：點過她的話 tumbleStep 一趴下就扶
   if (!t.flash) {
-    if (flip?.held && flip.pose === pose) { flip.held = false; flipNext() }   // 停稳了：撞头从第一张接着翻
+    if (flip?.held && flip.pose === pose) { flip.held = false; flipNext() }   // 停穩了：撞頭從第一張接著翻
     clearTimeout(t.timer); t.timer = characterTimeout(tumbleNext, t.steps[t.i][1])
   }
-  if (t.helpWanted) tumbleHelpUp()   // 飞着时点过她（撞头这种飞行中途就换图的）：落地了，按现在的样子再看一次
+  if (t.helpWanted) tumbleHelpUp()   // 飛著時點過她（撞頭這種飛行中途就換圖的）：落地了，按現在的樣子再看一次
 }
-// 坐着、趴着时单击 = 扶她起来（马上站回去）。还没到地上时点她（还在飞、踉跄着还没趴下）：先记下，一落地、一趴下就扶，
-// 只留一小会儿让人看清她摔了（HELP_BEAT）；撞头揉头这种站着的，落地后点就直接回去（2026-11-27 用户定：原来这些时候点了完全不理）
+// 坐著、趴著時按一下 = 扶她起來（馬上站回去）。還沒到地上時點她（還在飛、踉蹌著還沒趴下）：先記下，一落地、一趴下就扶，
+// 只留一小會兒讓人看清她摔了（HELP_BEAT）；撞頭揉頭這種站著的，落地後點就直接回去（2026-11-27 使用者定：原來這些時候點了完全不理）
 const ON_FLOOR = new Set(['fallen', 'faceplant'])
 const HELP_BEAT = 250
 function tumbleHelpUp() {
   const t = tumble
   if (!t) return
-  if (isMoving() || t.i < 0) { t.helpWanted = true; return }   // 还在飞：落地再说
+  if (isMoving() || t.i < 0) { t.helpWanted = true; return }   // 還在飛：落地再說
   if (ON_FLOOR.has(pose)) return tumbleFinish()
-  if (!t.flash && t.steps.slice(t.i + 1).some(([p]) => ON_FLOOR.has(p))) { t.helpWanted = true; return }   // 踉跄着、马上要趴下：趴下就扶
-  tumbleFinish()   // 站着的（撞头揉头）、干活时一闪而过的：直接回去
+  if (!t.flash && t.steps.slice(t.i + 1).some(([p]) => ON_FLOOR.has(p))) { t.helpWanted = true; return }   // 踉蹌著、馬上要趴下：趴下就扶
+  tumbleFinish()   // 站著的（撞頭揉頭）、工作時一閃而過的：直接回去
 }
 function tumbleBack(standUp, angry) {
   say('')
@@ -1752,17 +1752,17 @@ function tumbleBack(standUp, angry) {
   else setPose(restPose())
   if (!standUp) return
   tumbleStandUp()
-  if (angry) return   // 有火气：直接接生气动作，台词用它自己的
-  const lines = linesOf('getup'); if (lines) say(pick(lines))   // 「嘿咻…」「没事没事…」
+  if (angry) return   // 有火氣：直接接生氣動作，台詞用它自己的
+  const lines = linesOf('getup'); if (lines) say(pick(lines))   // 「嘿咻…」「沒事沒事…」
 }
-// 从地上换回站着的图：和交叉淡入同时，从低处往上伸展一下再回原样，看起来是「站起来」而不是一下跳成站直。
-// 动画加在外层 #impact 上（落地压扁也用它），所以不管换回待机还是干活的样子都一样
-// 等站着的那张真的显示出来再伸展（新片段要读一会儿）：原来立刻做，伸展的是还躺在地上的那张图，换图时又跳一下（2026-11-27 用户反馈衔接不好）
+// 從地上換回站著的圖：和交叉淡入同時，從低處往上伸展一下再回原樣，看起來是「站起來」而不是一下跳成站直。
+// 動畫加在外層 #impact 上（落地壓扁也用它），所以不管換回待機還是工作的樣子都一樣
+// 等站著的那張真的顯示出來再伸展（新片段要讀一會兒）：原來立刻做，伸展的是還躺在地上的那張圖，換圖時又跳一下（2026-11-27 使用者反饋銜接不好）
 let standUpWait = null
 function tumbleStandUp() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   standUpWait?.(); standUpWait = null
-  if (!sheet || sheet.img) { tumbleStretchUp(); return }   // 换成的是静态图，或者那段已经显示着：马上伸展
+  if (!sheet || sheet.img) { tumbleStretchUp(); return }   // 換成的是靜態圖，或者那段已經顯示著：馬上伸展
   standUpWait = whenSheetShown(() => { standUpWait = null; tumbleStretchUp() }, 350)
 }
 function tumbleStretchUp() {
@@ -1785,12 +1785,12 @@ function tumbleFinish(interrupted) {
   }
   motionMood.attempt()
 }
-// 演完时身上有没发作的火气（按这一刻算，这一撞把火气顶过门槛的也算）：不先回待机，直接换成生气的样子。
-// 从地上起来的硬切到生气图、在它身上做「站起来」：原来先回待机再马上发作，看到的是地上那张带泪的脸被拉一下、紧接着红温（2026-11-07 用户反馈）。
-// 撞头是站着换站着，照常交叉淡入（停在揉头那张，见 tumbleStep）。干活、等回答、多会话时照旧憋着（resolveMotionMood 的规则），这里不管
+// 演完時身上有沒發作的火氣（按這一刻算，這一撞把火氣頂過門檻的也算）：不先回待機，直接換成生氣的樣子。
+// 從地上起來的硬切到生氣圖、在它身上做「站起來」：原來先回待機再馬上發作，看到的是地上那張帶淚的臉被拉一下、緊接著紅溫（2026-11-07 使用者反饋）。
+// 撞頭是站著換站著，照常交叉淡入（停在揉頭那張，見 tumbleStep）。工作、等回答、多工作階段時照舊憋著（resolveMotionMood 的規則），這裡不管
 function tumbleAngryBack(standUp) {
   if (!motionMood.pending || moodContext() || multi || farewellLine !== null || clickSequence.busy) return false
-  if (!angerLevel(angerNow())) return false   // react 只在够得上不耐烦时才换样子
+  if (!angerLevel(angerNow())) return false   // react 只在夠得上不耐煩時才換樣子
   const afterWork = motionMood.afterWork
   motionMood.clear(); tumbled = false
   say('')
@@ -1827,7 +1827,7 @@ function scheduleIdle() {
 }
 function idleTick() {
   const quiet = Date.now() - lastActive
-  // 动画小动作按组抽，when 限定时段 / 季节 / 节气；余额钱袋算 Claude 梗，只演当前这一档
+  // 動畫小動作按組抽，when 限定時段 / 季節 / 節氣；餘額錢袋算 Claude 梗，只演當前這一檔
   const extra = idleAnimations(), groupOf = {}, weightOf = {}
   for (const p of extra) { const a = char().animations[p]; groupOf[p] = a?.idle || 'claude'; weightOf[p] = a?.weight || 1 }
   const available = IdlePolicy.candidates(idleSettings, { pose, quiet, extra, available: ['hum','stretch','yawn','clawd'].filter(canShow),
@@ -1835,9 +1835,9 @@ function idleTick() {
     farewell: farewellLine !== null, clicking: clickSequence.busy || motionMood.pending || !!tumble })
   if (!available.length) return
   if (quiet > SLEEP_AFTER) { setPose('sleeping'); say(pick(linesOf('sleeping') || [''])); return }
-  if (tiredFirst(available)) { show('tired', true); say(pick(linesOf('tiredLow') || linesOf('tired') || [''])); return }   // 额度低时说额度的台词，平时抽到只说累
+  if (tiredFirst(available)) { show('tired', true); say(pick(linesOf('tiredLow') || linesOf('tired') || [''])); return }   // 額度低時說額度的台詞，平時抽到只說累
   if (!available.length) return
-  // 先在组里平均抽一组，再在组里按 weight 抽一个：动画小动作很多，不能把哼歌、伸懒腰这些挤掉；当天的节气动作权重高
+  // 先在組裡平均抽一組，再在組裡按 weight 抽一個：動畫小動作很多，不能把哼歌、伸懶腰這些擠掉；當天的節氣動作權重高
   const groups = [...new Set(available.map(p => groupOf[p] || p))], g = pick(groups)
   const inGroup = available.filter(p => (groupOf[p] || p) === g)
   let roll = Math.random() * inGroup.reduce((n, p) => n + (weightOf[p] || 1), 0), action = inGroup[inGroup.length - 1]
@@ -1846,9 +1846,9 @@ function idleTick() {
   if (!TRANSIENT[action]) TRANSIENT[action] = 4000
   show(action, true)
 }
-// 累了（2026-11-25 用户定）：只在闲置随机动作里。5 小时或本周额度剩 15% 以下时，每次抽动作有 1/3 是「累了」（其余 2/3 从别的动作里抽）；
-// 平时就是「Claude 梗」组里的普通一员。工作中的姿态不受影响（随机动作本来只在闲着时抽）
-function quotaLow15() { return (quota[charId]?.bars || []).some(b => (b.label === '5小时' || b.label === '本周') && b.left <= .15) }
+// 累了（2026-11-25 使用者定）：只在閒置隨機動作裡。5 小時或本週額度剩 15% 以下時，每次抽動作有 1/3 是「累了」（其餘 2/3 從別的動作裡抽）；
+// 平時就是「Claude 梗」組裡的普通一員。工作中的姿態不受影響（隨機動作本來只在閒著時抽）
+function quotaLow15() { return (quota[charId]?.bars || []).some(b => (b.label === '5小時' || b.label === '本週') && b.left <= .15) }
 function tiredFirst(available) {
   if (!available.includes('tired') || !quotaLow15()) return false
   if (Math.random() < 1 / 3) return true
@@ -1862,7 +1862,7 @@ function idleAnimations(d = new Date()) {
 }
 scheduleIdle()
 
-// 想得久了换成专属的「深度思考」：character.json 里 longThink: { after: 秒, pose: 姿态 }
+// 想得久了換成專屬的「深度思考」：character.json 裡 longThink: { after: 秒, pose: 姿態 }
 setInterval(() => {
   const lt = char()?.longThink
   if (!lt || pose !== 'thinking' || !canShow(lt.pose)) return
@@ -1870,9 +1870,9 @@ setInterval(() => {
 }, 1000)
 
 
-// ---- 生动一点：同一状态有多张图时停留久了换一张；有眨眼帧就偶尔眨眼 ----
+// ---- 生動一點：同一狀態有多張圖時停留久了換一張；有眨眼幀就偶爾眨眼 ----
 setInterval(() => {
-  if (sheet || char()?.frames?.[pose]) return   // 正在播动画 / 这个姿态按顺序翻页
+  if (sheet || char()?.frames?.[pose]) return   // 正在播動畫 / 這個姿態按順序翻頁
   const frames = framesFor(pose)
   if (frames.length > 1 && Date.now() - poseSince > 8000) {
     poseSince = Date.now()
@@ -1882,7 +1882,7 @@ setInterval(() => {
 ;(function blinkLoop() {
   setTimeout(() => {
     const blink = $('blink'), c = char()
-    // 只在显示的正是眨眼帧对应的那张 idle、而且换图淡入已经结束时眨眼，否则会和别的图叠在一起
+    // 只在顯示的正是眨眼幀對應的那張 idle、而且換圖淡入已經結束時眨眼，否則會和別的圖疊在一起
     if (c && c.blink && c.blinkBase && (pose === 'idle' || pose === 'listening') && currentUrl === c.blinkBase
         && active.getAttribute('src') === c.blinkBase && !spare.classList.contains('on') && Date.now() - swappedAt > 600) {
       blink.classList.add('on')
@@ -1892,9 +1892,9 @@ setInterval(() => {
   }, 3000 + Math.random() * 3500)
 })()
 const motionMood = new MotionMood(resolveMotionMood)
-// 点击 Q 弹（照 dsh-pet 的 squashScale：贴地往下压扁到 55%，再 easeOutBack 回弹、过冲约 4%，共 0.22 秒）。
-// 等点击动画的第一帧出来再压（照 dsh-pet）：一点就压的话，弹起来后还露几帧旧动画才换（2026-11-25 用户）。
-// 换成视频后新动画出得快；0.35 秒还没出来就直接压，不让点击没反应
+// 點選 Q 彈（照 dsh-pet 的 squashScale：貼地往下壓扁到 55%，再 easeOutBack 回彈、過沖約 4%，共 0.22 秒）。
+// 等點選動畫的第一幀出來再壓（照 dsh-pet）：一點就壓的話，彈起來後還露幾幀舊動畫才換（2026-11-25 使用者）。
+// 換成影片後新動畫出得快；0.35 秒還沒出來就直接壓，不讓點選沒反應
 const SQ_SQUASH = .55, SQ_DURATION_MS = 220
 function squashScale(u, squash = SQ_SQUASH) {
   if (u < .45) { const p = u / .45; return 1 - (1 - squash) * p * p }

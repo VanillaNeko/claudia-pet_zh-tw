@@ -1,7 +1,7 @@
-"""窗口只在桌宠本体、气泡、名牌、额度上收鼠标，其余地方点击穿透到后面（X11 的 SHAPE 扩展，输入区域）。
+"""視窗只在桌寵本體、氣泡、名牌、額度上收滑鼠，其餘地方點選穿透到後面（X11 的 SHAPE 擴充功能，輸入區域）。
 
-直接用 ctypes 调 libXext：GTK 的 input_shape_combine_region 要 python3-gi-cairo，Ubuntu 默认没装。
-桌宠窗口走 XWayland（GDK_BACKEND=x11），所以这里一定是 X11。
+直接用 ctypes 調 libXext：GTK 的 input_shape_combine_region 要 python3-gi-cairo，Ubuntu 預設沒裝。
+桌寵視窗走 XWayland（GDK_BACKEND=x11），所以這裡一定是 X11。
 """
 import ctypes
 import ctypes.util
@@ -31,7 +31,7 @@ def _init():
         _dpy = _x11.XOpenDisplay(None)
         return bool(_dpy)
     except OSError as e:
-        store.log("没能加载 X11 库，点击穿透不可用: " + str(e))
+        store.log("沒能載入 X11 庫，點選穿透不可用: " + str(e))
         _dpy = 0
         return False
 
@@ -40,7 +40,7 @@ SHAPE_INPUT, SHAPE_SET, UNSORTED = 2, 0, 0
 
 
 def set_input(xid, rects):
-    """rects: [(x, y, w, h), …]，窗口内的像素坐标；空列表 = 整个窗口都不收鼠标"""
+    """rects: [(x, y, w, h), …]，視窗內的畫素座標；空列表 = 整個視窗都不收滑鼠"""
     if not _init() or not xid:
         return False
     arr = (_Rect * max(1, len(rects)))()
@@ -56,19 +56,19 @@ SHAPE_BOUNDING = 0
 
 
 def set_visible(xid, visible):
-    """窗口画不画出来（SHAPE 扩展的外形区域）：False = 外形只剩左上角 1×1（那里在人物外面，本来就透明），
-    窗口在屏幕上等于看不见；True = 恢复成整个窗口。
-    窗口从屏幕外挪进来的头一两帧，合成器可能还拿着没画好的缓冲区，会闪一个空方块：先把外形缩掉，等画好了再恢复。
-    不用「零个矩形」的空外形：GNOME 50（Mutter，Wayland 会话、窗口走 XWayland）实测不认空外形，X 服务器那边外形已经
-    是空的，屏幕上却还留着窗口最后一帧——最小化 Claude 后她停在原地不动（2026-11-22）。
-    恢复也不用「取消外形」（XShapeCombineMask 给 None）：Mutter 同样不认，外形会一直停在 1×1、她就再也不出来了。
-    改成设一个远大于窗口的矩形：服务器按窗口大小截掉多出来的部分，等于整个窗口，以后改大小也不会被裁"""
+    """視窗畫不畫出來（SHAPE 擴充功能的外形區域）：False = 外形只剩左上角 1×1（那裡在人物外面，本來就透明），
+    視窗在螢幕上等於看不見；True = 恢復成整個視窗。
+    視窗從螢幕外挪進來的頭一兩幀，合成器可能還拿著沒畫好的緩衝區，會閃一個空方塊：先把外形縮掉，等畫好了再恢復。
+    不用「零個矩形」的空外形：GNOME 50（Mutter，Wayland 工作階段、視窗走 XWayland）實測不認空外形，X 伺服器那邊外形已經
+    是空的，螢幕上卻還留著視窗最後一幀——最小化 Claude 後她停在原地不動（2026-11-22）。
+    恢復也不用「取消外形」（XShapeCombineMask 給 None）：Mutter 同樣不認，外形會一直停在 1×1、她就再也不出來了。
+    改成設一個遠大於視窗的矩形：伺服器按視窗大小截掉多出來的部分，等於整個視窗，以後改大小也不會被裁"""
     if not _init() or not xid:
         return False
     rect = _Rect(0, 0, 32767, 32767) if visible else _Rect(0, 0, 1, 1)
     arr = (_Rect * 1)(rect)
     _ext.XShapeCombineRectangles(_dpy, xid, SHAPE_BOUNDING, 0, 0, arr, 1, SHAPE_SET, UNSORTED)
-    # 这是另一条 X 连接：等服务器处理完再回去，不然 GTK 那边接着发的「显示窗口」可能先到
+    # 這是另一條 X 連線：等伺服器處理完再回去，不然 GTK 那邊接著發的「顯示視窗」可能先到
     _x11.XSync.argtypes = [ctypes.c_void_p, ctypes.c_int]
     _x11.XSync(_dpy, 0)
     return True

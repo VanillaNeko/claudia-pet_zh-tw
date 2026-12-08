@@ -12,13 +12,13 @@ namespace Claudia
         readonly TaskNoticePolicy taskNotices = new TaskNoticePolicy(NoticeNow);
         void TaskNotice(string id, string kind, double timestamp)
         {
-            if (!isLeader) return;   // 只从负责人这里弹（托盘也在它那儿）
+            if (!isLeader) return;   // 只從負責人這裡彈（系統匣也在它那兒）
             var enabled = Store.AppOn(kind == "waiting" ? "notifyWaiting" : "notifyResults");
             if (!taskNotices.Accept(id, kind, timestamp, NoticeNow, enabled,
                 claudePids.Contains(Native.ForegroundPid()), Store.AppOn("notifyBackgroundOnly"))) return;
-            var title = kind == "waiting" ? "Claude 需要你确认" : kind == "error" ? "Claude 任务出错" : "Claude 任务已完成";
-            var text = kind == "waiting" ? "有授权申请或问题等待你处理，回到 Claude 看一下吧。" :
-                kind == "error" ? "这一轮未能正常完成，请回到 Claude 查看。" : "这一轮工作已结束，可以回到 Claude 查看结果。";
+            var title = kind == "waiting" ? "Claude 需要你確認" : kind == "error" ? "Claude 任務出錯" : "Claude 任務已完成";
+            var text = kind == "waiting" ? "有授權申請或問題等待你處理，回到 Claude 看一下吧。" :
+                kind == "error" ? "這一輪未能正常完成，請回到 Claude 檢視。" : "這一輪工作已結束，可以回到 Claude 檢視結果。";
             tray?.ShowBalloonTip(6000, title, text, kind == "error" ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
         }
         void NoticeFromState(Dictionary<string, object> state)
@@ -47,7 +47,7 @@ namespace Claudia
                             TaskNotice(id as string, kind as string, Convert.ToDouble(ts));
                     }
                 }
-            } catch (Exception e) { Store.Log("读取任务通知失败: " + e.Message); }
+            } catch (Exception e) { Store.Log("讀取任務通知失敗: " + e.Message); }
         }
     }
 }

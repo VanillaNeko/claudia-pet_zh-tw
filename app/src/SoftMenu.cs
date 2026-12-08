@@ -7,35 +7,35 @@ using Forms = System.Windows.Forms;
 namespace Claudia
 {
     /// <summary>
-    /// 本地加的：右键菜单换成柔和样式，参照 dsh-pet 的菜单（白底、圆角、细浅边、柔和阴影、圆角悬停块），
-    /// 悬停色用 Claude 娘自己的主题橙（#e8a33d 淡化），不用 dsh-pet 的浅蓝。
-    /// 圆角和阴影交给 Windows 11 的 DWM（菜单窗口本身变圆角），Windows 10 上退回直角，其他样式照常。
+    /// 本地加的：右鍵選單換成柔和樣式，參照 dsh-pet 的選單（白底、圓角、細淺邊、柔和陰影、圓角懸停塊），
+    /// 懸停色用 Claude 娘自己的主題橙（#e8a33d 淡化），不用 dsh-pet 的淺藍。
+    /// 圓角和陰影交給 Windows 11 的 DWM（選單視窗本身變圓角），Windows 10 上退回直角，其他樣式照常。
     /// </summary>
     static class SoftMenu
     {
         static readonly Color Back = Color.White;
         static readonly Color Text = Color.FromArgb(0x2b, 0x2b, 0x2b);
         static readonly Color TextDisabled = Color.FromArgb(0xa8, 0xa8, 0xa8);
-        static readonly Color Hover = Color.FromArgb(0xFB, 0xEE, 0xDB);        // #e8a33d 约 18% 叠在白底上
-        static readonly Color HoverEdge = Color.FromArgb(0xF3, 0xD9, 0xB0);    // 悬停块的一圈淡橙描边
+        static readonly Color Hover = Color.FromArgb(0xFB, 0xEE, 0xDB);        // #e8a33d 約 18% 疊在白底上
+        static readonly Color HoverEdge = Color.FromArgb(0xF3, 0xD9, 0xB0);    // 懸停塊的一圈淡橙描邊
         static readonly Color Arrow = Color.FromArgb(0x9a, 0xa0, 0xa6);
         static readonly Color Line = Color.FromArgb(0xEE, 0xEA, 0xE5);
-        static readonly Color Border = Color.FromArgb(0xE2, 0xDD, 0xD6);       // 约等于 rgba(0,0,0,.12)，略带暖色
-        // 菜单项横向尺寸（96 DPI 下的像素，按屏幕缩放放大）：TextOrigin 是 WinForms 按 Padding.Left = 6 画字的起点，
-        // 最长那项文字的最后一笔后面统一留 RightBlank（三级一样）；有子菜单的箭头 WinForms 画在离右边约 12 处，落在这段留白里
+        static readonly Color Border = Color.FromArgb(0xE2, 0xDD, 0xD6);       // 約等於 rgba(0,0,0,.12)，略帶暖色
+        // 選單項橫向尺寸（96 DPI 下的畫素，按螢幕縮放放大）：TextOrigin 是 WinForms 按 Padding.Left = 6 畫字的起點，
+        // 最長那項文字的最後一筆後面統一留 RightBlank（三級一樣）；有子選單的箭頭 WinForms 畫在離右邊約 12 處，落在這段留白裡
         const int TextOrigin = 12, RightBlank = 32, ArrowGap = 8;
         static Font baseFont, font;
         static readonly System.Collections.Generic.Dictionary<int, Font> fonts = new System.Collections.Generic.Dictionary<int, Font>();
         static Forms.Padding itemPadding = new Forms.Padding(6, 4, 6, 4);
-        static float menuScale = 1;   // 这次菜单弹出那块屏的缩放（1 = 100%）：宽度、箭头位置按它算
+        static float menuScale = 1;   // 這次選單彈出那個螢幕的縮放（1 = 100%）：寬度、箭頭位置按它算
         static readonly Renderer renderer = new Renderer();
 
         /// <summary>
-        /// 套上柔和样式，按菜单弹出那块屏（鼠标所在的屏）的缩放定大小。
-        /// WinForms（.NET Framework，没在 App.config 里开按显示器缩放）里，字号换成像素、菜单的 DeviceDpi 都按「系统缩放」
-        /// （登录时主屏的缩放）算，菜单弹到缩放不同的另一块屏上就整个大一圈 / 小一圈：2026-11-22 用户主屏是笔记本 2K 150%，
-        /// 在外接 1080p 100% 上菜单大了一半。所以字号和内边距乘「这块屏的缩放 ÷ 系统缩放」，宽度、箭头按这块屏的缩放算；
-        /// 在和系统缩放一样的屏上比例是 1，和原来完全一样
+        /// 套上柔和樣式，按選單彈出那個螢幕（滑鼠所在的螢幕）的縮放定大小。
+        /// WinForms（.NET Framework，沒在 App.config 裡開按顯示器縮放）裡，字號換成畫素、選單的 DeviceDpi 都按「系統縮放」
+        /// （登入時主螢幕的縮放）算，選單彈到縮放不同的另一個螢幕上就整個大一圈 / 小一圈：2026-11-22 使用者主螢幕是筆記本 2K 150%，
+        /// 在外接 1080p 100% 上選單大了一半。所以字號和內邊距乘「這個螢幕的縮放 ÷ 系統縮放」，寬度、箭頭按這個螢幕的縮放算；
+        /// 在和系統縮放一樣的螢幕上比例是 1，和原來完全一樣
         /// </summary>
         public static void Apply(Forms.ToolStripDropDown menu)
         {
@@ -54,7 +54,7 @@ namespace Claudia
             Style(menu);
         }
 
-        /// <summary>某一点所在显示器的缩放（DPI，96 = 100%）；查不到就当和系统缩放一样</summary>
+        /// <summary>某一點所在顯示器的縮放（DPI，96 = 100%）；查不到就當和系統縮放一樣</summary>
         static float MonitorDpi(Point p)
         {
             try
@@ -65,7 +65,7 @@ namespace Claudia
             catch { }
             return SystemDpi();
         }
-        /// <summary>系统缩放（GDI 把字号换成像素按的就是它）</summary>
+        /// <summary>系統縮放（GDI 把字號換成畫素按的就是它）</summary>
         static float SystemDpi()
         {
             try { using (var g = Graphics.FromHwnd(IntPtr.Zero)) return g.DpiY > 0 ? g.DpiY : 96; }
@@ -79,8 +79,8 @@ namespace Claudia
             dd.Renderer = renderer;
             dd.Font = font;
             dd.BackColor = Back;
-            // 不设 Padding / MinimumSize：两个边栏都关掉后 WinForms 不认 Padding（读回来总是左 8 右 1），
-            // MinimumSize 撑宽了窗口却不撑宽菜单项，右边留一大块空白，下一级还按菜单项右边缘摆、盖住这块空白
+            // 不設 Padding / MinimumSize：兩個邊欄都關掉後 WinForms 不認 Padding（讀回來總是左 8 右 1），
+            // MinimumSize 撐寬了視窗卻不撐寬選單項，右邊留一大塊空白，下一級還按選單項右邊緣擺、蓋住這塊空白
             if (dd is Forms.ToolStripDropDownMenu m) { m.ShowImageMargin = false; m.ShowCheckMargin = false; }
             if (!(dd.Tag is string t && t == "soft"))
             {
@@ -99,14 +99,14 @@ namespace Claudia
         }
 
         /// <summary>
-        /// 窗口宽度对齐菜单项。两个边栏都关掉时 WinForms 把菜单项排得比窗口宽 11 像素（从 x=0 排起），
-        /// 下一级按菜单项右边缘摆，于是向右展开时两级之间空出一条缝，向左展开时又压进上一级。
+        /// 視窗寬度對齊選單項。兩個邊欄都關掉時 WinForms 把選單項排得比視窗寬 11 畫素（從 x=0 排起），
+        /// 下一級按選單項右邊緣擺，於是向右展開時兩級之間空出一條縫，向左展開時又壓進上一級。
         /// </summary>
         static void FitWidth(Forms.ToolStripDropDown dd)
         {
-            // 菜单项宽度自己定：WinForms 给每项右边预留的一截（箭头列 + 内边距）太长，最长那项文字后面还空 54–68 像素。
-            // 改成 文字左边距 + 最长文字 + 统一的右边留白，三级一样宽的留白；有子菜单的箭头画在留白里（见 OnRenderArrow）
-            float s = menuScale;   // 不用 dd.DeviceDpi：那是系统缩放，不是菜单所在那块屏的（见 Apply）
+            // 選單項寬度自己定：WinForms 給每項右邊預留的一截（箭頭列 + 內邊距）太長，最長那項文字後面還空 54–68 畫素。
+            // 改成 文字左邊距 + 最長文字 + 統一的右邊留白，三級一樣寬的留白；有子選單的箭頭畫在留白裡（見 OnRenderArrow）
+            float s = menuScale;   // 不用 dd.DeviceDpi：那是系統縮放，不是選單所在那個螢幕的（見 Apply）
             int text = 0, hItem = 0;
             foreach (Forms.ToolStripItem it in dd.Items)
             {
@@ -122,10 +122,10 @@ namespace Claudia
                 it.AutoSize = false;
                 it.Size = new Size(itemW, hItem);
             }
-            dd.AutoSize = true;          // 先让它照常量一遍（托盘菜单每次重填，上次的宽度不能留着）
+            dd.AutoSize = true;          // 先讓它照常量一遍（系統匣選單每次重填，上次的寬度不能留著）
             dd.PerformLayout();
             int w = 0;
-            // 只看菜单项：分隔线会被 WinForms 拉满整个窗口，算进来就把窗口按旧宽度撑住了
+            // 只看選單項：分隔線會被 WinForms 拉滿整個視窗，算進來就把視窗按舊寬度撐住了
             foreach (Forms.ToolStripItem it in dd.Items) if (it.Available && it is Forms.ToolStripMenuItem) w = Math.Max(w, it.Bounds.Right);
             if (w <= 0) return;
             int h = dd.PreferredSize.Height;
@@ -134,8 +134,8 @@ namespace Claudia
         }
 
         /// <summary>
-        /// 文字最后一笔（有墨的最右一列）离起笔点多远。量字宽的接口会把字形自带的空白算进去，
-        /// 全角「）」一个就多出十来像素，结尾是括号的那级留白会比别的级宽一截，所以画出来找墨
+        /// 文字最後一筆（有墨的最右一列）離起筆點多遠。量字寬的介面會把字形自帶的空白算進去，
+        /// 全形「）」一個就多出十來畫素，結尾是括號的那級留白會比別的級寬一截，所以畫出來找墨
         /// </summary>
         static readonly System.Collections.Generic.Dictionary<string, int> inkCache = new System.Collections.Generic.Dictionary<string, int>();
         static int InkRight(string text, Font f)
@@ -164,9 +164,9 @@ namespace Claudia
         }
 
         /// <summary>
-        /// 这一级是往左开的，它的下一级也往左开。WinForms 每一级都重新先试右边：
-        /// 二级因为屏幕右边放不下翻到了一级左边，三级就又朝右开、整块盖在一级上面，鼠标在上面移动时会闪。
-        /// 往左放不下时 WinForms 自己会再翻回右边。
+        /// 這一級是往左開的，它的下一級也往左開。WinForms 每一級都重新先試右邊：
+        /// 二級因為螢幕右邊放不下翻到了一級左邊，三級就又朝右開、整塊蓋在一級上面，滑鼠在上面移動時會閃。
+        /// 往左放不下時 WinForms 自己會再翻回右邊。
         /// </summary>
         static void KeepDirection(Forms.ToolStripDropDown dd)
         {
@@ -177,7 +177,7 @@ namespace Claudia
                     mi.DropDownDirection = leftward ? Forms.ToolStripDropDownDirection.Left : Forms.ToolStripDropDownDirection.Default;
         }
 
-        // ---- Windows 11：让菜单窗口本身变圆角，并给一圈浅色细边（阴影 DWM 会自动给圆角窗口加） ----
+        // ---- Windows 11：讓選單視窗本身變圓角，並給一圈淺色細邊（陰影 DWM 會自動給圓角視窗加） ----
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
         const int DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_ROUND = 2, DWMWA_BORDER_COLOR = 34;
         static void Round(Forms.ToolStripDropDown dd)
@@ -190,7 +190,7 @@ namespace Claudia
                 int color = Border.R | (Border.G << 8) | (Border.B << 16);   // COLORREF = 0x00BBGGRR
                 DwmSetWindowAttribute(dd.Handle, DWMWA_BORDER_COLOR, ref color, sizeof(int));
             }
-            catch { /* 老系统没有这两个属性：保持直角 */ }
+            catch { /* 老系統沒有這兩個屬性：保持直角 */ }
         }
 
         static GraphicsPath RoundRect(Rectangle r, int radius)
@@ -210,7 +210,7 @@ namespace Claudia
             public Renderer() { RoundedEdges = false; }
 
             protected override void OnRenderToolStripBackground(Forms.ToolStripRenderEventArgs e) => e.Graphics.Clear(Back);
-            protected override void OnRenderToolStripBorder(Forms.ToolStripRenderEventArgs e) { /* 边框交给 DWM（圆角窗口自带细边） */ }
+            protected override void OnRenderToolStripBorder(Forms.ToolStripRenderEventArgs e) { /* 邊框交給 DWM（圓角視窗自帶細邊） */ }
             protected override void OnRenderImageMargin(Forms.ToolStripRenderEventArgs e) { }
 
             protected override void OnRenderMenuItemBackground(Forms.ToolStripItemRenderEventArgs e)
@@ -239,7 +239,7 @@ namespace Claudia
                 e.ArrowColor = Arrow;
                 if (e.Item != null)
                 {
-                    // 菜单项定宽后 WinForms 把箭头贴到离右边两三像素，挪回离边 ArrowGap（和左边文字的 13 差不多对称）
+                    // 選單項定寬後 WinForms 把箭頭貼到離右邊兩三畫素，挪回離邊 ArrowGap（和左邊文字的 13 差不多對稱）
                     var r = e.ArrowRectangle;
                     float s = menuScale;
                     r.X = e.Item.Width - (int)Math.Round(ArrowGap * s) - r.Width;

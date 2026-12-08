@@ -12,8 +12,8 @@ namespace Claudia
         Dictionary<string, object> BehaviorState() => new Dictionary<string, object> {
             ["idleEnabled"] = SettingOn("idleEnabled"), ["idleFrequency"] = IdleFrequency,
             ["clickBounce"] = SettingOn("clickBounce"), ["tumbleActions"] = SettingOn("tumbleActions"),
-            ["squashAmount"] = PhysicsValue("elasticity"),   // Q 弹幅度：点击和落地共用（2026-11-27），网页自己压，不再由这里转交撞击
-            // 幅度的参考值（默认值 = dsh-pet 的深度）和上限也从 web/physics.json 来：只改表，滑块和实际效果一起变；表读不到时 0 = 不压
+            ["squashAmount"] = PhysicsValue("elasticity"),   // Q 彈幅度：點選和落地共用（2026-11-27），網頁自己壓，不再由這裡轉交撞擊
+            // 幅度的參考值（預設值 = dsh-pet 的深度）和上限也從 web/physics.json 來：只改表，滑塊和實際效果一起變；表讀不到時 0 = 不壓
             ["squashBase"] = ElasticityRange(2), ["squashMax"] = ElasticityRange(1),
         };
         void SetBehavior(string key, object value)

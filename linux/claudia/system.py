@@ -1,10 +1,10 @@
-"""和桌面打交道的零碎：系统通知、托盘图标、隐藏快捷键、控制用的 socket、锁屏。
+"""和桌面打交道的零碎：系統通知、系統匣圖示、隱藏快速鍵、控制用的 socket、鎖定螢幕。
 
-Windows 版用的是托盘气泡、RegisterHotKey、命名事件；Linux（GNOME / Wayland）上分别换成：
+Windows 版用的是系統匣氣泡、RegisterHotKey、命名事件；Linux（GNOME / Wayland）上分別換成：
 - 通知：libnotify
-- 托盘：Qt 的 QSystemTrayIcon（GNOME 上要有 AppIndicator 扩展才显示，Ubuntu 自带；KDE 等原生支持）
-- 快捷键：Wayland 下普通程序抢不到全局按键，改成在 GNOME「自定义快捷键」里加一条，按下时执行 claudia-pet --toggle
-- 叫出来 / 藏起来 / 退出：~/.claudia/run/<编号>.sock，一行一句话
+- 系統匣：Qt 的 QSystemTrayIcon（GNOME 上要有 AppIndicator 擴展才顯示，Ubuntu 自帶；KDE 等原生支援）
+- 快速鍵：Wayland 下普通程式搶不到全域按鍵，改成在 GNOME「自訂快速鍵」裡加一條，按下時執行 claudia-pet --toggle
+- 叫出來 / 藏起來 / 退出：~/.claudia/run/<編號>.sock，一行一句話
 """
 import os
 import socket
@@ -33,7 +33,7 @@ def notify(title, body, warn=False):
         n.show()
         return True
     except Exception as e:
-        store.log("系统通知失败: " + str(e))
+        store.log("系統通知失敗: " + str(e))
         try:
             store.reap(subprocess.Popen(["notify-send", "-a", store.APP_NAME, title, body], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
             return True
@@ -41,14 +41,14 @@ def notify(title, body, warn=False):
             return False
 
 
-# ---------------- 托盘 ----------------
+# ---------------- 系統匣 ----------------
 def make_tray(build_menu, on_activate):
-    """build_menu(menu) 把右键菜单的内容填进 menu。托盘的菜单对象一直是同一个，每次打开前清空重填（勾选状态、动作列表都是最新的）；
-    refresh() 也能主动重填。中键点 / 单击托盘图标 = 叫她出来"""
+    """build_menu(menu) 把右鍵選單的內容填進 menu。系統匣的選單物件一直是同一個，每次開啟前清空重填（勾選狀態、動作列表都是最新的）；
+    refresh() 也能主動重填。中鍵點 / 按一下系統匣圖示 = 叫她出來"""
     from PySide6.QtGui import QAction, QIcon
     from PySide6.QtWidgets import QMenu, QSystemTrayIcon
     if not QSystemTrayIcon.isSystemTrayAvailable():
-        store.log("没有托盘：桌面没有托盘区（GNOME 要装 AppIndicator 扩展）")
+        store.log("沒有系統匣：桌面沒有系統匣區（GNOME 要裝 AppIndicator 擴充功能）")
         return None
     icon_path = store.INSTALL / "icon" / "AppIcon.png"
     icon = QIcon(str(icon_path)) if icon_path.exists() else QIcon.fromTheme("face-smile")
@@ -58,14 +58,14 @@ def make_tray(build_menu, on_activate):
 
     def fill():
         menu.clear()
-        show = QAction("叫她出来", menu)
+        show = QAction("叫她出來", menu)
         show.triggered.connect(lambda *_: on_activate())
         menu.addAction(show)
         menu.addSeparator()
         try:
             build_menu(menu)
         except Exception as e:
-            store.log("托盘菜单出错: " + repr(e))
+            store.log("系統匣選單出錯: " + repr(e))
 
     menu.aboutToShow.connect(fill)
     tray_icon.setContextMenu(menu)
@@ -85,11 +85,11 @@ def make_tray(build_menu, on_activate):
     fill()
     tray_icon.show()
     t = Tray()
-    t._keep = (tray_icon, menu)   # 留着引用，不然被回收、图标消失
+    t._keep = (tray_icon, menu)   # 留著引用，不然被回收、圖示消失
     return t
 
 
-# ---------------- 隐藏快捷键（GNOME 自定义快捷键） ----------------
+# ---------------- 隱藏快速鍵（GNOME 自訂快速鍵） ----------------
 CHOICES = [("p", "Ctrl+Alt+P", "<Control><Alt>p"), ("h", "Ctrl+Alt+H", "<Control><Alt>h")]
 _MK = "org.gnome.settings-daemon.plugins.media-keys"
 _PATH = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/claudia-pet/"
@@ -100,32 +100,32 @@ def _gsettings(*args):
 
 
 def set_hotkey(choice):
-    """choice: p / h / off。返回 True 表示设好了（或已撤掉）"""
+    """choice: p / h / off。返回 True 表示設好了（或已撤掉）"""
     try:
         cur = _gsettings("get", _MK, "custom-keybindings").stdout.strip()
         paths = [] if cur in ("@as []", "") else [p.strip().strip("'") for p in cur.strip("[]").split(",") if p.strip()]
         binding = next((b for i, _, b in CHOICES if i == choice), None)
         if not binding and _PATH not in paths:
-            return True   # 本来就没加过：不去动别人的快捷键列表
+            return True   # 本來就沒加過：不去動別人的快速鍵列表
         paths = [p for p in paths if p != _PATH]
         if binding:
             paths.append(_PATH)
             schema = f"{_MK}.custom-keybinding:{_PATH}"
-            _gsettings("set", schema, "name", store.APP_NAME + " 隐藏 / 显示")
+            _gsettings("set", schema, "name", store.APP_NAME + " 隱藏 / 顯示")
             _gsettings("set", schema, "command", f"{store.launcher()} --toggle")
             _gsettings("set", schema, "binding", binding)
         r = _gsettings("set", _MK, "custom-keybindings", "[" + ", ".join(f"'{p}'" for p in paths) + "]")
         if r.returncode != 0:
-            store.log("设置快捷键失败: " + r.stderr.strip())
+            store.log("設定快速鍵失敗: " + r.stderr.strip())
             return False
         return True
     except (OSError, subprocess.SubprocessError) as e:
-        store.log("设置快捷键失败: " + str(e))
+        store.log("設定快速鍵失敗: " + str(e))
         return False
 
 
 def hotkey_taken(choice):
-    """别的自定义快捷键已经用了同一组合"""
+    """別的自訂快速鍵已經用了同一組合"""
     binding = next((b for i, _, b in CHOICES if i == choice), None)
     if not binding:
         return False
@@ -144,7 +144,7 @@ def hotkey_taken(choice):
 
 # ---------------- 控制 socket ----------------
 def serve(path, on_command):
-    """在 path 上收一行一句的指令，交给 on_command(str)（在界面线程里调）"""
+    """在 path 上收一行一句的指令，交給 on_command(str)（在介面執行緒裡調）"""
     try:
         os.unlink(path)
     except OSError:
@@ -175,12 +175,12 @@ def serve(path, on_command):
     return srv
 
 
-# ---------------- 锁屏 ----------------
+# ---------------- 鎖定螢幕 ----------------
 def watch_lock(on_change):
-    """GNOME 锁屏 / 解锁时调 on_change(locked)：锁着时动画全停"""
+    """GNOME 鎖定螢幕 / 解鎖時調 on_change(locked)：鎖著時動畫全停"""
     try:
         bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         bus.signal_subscribe(None, "org.gnome.ScreenSaver", "ActiveChanged", "/org/gnome/ScreenSaver", None,
                              Gio.DBusSignalFlags.NONE, lambda *a: on_change(bool(a[5].unpack()[0])))
     except Exception as e:
-        store.log("没能监听锁屏: " + str(e))
+        store.log("沒能監聽鎖定螢幕: " + str(e))

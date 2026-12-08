@@ -1,6 +1,6 @@
-"""目录、设置、日志、内置素材同步、角色清单（对应 Windows 版 app/src/Store.cs）。
+"""目錄、設定、記錄檔、內建素材同步、角色清單（對應 Windows 版 app/src/Store.cs）。
 
-数据目录和 Windows 版一样是 ~/.claudia：Claude Code 插件往 ~/.claudia/state 写状态，两边的插件代码共用。
+資料目錄和 Windows 版一樣是 ~/.claudia：Claude Code 外掛往 ~/.claudia/state 寫狀態，兩邊的外掛程式碼共用。
 """
 import hashlib
 import json
@@ -13,7 +13,7 @@ import uuid
 from pathlib import Path
 
 APP_NAME = "claudia-pet"
-# 网页从两个「主机」读文件：claudia://app/（安装目录/web）和 claudia://data/characters/…（安装目录或数据目录的立绘），见 web.py
+# 網頁從兩個「主機」讀檔案：claudia://app/（安裝目錄/web）和 claudia://data/characters/…（安裝目錄或資料目錄的立繪），見 web.py
 SCHEME = "claudia"
 APP_HOST, DATA_HOST = "app", "data"
 ANIM_DIR = "anim"
@@ -24,12 +24,12 @@ def _env(name):
     return v or None
 
 
-# 安装目录：linux/claudia/store.py 往上两级（开发时就是仓库根目录，装好后是 ~/.local/share/claudia-pet）
+# 安裝目錄：linux/claudia/store.py 往上兩級（開發時就是倉庫根目錄，裝好後是 ~/.local/share/claudia-pet）
 INSTALL = Path(__file__).resolve().parent.parent.parent
 DATA = Path(_env("CLAUDIA_DATA_DIR") or Path.home() / ".claudia")
 STATE = Path(_env("CLAUDIA_STATE_DIR") or DATA / "state")
 CHARACTERS = DATA / "characters"
-RUN = DATA / "run"   # 单实例锁和控制用的 socket
+RUN = DATA / "run"   # 單執行個體鎖和控制用的 socket
 
 
 def page_url(page):
@@ -44,14 +44,14 @@ def version():
 
 
 def launcher():
-    """自己的启动命令（多开、--ensure、MCP 配置里都用它）。装好后是 ~/.local/bin/claudia-pet，开发时是仓库里的 linux/claudia-pet"""
+    """自己的啟動指令（多開、--ensure、MCP 配置裡都用它）。裝好後是 ~/.local/bin/claudia-pet，開發時是倉庫裡的 linux/claudia-pet"""
     exe = _env("CLAUDIA_EXE")
     if exe:
         return exe
     return str(INSTALL / "linux" / "claudia-pet")
 
 
-# ---------------- JSON / 日志 ----------------
+# ---------------- JSON / 記錄檔 ----------------
 def read_text(path):
     try:
         return Path(path).read_text(encoding="utf-8")
@@ -103,7 +103,7 @@ def changed_state(path, stamps, *, max_bytes, not_before=None):
 
 
 pet_id = "main"
-join_token = None   # 负责人加这一只时给的标记（--join），报到时带回去，好和取消前叫出来的旧进程分开
+join_token = None   # 負責人加這一隻時給的標記（--join），報到時帶回去，好和取消前叫出來的舊程序分開
 
 
 def is_main():
@@ -124,9 +124,9 @@ def log(text):
         print(text, file=sys.stderr)
 
 
-# ---------------- 多开（2026-11-27 起每只平级）----------------
-# 每只是一个独立进程，编号只用来找它自己的设置和网页数据（main 的在数据目录最上层——原来第一只的，不用搬；别的在 pets/<编号>/）。
-# 界面上的「第几只」是它在名单里的位置；谁是负责人见 pethub.py
+# ---------------- 多開（2026-11-27 起每隻平級）----------------
+# 每隻是一個獨立程序，編號只用來找它自己的設定和網頁資料（main 的在資料目錄最上層——原來第一隻的，不用搬；別的在 pets/<編號>/）。
+# 介面上的「第幾只」是它在名單裡的位置；誰是負責人見 pethub.py
 MAX_PETS = 5
 
 
@@ -146,14 +146,14 @@ PETS_FILE = DATA / "pets.json"
 
 
 def roster():
-    """名单：现在有哪几只、按什么顺序（第几只）。旧格式 {ids: [多开的几只]} 前面补上原来的第一只"""
+    """名單：現在有哪幾只、按什麼順序（第幾只）。舊格式 {ids: [多開的幾隻]} 前面補上原來的第一隻"""
     ids = try_roster()
     return ids if ids is not None else []
 
 
 def try_roster():
-    """读名单，分清「确实是空的」（没有这个文件，返回 []）和「读不到」（正被写、坏了，返回 None）。
-    负责人只在接手时读一次，读不到不能当成空名单，不然连上来的几只都会被当成已经送走（2026-11-27 Codex 复审）"""
+    """讀名單，分清「確實是空的」（沒有這個檔案，返回 []）和「讀不到」（正被寫、壞了，返回 None）。
+    負責人只在接手時讀一次，讀不到不能當成空名單，不然連上來的幾隻都會被當成已經送走（2026-11-27 Codex 複審）"""
     if not PETS_FILE.exists():
         return []
     d = read_json(PETS_FILE)
@@ -168,7 +168,7 @@ def try_roster():
 
 
 def save_roster(ids):
-    """只有负责人写"""
+    """只有負責人寫"""
     write_json(PETS_FILE, {"pets": list(ids)})
 
 
@@ -176,8 +176,8 @@ _physics_ranges = None
 
 
 def physics_ranges():
-    """物理参数的范围、默认值、步长：三端共用 web/physics.json（2026-11-27 Codex 复审：原来 Windows、Linux、设置页各写一份）。
-    编号 → {min, max, default, step}；读不到的项跳过"""
+    """物理引數的範圍、預設值、步長：三端共用 web/physics.json（2026-11-27 Codex 複審：原來 Windows、Linux、設定頁各寫一份）。
+    編號 → {min, max, default, step}；讀不到的項跳過"""
     global _physics_ranges
     if _physics_ranges is None:
         raw = read_json(INSTALL / "web" / "physics.json")
@@ -186,24 +186,24 @@ def physics_ranges():
             try:
                 table[k] = {f: float(r[f]) for f in ("min", "max", "default", "step")}
             except (TypeError, KeyError, ValueError):
-                log(f"web/physics.json 里 {k} 这一项不对，跳过")
+                log(f"web/physics.json 裡 {k} 這一項不對，跳過")
         if not all(k in table for k in ("throwPower", "gravity", "restitution", "groundFriction")):
-            log("web/physics.json 读不到或不全：拖动直接跟手、不扔不弹（安装不完整？）")
+            log("web/physics.json 讀不到或不全：拖曳直接跟手、不扔不彈（安裝不完整？）")
         _physics_ranges = table
     return _physics_ranges
 
 
-# 所有可用的编号，按先用谁排：main（它的设置在最上层），再 2、3……比名额多一个：刚送走的那只挥手时占着编号也能再加
+# 所有可用的編號，按先用誰排：main（它的設定在最上層），再 2、3……比名額多一個：剛送走的那隻揮手時佔著編號也能再加
 PET_IDS = ["main"] + [str(n) for n in range(2, MAX_PETS + 2)]
 
 
 def free_pet_id(usable):
-    """新来的一只用哪个编号：按 PET_IDS 的顺序第一个 usable 的；都不行返回 None。启动时和「再来一只」都走这里"""
+    """新來的一隻用哪個編號：按 PET_IDS 的順序第一個 usable 的；都不行返回 None。啟動時和「再來一隻」都走這裡"""
     return next((i for i in PET_IDS if usable(i)), None)
 
 
-# ---------------- 所有桌宠共用的设置（2026-11-27）----------------
-# 隐藏快捷键、三项任务通知、鼠标穿透、待在桌面上时的层级不跟着某一只走：放在 app.json。第一次从原来第一只的设置里搬过来
+# ---------------- 所有桌寵共用的設定（2026-11-27）----------------
+# 隱藏快速鍵、三項任務通知、滑鼠穿透、待在桌面上時的層級不跟著某一隻走：放在 app.json。第一次從原來第一隻的設定裡搬過來
 APP_FILE = DATA / "app.json"
 APP_KEYS = ("hideHotkey", "notifyResults", "notifyWaiting", "notifyBackgroundOnly", "clickThrough", "deskLayer", "checkUpdates")
 app = {}
@@ -218,7 +218,7 @@ def load_app():
         try:
             write_json(APP_FILE, d)
         except OSError as e:
-            log("保存共用设置失败: " + str(e))
+            log("儲存共用設定失敗: " + str(e))
     app = d
 
 
@@ -227,36 +227,36 @@ def save_app(d=None):
         write_json(APP_FILE, app if d is None else d)
         return True
     except OSError as e:
-        log("保存共用设置失败: " + str(e))
+        log("儲存共用設定失敗: " + str(e))
         return False
 
 
 def set_app(key, text):
-    """负责人改一项共用设置（别的几只把「哪一项、改成什么」交给它，只有它写 app.json，免得互相盖掉）。
-    值按文字传：开关是 true / false。返回 (成没成, 没成的原因)；文件先写成功才换内存里的，写不进去就保留旧设置"""
+    """負責人改一項共用設定（別的幾隻把「哪一項、改成什麼」交給它，只有它寫 app.json，免得互相蓋掉）。
+    值按文字傳：開關是 true / false。返回 (成沒成, 沒成的原因)；檔案先寫成功才換記憶體裡的，寫不進去就保留舊設定"""
     if key in ("notifyResults", "notifyWaiting", "notifyBackgroundOnly", "clickThrough", "checkUpdates"):
         if text not in ("true", "false"):
-            return False, "这一项设置没认出来"
+            return False, "這一項設定沒認出來"
         value = text == "true"
     elif key == "hideHotkey" and text in ("p", "h", "off"):
         value = text
     elif key == "deskLayer" and text in ("top", "yield", "normal"):
         value = text
     else:
-        return False, "这一项设置没认出来"
+        return False, "這一項設定沒認出來"
     if not save_app(dict(app, **{key: value})):
-        return False, "设置没能保存，还是原来的样子"
+        return False, "設定沒能儲存，還是原來的樣子"
     app[key] = value
     return True, ""
 
 
 def app_on(key):
-    """没写过的开关：通知、检查更新默认开，鼠标穿透默认关"""
+    """沒寫過的開關：通知、檢查更新預設開，滑鼠穿透預設關"""
     v = app.get(key)
     return v if isinstance(v, bool) else key != "clickThrough"
 
 
-# ---------------- 设置 ----------------
+# ---------------- 設定 ----------------
 settings = {}
 
 
@@ -268,7 +268,7 @@ def load_settings():
     global settings
     own = read_json(settings_file())
     if own is None and not is_main():
-        # 新来的一只：先照第一只的设置（大小、手感这些），位置、待在哪、名字用自己的
+        # 新來的一隻：先照第一隻的設定（大小、手感這些），位置、待在哪、名字用自己的
         own = read_json(DATA / "settings.json") or {}
         for k in ("follow", "desk", "mode", "names"):
             own.pop(k, None)
@@ -286,11 +286,11 @@ def save_settings():
     try:
         write_json(settings_file(), settings)
     except OSError as e:
-        log("保存设置失败: " + str(e))
+        log("儲存設定失敗: " + str(e))
 
 
-# 拖大小滑块、缩放动画每一帧都会改设置（大小、相对位置）：内存里马上改，文件等停下 0.4 秒再写一次（2026-11-27）。
-# 计时器在主循环里跑，和改设置的代码同一个线程；退出前 flush_settings 补写
+# 拖大小滑塊、縮放動畫每一幀都會改設定（大小、相對位置）：記憶體裡馬上改，檔案等停下 0.4 秒再寫一次（2026-11-27）。
+# 計時器在主迴圈裡跑，和改設定的程式碼同一個執行緒；退出前 flush_settings 補寫
 _save_timer = None
 
 
@@ -319,7 +319,7 @@ def flag(key):
 
 
 def setting_on(key):
-    """没存过算开"""
+    """沒存過算開"""
     v = settings.get(key)
     return not isinstance(v, bool) or v
 
@@ -328,7 +328,7 @@ def names():
     return settings["names"]
 
 
-# ---------------- 运行方式：跟着 Claude / 独立运行（所有几只共用 run.json） ----------------
+# ---------------- 執行方式：跟著 Claude / 獨立執行（所有幾隻共用 run.json） ----------------
 RUN_FILE = DATA / "run.json"
 _standalone = False
 _run_stamp = None
@@ -340,7 +340,7 @@ def has_run_mode():
 
 
 def standalone():
-    """按 run.json 的修改时间缓存，最多一秒看一次：别的那只改了，这一只一秒内跟上"""
+    """按 run.json 的修改時間快取，最多一秒看一次：別的那隻改了，這一隻一秒內跟上"""
     global _standalone, _run_stamp, _run_checked
     now = time.monotonic()
     if now - _run_checked < 1:
@@ -362,12 +362,12 @@ def set_standalone(on):
     try:
         write_json(RUN_FILE, {"mode": "standalone" if on else "claude"})
     except OSError as e:
-        log("保存运行方式失败: " + str(e))
+        log("儲存執行方式失敗: " + str(e))
     _standalone = on
     _run_checked = 0.0
 
 
-# ---------------- 内置素材 ----------------
+# ---------------- 內建素材 ----------------
 _character_dirs = {}
 
 
@@ -481,7 +481,7 @@ def sync_resources():
                 history.mkdir(parents=True, exist_ok=True)
                 backup = history / ("retired-" + uuid.uuid4().hex)
                 os.rename(dst, backup)
-                log(f"已备份 {version} 内置角色镜像 {d.name}：{backup}")
+                log(f"已備份 {version} 內建角色映象 {d.name}：{backup}")
                 continue
             # Leave the active directory intact if moving it fails. A failed cleanup
             # after moving cannot make a partially deleted character visible.
@@ -490,17 +490,17 @@ def sync_resources():
             try:
                 shutil.rmtree(duplicate)
             except OSError as e:
-                log(f"清理已验证镜像失败 {duplicate}: {e}")
+                log(f"清理已驗證映象失敗 {duplicate}: {e}")
         except OSError as e:
-            log(f"清理角色镜像失败 {dst}: {e}")
+            log(f"清理角色映象失敗 {dst}: {e}")
     for md in src.glob("*.md"):
         try:
             if not _same_file(md, CHARACTERS / md.name):
                 shutil.copy2(md, CHARACTERS / md.name)
         except OSError as e:
-            log(f"同步说明文件失败 {md}: {e}")
+            log(f"同步說明檔案失敗 {md}: {e}")
 
-# ---------------- 角色清单 ----------------
+# ---------------- 角色清單 ----------------
 def is_sprite(stem):
     return stem not in ("portrait", "portrait-card", "avatar")
 
@@ -535,8 +535,8 @@ def _sheets(d):
 
 
 def _videos(d):
-    """anim/ 里的 .webm（VP9 + 透明通道）：character.json 的 animations 按文件名引用，有就播视频；
-    同名精灵图可以没有（2026-11-27 起 Claude 角色只留视频），没有视频才播精灵图"""
+    """anim/ 裡的 .webm（VP9 + 透明通道）：character.json 的 animations 按檔名引用，有就播影片；
+    同名精靈圖可以沒有（2026-11-27 起 Claude 角色只留影片），沒有影片才播精靈圖"""
     anim = d / ANIM_DIR
     if not anim.is_dir():
         return {}
@@ -572,7 +572,7 @@ def manifest():
         info = _read_character(d)
         if info is None:
             continue
-        info["defaultName"] = info.get("name") if isinstance(info.get("name"), str) else d.name   # 改名留空时恢复成它
+        info["defaultName"] = info.get("name") if isinstance(info.get("name"), str) else d.name   # 改名留空時恢復成它
         custom = names().get(d.name)
         if isinstance(custom, str) and custom.strip():
             info["name"] = custom.strip()
@@ -583,7 +583,7 @@ def manifest():
 
 
 def resolve_sprite(path):
-    """claudia://data/characters/<角色>/<图> 或 …/<角色>/anim/<图> → 文件。只给 .webp / .png，别的一律不给"""
+    """claudia://data/characters/<角色>/<圖> 或 …/<角色>/anim/<圖> → 檔案。只給 .webp / .png，別的一律不給"""
     parts = path.split("/")
     anim = len(parts) == 5 and parts[3] == ANIM_DIR
     if (len(parts) != 4 and not anim) or parts[0] != "" or parts[1] != "characters":
@@ -593,7 +593,7 @@ def resolve_sprite(path):
         if not seg or seg in (".", "..") or "/" in seg or "\\" in seg or "\0" in seg:
             return None
     ext = os.path.splitext(name)[1].lower()
-    if ext not in (".webp", ".png") and not (anim and ext == ".webm"):   # .webm 只在 anim/ 里（2026-11-25 试验视频播放）
+    if ext not in (".webp", ".png") and not (anim and ext == ".webm"):   # .webm 只在 anim/ 裡（2026-11-25 試驗影片播放）
         return None
     root = character_dir(character).parent.resolve()
     full = (root / character / ANIM_DIR / name) if anim else (root / character / name)
@@ -604,7 +604,7 @@ def resolve_sprite(path):
 
 
 def reap(proc):
-    """子进程退出后把它收掉（后台线程等它），不然一直挂着一个 <defunct> 僵尸进程（2026-11-26：notify-send、picom -b 都留过）"""
+    """子程序退出後把它收掉（背景執行緒等它），不然一直掛著一個 <defunct> 殭屍程序（2026-11-26：notify-send、picom -b 都留過）"""
     import threading
     threading.Thread(target=proc.wait, daemon=True, name="reap").start()
     return proc

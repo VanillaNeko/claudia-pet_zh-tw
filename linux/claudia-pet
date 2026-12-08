@@ -1,6 +1,6 @@
 #!/bin/sh
-# claudia-pet Linux 版启动脚本：装好后 ~/.local/bin/claudia-pet 指向这里。
-# 界面用 Qt（PySide6）：install.sh 把它装在单独的运行环境里（带上系统的 python3-gi），重装程序不用重新下载。
+# claudia-pet Linux 版啟動指令碼：裝好後 ~/.local/bin/claudia-pet 指向這裡。
+# 介面用 Qt（PySide6）：install.sh 把它裝在單獨的執行環境裡（帶上系統的 python3-gi），重灌程式不用重新下載。
 HERE=$(dirname "$(readlink -f "$0")")
 RUNTIME="${XDG_DATA_HOME:-$HOME/.local/share}/claudia-pet-runtime"
 PY=python3

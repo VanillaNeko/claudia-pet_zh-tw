@@ -1,20 +1,20 @@
-"""claudia-pet Linux 版入口（对应 Windows 版 app/src/Program.cs）。
+"""claudia-pet Linux 版入口（對應 Windows 版 app/src/Program.cs）。
 
-  claudia-pet                       打开（已经开着就让她回到默认位置）
-  claudia-pet --toggle              藏起来 / 再按一次出来（GNOME 自定义快捷键调的就是这个）
-  claudia-pet --show | --quit       叫出来 / 退出
-  claudia-pet --ensure              给 Claude 用：没开就打开（Claude Code 插件、桌面端 MCP 调）
-  claudia-pet --mcp                 给 Claude 桌面端用的 MCP 服务（stdio）
-  claudia-pet --connect [plugin|mcp|gnome|all] / --disconnect [...]   接入 / 撤销（gnome = 跟着 Claude 窗口的 GNOME 扩展）
-  claudia-pet --pet 2 [--mode desktop|claude]                   多开的那几只，由第一只带起来
+  claudia-pet                       開啟（已經開著就讓她回到預設位置）
+  claudia-pet --toggle              藏起來 / 再按一次出來（GNOME 自訂快速鍵調的就是這個）
+  claudia-pet --show | --quit       叫出來 / 退出
+  claudia-pet --ensure              給 Claude 用：沒開就開啟（Claude Code 外掛、桌面端 MCP 調）
+  claudia-pet --mcp                 給 Claude 桌面端用的 MCP 服務（stdio）
+  claudia-pet --connect [plugin|mcp|gnome|all] / --disconnect [...]   接入 / 撤銷（gnome = 跟著 Claude 視窗的 GNOME 擴充功能）
+  claudia-pet --pet 2 [--mode desktop|claude]                   多開的那幾只，由第一隻帶起來
 """
 import faulthandler
 import os
 import sys
 import time
 
-# 进程被 C 层面的错误弄死时（段错误、glibc 报 corrupted double-linked list 后中止）把当时每个线程正在跑的
-# Python 调用栈打到 stderr（~/.claudia/stderr.log）。2026-11-22 拖动后崩过好几次，没留下别的线索
+# 程序被 C 層面的錯誤弄死時（段錯誤、glibc 報 corrupted double-linked list 後中止）把當時每個執行緒正在跑的
+# Python 呼叫棧打到 stderr（~/.claudia/stderr.log）。2026-11-22 拖曳後崩過好幾次，沒留下別的線索
 faulthandler.enable()
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -36,8 +36,8 @@ def arg_after(args, flag):
 
 
 def choose_run_mode(fresh, by_claude):
-    """还没选过运行方式时选一次：第一次用的一律「独立运行」并待在桌面上（2026-11-27 用户定：有人没装 Claude 桌面端、
-    只用 Claude Code，「跟着 Claude」找不到桌面端窗口 30 秒就退出）；以前用过的（已有设置）照旧「跟着 Claude」"""
+    """還沒選過執行方式時選一次：第一次用的一律「獨立執行」並待在桌面上（2026-11-27 使用者定：有人沒裝 Claude 桌面端、
+    只用 Claude Code，「跟著 Claude」找不到桌面端視窗 30 秒就退出）；以前用過的（已有設定）照舊「跟著 Claude」"""
     try:
         connected = claude.connected()
     except Exception:
@@ -47,7 +47,7 @@ def choose_run_mode(fresh, by_claude):
     if standalone and "mode" not in store.settings:
         store.settings["mode"] = "desktop"
         store.save_settings()
-    store.log(f"运行方式：{'独立运行' if standalone else '跟着 Claude'}（第一次用 = {fresh}，Claude 叫出来的 = {by_claude}，已接入 Claude = {connected}）")
+    store.log(f"執行方式：{'獨立執行' if standalone else '跟著 Claude'}（第一次用 = {fresh}，Claude 叫出來的 = {by_claude}，已接入 Claude = {connected}）")
 
 
 SESSION_VARS = ("DISPLAY", "XAUTHORITY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
@@ -55,10 +55,10 @@ SESSION_VARS = ("DISPLAY", "XAUTHORITY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "
 
 
 def env_from_ancestors():
-    """沿父进程一级级往上找，第一个有 DISPLAY / WAYLAND_DISPLAY 的进程，把它的会话变量补进自己的环境（只补没有的）。
-    有的桌面（2026-11-23 那台 Debian 13 + Openbox，Claude 桌面端外面套着 cage）给 MCP 的环境只剩几个变量，
-    claude-desktop 自己的环境里也没有 DISPLAY，再往上的启动脚本才有；systemd 用户会话里也没有，X 也不是 :0。
-    读的是自己这个用户的进程的 /proc/<pid>/environ。返回找到的那个进程号，没找到返回 0"""
+    """沿父程序一級級往上找，第一個有 DISPLAY / WAYLAND_DISPLAY 的程序，把它的工作階段變數補進自己的環境（只補沒有的）。
+    有的桌面（2026-11-23 那台 Debian 13 + Openbox，Claude 桌面端外面套著 cage）給 MCP 的環境只剩幾個變數，
+    claude-desktop 自己的環境裡也沒有 DISPLAY，再往上的啟動指令碼才有；systemd 使用者工作階段裡也沒有，X 也不是 :0。
+    讀的是自己這個使用者的程序的 /proc/<pid>/environ。返回找到的那個程序號，沒找到返回 0"""
     pid = os.getppid()
     for _ in range(16):
         if pid <= 1:
@@ -75,21 +75,21 @@ def env_from_ancestors():
             return pid
         try:
             with open(f"/proc/{pid}/stat") as f:
-                pid = int(f.read().rsplit(")", 1)[1].split()[1])   # 「pid (名字) 状态 父进程号 …」
+                pid = int(f.read().rsplit(")", 1)[1].split()[1])   # 「pid (名字) 狀態 父程序號 …」
         except (OSError, ValueError, IndexError):
             return 0
     return 0
 
 
 def fill_session_env(override=False):
-    """Claude 桌面端随登录自启时，交给 MCP 的环境里可能还没有 DISPLAY、XAUTHORITY：先从父进程链里找（env_from_ancestors），
-    再从 systemd 用户会话里补"""
+    """Claude 桌面端隨登入自啟時，交給 MCP 的環境裡可能還沒有 DISPLAY、XAUTHORITY：先從父程序鏈裡找（env_from_ancestors），
+    再從 systemd 使用者工作階段裡補"""
     import glob
     import subprocess
     if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         found = env_from_ancestors()
         if found:
-            store.log(f"图形界面的环境从父进程 {found} 那里补上：DISPLAY={os.environ.get('DISPLAY')!r}")
+            store.log(f"圖形介面的環境從父程序 {found} 那裡補上：DISPLAY={os.environ.get('DISPLAY')!r}")
     run = f"/run/user/{os.getuid()}"
     if not os.environ.get("XDG_RUNTIME_DIR") and os.path.isdir(run):
         os.environ["XDG_RUNTIME_DIR"] = run
@@ -112,10 +112,10 @@ def fill_session_env(override=False):
 
 
 def ensure_compositor():
-    """X11 下没有合成器（_NET_WM_CM_S0 没人占）时，透明窗口透明的地方是黑的。装了 picom 就用最朴素的参数把它拉起来：
-    不读默认配置（那份会给所有窗口加阴影、淡入淡出）、纯软件合成（虚拟机没有 3D 加速也稳）。
-    2026-11-23 那台 Debian 13 + Openbox（外面套着 cage，会话脚本是系统的、没有给用户留自启动入口）就是这样：
-    跟着桌宠一起起来，重启电脑后也不用另外设自启。已经有合成器（GNOME 等）或 Wayland 时什么也不做"""
+    """X11 下沒有合成器（_NET_WM_CM_S0 沒人佔）時，透明視窗透明的地方是黑的。裝了 picom 就用最樸素的引數把它拉起來：
+    不讀預設配置（那份會給所有視窗加陰影、淡入淡出）、純軟體合成（虛擬機器沒有 3D 加速也穩）。
+    2026-11-23 那台 Debian 13 + Openbox（外面套著 cage，工作階段指令碼是系統的、沒有給使用者留自啟動入口）就是這樣：
+    跟著桌寵一起起來，重啟電腦後也不用另外設自啟。已經有合成器（GNOME 等）或 Wayland 時什麼也不做"""
     import ctypes
     import ctypes.util
     import shutil
@@ -143,27 +143,27 @@ def ensure_compositor():
         except OSError:
             return None
 
-    if cm_owner() != 0:   # 有合成器，或者查不了（查不了就别乱动）
+    if cm_owner() != 0:   # 有合成器，或者查不了（查不了就別亂動）
         return
     exe = shutil.which("picom")
     if not exe:
-        store.log("没有合成器：透明的地方会是黑的（装 picom 后桌宠会自己把它拉起来：sudo apt install picom）")
+        store.log("沒有合成器：透明的地方會是黑的（裝 picom 後桌寵會自己把它拉起來：sudo apt install picom）")
         return
     try:
-        # --no-use-damage：每次整屏重画。只画「变了的区域」在 Xvnc（TigerVNC）上会漏画，出现黑方块、偶尔整屏发黑
+        # --no-use-damage：每次整個螢幕重畫。只畫「變了的區域」在 Xvnc（TigerVNC）上會漏畫，出現黑方塊、偶爾整個螢幕發黑
         store.reap(subprocess.Popen([exe, "--config", "/dev/null", "--backend", "xrender", "--no-use-damage", "--no-vsync",
                                      "--log-level", "warn", "--log-file", str(store.DATA / "picom.log"), "-b"],
                                     stdin=subprocess.DEVNULL,
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True))
     except OSError as e:
-        store.log("启动 picom 失败: " + str(e))
+        store.log("啟動 picom 失敗: " + str(e))
         return
-    for _ in range(30):   # 最多等 3 秒，等它占上合成器的位置再开窗口
+    for _ in range(30):   # 最多等 3 秒，等它占上合成器的位置再開視窗
         time.sleep(0.1)
         if cm_owner():
-            store.log("没有合成器，已启动 picom（不加阴影、不加淡入淡出、整屏重画）")
+            store.log("沒有合成器，已啟動 picom（不加陰影、不加淡入淡出、整個螢幕重畫）")
             return
-    store.log("启动了 picom，但 3 秒内没接管合成（透明的地方可能还是黑的）")
+    store.log("啟動了 picom，但 3 秒內沒接管合成（透明的地方可能還是黑的）")
 
 
 def x_display_ok():
@@ -184,7 +184,7 @@ def x_display_ok():
 
 
 def wait_for_display(seconds=30):
-    """连得上 XWayland 才开窗口；刚登录时可能还没好，等一会儿再试"""
+    """連得上 XWayland 才開視窗；剛登入時可能還沒好，等一會兒再試"""
     import time
     deadline = time.monotonic() + seconds
     attempt = 0
@@ -192,7 +192,7 @@ def wait_for_display(seconds=30):
         fill_session_env(override=attempt > 0)
         if x_display_ok():
             if attempt:
-                store.log(f"等了 {attempt} 次才连上图形界面（DISPLAY={os.environ.get('DISPLAY')}）")
+                store.log(f"等了 {attempt} 次才連上圖形介面（DISPLAY={os.environ.get('DISPLAY')}）")
             return True
         attempt += 1
         if time.monotonic() > deadline:
@@ -201,15 +201,15 @@ def wait_for_display(seconds=30):
 
 
 def choose_identity():
-    """直接打开（双击、Claude 叫出来）的这一只用哪个编号：已经有负责人在跑（或马上要有）就请它叫大家出来，返回 None；
-    不然抢负责人锁，用名单上第一个没在跑的编号（名单是空的就从 main 开始），返回 (编号, 负责人锁)"""
+    """直接開啟（按兩下、Claude 叫出來）的這一隻用哪個編號：已經有負責人在跑（或馬上要有）就請它叫大家出來，返回 None；
+    不然搶負責人鎖，用名單上第一個沒在跑的編號（名單是空的就從 main 開始），返回 (編號, 負責人鎖)"""
     from claudia import pethub
-    for _ in range(25):   # 最多等约 5 秒：正在换负责人时锁会空一下
+    for _ in range(25):   # 最多等約 5 秒：正在換負責人時鎖會空一下
         if pethub.send_cli("show"):
             return None
         fd = claude.take_lock("leader")
         if fd is not None:
-            pethub.clear_stopping()   # 打开了：「全部退出」的记号作废
+            pethub.clear_stopping()   # 開啟了：「全部退出」的記號作廢
             ids = store.roster()
             free = [i for i in ids if not claude.pet_running(i)]
             if free or not ids:
@@ -217,16 +217,16 @@ def choose_identity():
                 if pid not in ids:
                     store.save_roster(ids + [pid])
                 return pid, fd
-            os.close(fd)   # 名单上的几只都在跑、只是在换负责人：等新负责人
+            os.close(fd)   # 名單上的幾隻都在跑、只是在換負責人：等新負責人
         time.sleep(0.2)
-    store.log("等不到负责人，这次不打开")
+    store.log("等不到負責人，這次不開啟")
     return None
 
 
 def main(args):
     if "--ensure" in args or "--mcp" in args:
-        # 这两个会把桌宠拉起来（子进程继承这里的环境）：先补好图形界面的变量。等桌宠自己再补时，
-        # MCP 进程往往已经退了、父进程链断了，就找不到了
+        # 這兩個會把桌寵拉起來（子程序繼承這裡的環境）：先補好圖形介面的變數。等桌寵自己再補時，
+        # MCP 程序往往已經退了、父程序鏈斷了，就找不到了
         fill_session_env()
     if "--ensure" in args:
         store.log("--ensure：" + claude.ensure())
@@ -250,24 +250,24 @@ def main(args):
                 elif t == "gnome":
                     msg = claude.set_gnome_extension(install)
                 else:
-                    raise ValueError("不认识：" + t)
+                    raise ValueError("不認識：" + t)
             except Exception as e:
                 code = 1
-                msg = "没有完成：" + str(e)
+                msg = "沒有完成：" + str(e)
             store.log(f"{flag} {t}：{msg}".replace("\n", " "))
             print(f"[{t}] {msg}")
         return code
     for flag in ("--toggle", "--show", "--quit"):
         if flag in args:
             from claudia import pethub
-            if pethub.send_cli(flag[2:]):   # 交给负责人（谁是负责人见 pethub.py）
+            if pethub.send_cli(flag[2:]):   # 交給負責人（誰是負責人見 pethub.py）
                 return 0
             if flag != "--show":
-                print(store.APP_NAME + " 没在运行", file=sys.stderr)
+                print(store.APP_NAME + " 沒在執行", file=sys.stderr)
                 return 1
-            break   # --show 而她没开：照常打开
+            break   # --show 而她沒開：照常開啟
 
-    # 每只平级（2026-11-27）：--pet <编号> 是负责人叫出来的那几只；直接打开的那一只当负责人（见 choose_identity）
+    # 每隻平級（2026-11-27）：--pet <編號> 是負責人叫出來的那幾只；直接開啟的那一隻當負責人（見 choose_identity）
     first_mode, leader = None, None
     if "--pet" in args:
         pid = arg_after(args, "--pet")
@@ -285,23 +285,23 @@ def main(args):
         store.pet_id, leader = picked
 
     lock = claude.take_lock(store.pet_id)
-    if lock is None:   # 这一只已经在跑
+    if lock is None:   # 這一隻已經在跑
         if leader is not None:
             os.close(leader)
         return 0
 
-    os.environ.setdefault("GDK_BACKEND", "x11")   # Wayland 下普通窗口摆不了位置、置不了顶：走 XWayland
-    os.environ.setdefault("QT_QPA_PLATFORM", "xcb")   # Qt 也一样走 XWayland（X11 外形、override-redirect 都靠它）
-    # 窗口坐标、X11 外形、物理都按 X 服务器的屏幕像素算：关掉 Qt 自己的高分屏缩放，人物大小由「人物大小」设置和网页缩放管
+    os.environ.setdefault("GDK_BACKEND", "x11")   # Wayland 下普通視窗擺不了位置、置不了頂：走 XWayland
+    os.environ.setdefault("QT_QPA_PLATFORM", "xcb")   # Qt 也一樣走 XWayland（X11 外形、override-redirect 都靠它）
+    # 視窗座標、X11 外形、物理都按 X 伺服器的螢幕畫素算：關掉 Qt 自己的高解析度螢幕縮放，人物大小由「人物大小」設定和網頁縮放管
     os.environ["QT_ENABLE_HIGHDPI_SCALING"] = "0"
     os.environ.setdefault("QT_SCALE_FACTOR", "1")
     if not wait_for_display():
-        store.log(f"打不开图形界面：DISPLAY={os.environ.get('DISPLAY')!r}，XAUTHORITY={os.environ.get('XAUTHORITY')!r}")
-        print(store.APP_NAME + "：打不开图形界面", file=sys.stderr)
+        store.log(f"打不開圖形介面：DISPLAY={os.environ.get('DISPLAY')!r}，XAUTHORITY={os.environ.get('XAUTHORITY')!r}")
+        print(store.APP_NAME + "：打不開圖形介面", file=sys.stderr)
         return 1
-    ensure_compositor()   # 没有合成器时透明处是黑的：开窗口前先拉起 picom（装了的话）
+    ensure_compositor()   # 沒有合成器時透明處是黑的：開視窗前先拉起 picom（裝了的話）
     if not os.environ.get("CLAUDIA_DEBUG"):
-        # WebKit、EGL、托盘库的警告（虚拟机里没有 3D 加速时一大串）不往终端刷：写进 ~/.claudia/stderr.log
+        # WebKit、EGL、系統匣庫的警告（虛擬機器裡沒有 3D 加速時一大串）不往終端刷：寫進 ~/.claudia/stderr.log
         try:
             store.DATA.mkdir(parents=True, exist_ok=True)
             err = store.DATA / "stderr.log"
@@ -322,34 +322,34 @@ def main(args):
     store.pet_dir().mkdir(parents=True, exist_ok=True)
     if leader is not None:
         try:
-            claude.USER_QUIT_FLAG.unlink()   # 打开了：恢复跟着 Claude 出现
+            claude.USER_QUIT_FLAG.unlink()   # 開啟了：恢復跟著 Claude 出現
         except OSError:
             pass
-    store.log(f"启动 {store.version()}，{os.uname().sysname} {os.uname().release}，"
-              f"会话 {os.environ.get('XDG_SESSION_TYPE', '?')}，Qt {os.environ.get('QT_QPA_PLATFORM')}")
+    store.log(f"啟動 {store.version()}，{os.uname().sysname} {os.uname().release}，"
+              f"工作階段 {os.environ.get('XDG_SESSION_TYPE', '?')}，Qt {os.environ.get('QT_QPA_PLATFORM')}")
     fresh = leader is not None and not (store.DATA / "settings.json").exists()
     store.load_settings()
-    store.load_app()   # 所有桌宠共用的设置；第一次从原来第一只的设置里搬过来
+    store.load_app()   # 所有桌寵共用的設定；第一次從原來第一隻的設定裡搬過來
     if first_mode and "mode" not in store.settings:
         store.settings["mode"] = first_mode
         store.save_settings()
     if leader is not None and not store.has_run_mode():
         choose_run_mode(fresh, claude.BY_CLAUDE_ARG in args)
 
-    web.register_scheme()   # claudia:// 要在 QApplication 之前注册
+    web.register_scheme()   # claudia:// 要在 QApplication 之前註冊
     app = QApplication(sys.argv[:1])
     app.setApplicationName(store.APP_NAME)
     app.setDesktopFileName(store.APP_NAME)
-    app.setQuitOnLastWindowClosed(False)   # 关掉设置窗口不能把桌宠也带走
+    app.setQuitOnLastWindowClosed(False)   # 關掉設定視窗不能把桌寵也帶走
     app.setStyleSheet(MENU_QSS)
 
     pet = Pet()
     pet.leader_lock = leader
     pet.start()
     srv = system.serve(claude.socket_path(store.pet_id), pet.on_command)
-    # 注册退出信号的函数各版本叫法不一样：新的 GLib 在 GLibUnix 里叫 signal_add；Debian 13（GLib 2.84、PyGObject 3.50）
-    # 有 GLibUnix 却只有 signal_add_full，老的 GLib.unix_signal_add 还在（2026-11-23：以前只接 ValueError / ImportError，
-    # 这里抛 AttributeError，一启动就崩）。按顺序找第一个有的
+    # 註冊退出訊號的函式各版本叫法不一樣：新的 GLib 在 GLibUnix 裡叫 signal_add；Debian 13（GLib 2.84、PyGObject 3.50）
+    # 有 GLibUnix 卻只有 signal_add_full，老的 GLib.unix_signal_add 還在（2026-11-23：以前只接 ValueError / ImportError，
+    # 這裡拋 AttributeError，一啟動就崩）。按順序找第一個有的
     signal_add = None
     try:
         gi.require_version("GLibUnix", "2.0")
@@ -361,11 +361,11 @@ def main(args):
     for sig in (2, 15):   # SIGINT、SIGTERM：好好退出
         signal_add(GLib.PRIORITY_DEFAULT, sig, lambda *_: (pet.quit(), False)[1])
     if leader is not None:
-        for pid in store.roster():   # 把名单上别的几只也叫出来
+        for pid in store.roster():   # 把名單上別的幾隻也叫出來
             if pid != store.pet_id and not claude.pet_running(pid):
                 GLib.timeout_add(1500, lambda p=pid: (Pet.launch_pet(p), False)[1])
     app.exec()
-    store.flush_settings()   # 还没写进文件的大小、位置（save_settings_soon）
+    store.flush_settings()   # 還沒寫進檔案的大小、位置（save_settings_soon）
     pet.hub.close()
     srv.close()
     pid_file = store.STATE / "pet.pid"

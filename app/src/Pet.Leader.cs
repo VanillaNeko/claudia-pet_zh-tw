@@ -7,26 +7,26 @@ using Forms = System.Windows.Forms;
 
 namespace Claudia
 {
-    // 负责人的活（2026-11-27 收拢：原来散在 Pet.Pets.cs、Poll 和好几个函数里各自判断 isLeader）。
-    // 系统里只能有一份的事都在这里：BecomeLeader 一次开齐（协调中心、托盘、快捷键），GiveUpLeading 一次关掉；
-    // 每 0.3 秒的活都从 LeaderTick 进（扫会话发给大家、弹任务通知、每小时清旧状态文件），不看自己的网页好没好。
-    // 别的地方只剩几处看 isLeader：快捷键注册、通知（托盘在负责人这儿）、设置页显示快捷键占用。谁当负责人、怎么交接见 PetHub.cs 开头
+    // 負責人的活（2026-11-27 收攏：原來散在 Pet.Pets.cs、Poll 和好幾個函式裡各自判斷 isLeader）。
+    // 系統裡只能有一份的事都在這裡：BecomeLeader 一次開齊（協調中心、系統匣、快速鍵），GiveUpLeading 一次關掉；
+    // 每 0.3 秒的活都從 LeaderTick 進（掃工作階段發給大家、彈任務通知、每小時清舊狀態檔案），不看自己的網頁好沒好。
+    // 別的地方只剩幾處看 isLeader：快速鍵註冊、通知（系統匣在負責人這兒）、設定頁顯示快速鍵佔用。誰當負責人、怎麼交接見 PetHub.cs 開頭
     sealed partial class Pet
     {
-        /// <summary>抢负责人锁（就是原来的单实例互斥量，插件 / MCP 看它判断在不在跑）；抢不到返回 null</summary>
+        /// <summary>搶負責人鎖（就是原來的單執行個體互斥量，外掛 / MCP 看它判斷在不在跑）；搶不到返回 null</summary>
         public static Mutex TakeLeaderLock()
         {
             var m = new Mutex(false, Ensure.MutexName);
             try { if (m.WaitOne(0)) return m; }
-            catch (AbandonedMutexException) { return m; }   // 上一任崩溃没放：等于放了
+            catch (AbandonedMutexException) { return m; }   // 上一任崩潰沒放：等於放了
             m.Dispose(); return null;
         }
 
-        /// <summary>当负责人：开协调中心、托盘、隐藏快捷键（每 0.3 秒的活见 LeaderTick）</summary>
+        /// <summary>當負責人：開協調中心、系統匣、隱藏快速鍵（每 0.3 秒的活見 LeaderTick）</summary>
         void BecomeLeader()
         {
             isLeader = true;
-            Store.Log("当负责人");
+            Store.Log("當負責人");
             leaderSince = DateTime.UtcNow; updateCheckedAt = UpdateCheck.Num(UpdateCheck.Load(), "checkedAt");
             try { Directory.CreateDirectory(Store.State); File.WriteAllText(Path.Combine(Store.State, "pet.pid"), Process.GetCurrentProcess().Id.ToString()); } catch { }
             hub?.Close();
@@ -37,12 +37,12 @@ namespace Claudia
             var trayMenu = new Forms.ContextMenuStrip();
             trayMenu.Opening += (_, e) => { FillTrayMenu(trayMenu); e.Cancel = false; };
             tray.ContextMenuStrip = trayMenu;
-            tray.DoubleClick += (_, __) => ShowAgain();   // 只叫出来、不挪位置（2026-11-07 用户定）；要回默认位置用菜单
+            tray.DoubleClick += (_, __) => ShowAgain();   // 只叫出來、不挪位置（2026-11-07 使用者定）；要回預設位置用選單
             RegisterHideHotKey();
             PushSettings();
         }
 
-        /// <summary>不当负责人了（要走了）：马上放开锁、关掉托盘和快捷键，下一任才能立刻接手</summary>
+        /// <summary>不當負責人了（要走了）：馬上放開鎖、關掉系統匣和快速鍵，下一任才能立刻接手</summary>
         void GiveUpLeading()
         {
             if (!isLeader) return;
@@ -59,11 +59,11 @@ namespace Claudia
             if (m == null) return false;
             LeaderLock = m;
             BecomeLeader();
-            ((PetHubServer)hub).Adopt();   // 崩溃的上一任、没在跑的几只叫回来
+            ((PetHubServer)hub).Adopt();   // 崩潰的上一任、沒在跑的幾隻叫回來
             return true;
         }
 
-        /// <summary>负责人扫会话 / 通知文件用的记号，和网页那份（stamps）分开：网页重新加载不用整份重扫、重发给大家</summary>
+        /// <summary>負責人掃工作階段 / 通知檔案用的記號，和網頁那份（stamps）分開：網頁重新載入不用整份重掃、重發給大家</summary>
         readonly Dictionary<string, string> leaderStamps = new Dictionary<string, string>();
 
         void LeaderTick()
@@ -75,30 +75,30 @@ namespace Claudia
             UpdateTick();
         }
 
-        // ---- 检查更新（规则见 UpdateCheck.cs）：负责人一天最多问一次 GitHub，有新版本让她说一次 ----
+        // ---- 檢查更新（規則見 UpdateCheck.cs）：負責人一天最多問一次 GitHub，有新版本讓她說一次 ----
         DateTime leaderSince;
-        double updateCheckedAt;   // 上次问的时间（秒），当上负责人时从 update.json 读
+        double updateCheckedAt;   // 上次問的時間（秒），當上負責人時從 update.json 讀
         bool updateChecking;
-        string updateToSay;       // 有新版本、还没说：等她露着脸、网页好了再说
+        string updateToSay;       // 有新版本、還沒說：等她露著臉、網頁好了再說
         void UpdateTick()
         {
             if (updateToSay != null && ready && !concealed && !userHidden && !Paused)
             {
                 var v = updateToSay; updateToSay = null;
-                Js($"say({Q($"有新版本 {v} 啦，去设置「关于」里看看～")})");
-                var d = UpdateCheck.Load(); d["notified"] = v; UpdateCheck.Save(d);   // 同一个版本只说一次
+                Js($"say({Q($"有新版本 {v} 啦，去設定「關於」裡看看～")})");
+                var d = UpdateCheck.Load(); d["notified"] = v; UpdateCheck.Save(d);   // 同一個版本只說一次
             }
             if (updateChecking || !Store.AppOn("checkUpdates")) return;
-            if ((DateTime.UtcNow - leaderSince).TotalSeconds < UpdateCheck.FirstDelayS) return;   // 刚启动先不抢网络
+            if ((DateTime.UtcNow - leaderSince).TotalSeconds < UpdateCheck.FirstDelayS) return;   // 剛啟動先不搶網路
             if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() - updateCheckedAt < UpdateCheck.IntervalS) return;
             CheckUpdateNow();
         }
-        /// <summary>现在问一次（到点了、或者设置里点了「现在检查」）。问的时候在后台，问完回界面线程记下结果</summary>
+        /// <summary>現在問一次（到點了、或者設定裡點了「現在檢查」）。問的時候在背景，問完回介面執行緒記下結果</summary>
         void CheckUpdateNow()
         {
             if (updateChecking) return;
             updateChecking = true;
-            updateCheckedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();   // 没问成也算问过：一天后再试，不每 0.3 秒重试
+            updateCheckedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();   // 沒問成也算問過：一天後再試，不每 0.3 秒重試
             PushSettings();
             UpdateCheck.Fetch().ContinueWith(t => ui.BeginInvoke(new Action(() => UpdateDone(t.Result.release, t.Result.error))));
         }
@@ -112,17 +112,17 @@ namespace Claudia
                 var v = release.Value.version;
                 d["latest"] = v; d["url"] = release.Value.url; d.Remove("error");
                 var isNew = UpdateCheck.Newer(v, Store.Version);
-                Store.Log(isNew ? $"有新版本 {v}（现在 {Store.Version}）" : $"检查更新：已是最新（{v}）");
+                Store.Log(isNew ? $"有新版本 {v}（現在 {Store.Version}）" : $"檢查更新：已是最新（{v}）");
                 if (isNew && UpdateCheck.Str(d, "notified") != v) updateToSay = v;
             }
-            else { d["error"] = error; Store.Log("检查更新没成：" + error); }
+            else { d["error"] = error; Store.Log("檢查更新沒成：" + error); }
             UpdateCheck.Save(d);
-            (hub as PetHubServer)?.TellAppChanged();   // 别的几只的设置页也跟着显示
+            (hub as PetHubServer)?.TellAppChanged();   // 別的幾隻的設定頁也跟著顯示
             PushSettings();
         }
         public void HubCheckUpdate() { if (isLeader) CheckUpdateNow(); }
 
-        /// <summary>各个 Claude Code 会话的状态：只有负责人扫目录，扫到的变化自己用、经 PetHub 发给大家</summary>
+        /// <summary>各個 Claude Code 工作階段的狀態：只有負責人掃目錄，掃到的變化自己用、經 PetHub 發給大家</summary>
         void ScanSessions()
         {
             var cutoff = DateTime.UtcNow.AddSeconds(-SessionBook.KeepS);
@@ -145,23 +145,23 @@ namespace Claudia
                     changed.Add(state);
                 }
             }
-            catch (IOException) { }   // 下次轮询重试。
+            catch (IOException) { }   // 下次輪詢重試。
             catch (UnauthorizedAccessException) { }
-            // 记进 sessionBook（协调中心拿的是同一份）、发给大家，再交给自己的网页
+            // 記進 sessionBook（協調中心拿的是同一份）、發給大家，再交給自己的網頁
             ShowSessions(((PetHubServer)hub).ShareSessions(changed));
         }
 
-        /// <summary>各个会话最近的状态（负责人自己扫的、别的几只收到的都记在这），网页重新加载时重放</summary>
+        /// <summary>各個工作階段最近的狀態（負責人自己掃的、別的幾隻收到的都記在這），網頁重新載入時重放</summary>
         readonly SessionBook sessionBook = new SessionBook();
-        /// <summary>会话状态（负责人自己扫到的，或者负责人发来的）：记下来，网页好了就交给它。坏记录只跳过那一条</summary>
+        /// <summary>工作階段狀態（負責人自己掃到的，或者負責人發來的）：記下來，網頁好了就交給它。壞記錄只跳過那一條</summary>
         void ReceiveSessions(List<Dictionary<string, object>> states) => ShowSessions(sessionBook.Merge(states));
         void ShowSessions(List<Dictionary<string, object>> good)
         {
             if (good.Count != 0 && ready) Js($"setSessionStates('claude', {Store.Json.Serialize(good)})");
         }
 
-        // 插件每个会话写一个 claude-session-<sid>.json、一个 claude-notify-<sid>.json，自己从不删：会话多了 state 目录一直攒小文件。
-        // 这两种只认最近 10 分钟 / 2 分钟的，超过一天的由负责人删掉（当上负责人时一次、之后每小时一次；几只一起删会抢）
+        // 外掛每個工作階段寫一個 claude-session-<sid>.json、一個 claude-notify-<sid>.json，自己從不刪：工作階段多了 state 目錄一直攢小檔案。
+        // 這兩種只認最近 10 分鐘 / 2 分鐘的，超過一天的由負責人刪掉（當上負責人時一次、之後每小時一次；幾隻一起刪會搶）
         DateTime stateCleanedAt = DateTime.MinValue;
         void CleanStaleState()
         {
@@ -175,8 +175,8 @@ namespace Claudia
                     foreach (var file in new DirectoryInfo(Store.State).EnumerateFiles(pattern))
                         try { if (file.LastWriteTimeUtc < cutoff) { file.Delete(); n++; } } catch { }
             }
-            catch (Exception e) { Store.Log("清理旧会话状态出错: " + e.Message); }
-            if (n > 0) Store.Log($"清掉 {n} 个一天前的会话状态文件");
+            catch (Exception e) { Store.Log("清理舊工作階段狀態出錯: " + e.Message); }
+            if (n > 0) Store.Log($"清掉 {n} 個一天前的工作階段狀態檔案");
         }
     }
 }

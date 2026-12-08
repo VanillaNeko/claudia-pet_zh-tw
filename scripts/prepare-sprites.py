@@ -29,22 +29,22 @@ BASE = HEIGHT / 1174
 
 # original file name -> (output name, size factor, remove detached sway arcs)
 SPRITES = {
-    "橙发花饰少女的受击姿态.png": ("bonk", 1.0, False),
-    "眩晕摇摆的花饰少女.png": ("stagger", F_STAND := 0.95, True),
-    "晕乎乎的橙发花饰少女.png": ("stagger-2", F_STAND, True),
-    "橙发少女跌倒抱书萌态插画.png": ("fallen", 0.92, False),
-    "克劳德趴地脸朝下的可爱场景.png": ("faceplant", 0.95, False),
-    # getup（爬起）2026-11-06 起不用了：原图 01e1ee1d…_720.png（第三版）、橙发少女努力起身.png（第一版）
+    "橙發花飾少女的受擊姿態.png": ("bonk", 1.0, False),
+    "眩暈搖擺的花飾少女.png": ("stagger", F_STAND := 0.95, True),
+    "暈乎乎的橙發花飾少女.png": ("stagger-2", F_STAND, True),
+    "橙發少女跌倒抱書萌態插畫.png": ("fallen", 0.92, False),
+    "克勞德趴地臉朝下的可愛場景.png": ("faceplant", 0.95, False),
+    # getup（爬起）2026-11-06 起不用了：原圖 01e1ee1d…_720.png（第三版）、橙發少女努力起身.png（第一版）
 }
 
-# 2026-11-05 按动画比例重画的 20 张站立立绘（提示词见 docs/prompts/立绘重画-统一比例/）。
-# 生图时人物大小不固定（同一套提示词，人物高 1114–1242 px 不等），所以不用固定系数，而是每张单独缩放：
-# 人物从脚底到头顶缩到 PERSON 高（和待机图 idle.webp 一样）。帽子不算人物：第三个数是帽子高出头顶多少像素（原图里量的），
-# 帽子也要装进 640 高的画布，装不下时整张缩小（戴派对帽的元旦会比别的小一点）。
+# 2026-11-05 按動畫比例重畫的 20 張站立立繪（提示詞見 docs/prompts/立绘重画-统一比例/）。
+# 生圖時人物大小不固定（同一套提示詞，人物高 1114–1242 px 不等），所以不用固定係數，而是每張單獨縮放：
+# 人物從腳底到頭頂縮到 PERSON 高（和待機圖 idle.webp 一樣）。帽子不算人物：第三個數是帽子高出頭頂多少畫素（原圖裡量的），
+# 帽子也要裝進 640 高的畫布，裝不下時整張縮小（戴派對帽的元旦會比別的小一點）。
 # original file name -> (output name, hat px above the head, remove detached pieces)
 PERSON = 638
 STANDING = {
-    # 第二轮（21:25 放进来的这一批）。第一轮（20:25）按旧提示词画，腿露太多、人偏瘦高，没用
+    # 第二輪（21:25 放進來的這一批）。第一輪（20:25）按舊提示詞畫，腿露太多、人偏瘦高，沒用
     "f290517545a8fbc18e5cae6f4b36edae_720.png": ("listening", 0, False),
     "fdca2cd3f5645517d1356d76f333faaa_720.png": ("reading", 0, False),
     "502c419be016cf212c25f9673c50521b_720.png": ("busy_left", 0, False),
@@ -64,19 +64,19 @@ STANDING = {
     "a55e95904b1b2265dca781e5c81e4f81_720.png": ("greet_evening", 0, False),
     "48596cda49720f7cf208f4e49d1ccf39_720.png": ("greet_night", 0, False),
     "66ecac6aa29a22e4a97e887e41137342_720.png": ("fest_newyear", 140, False),
-    # fest_national（国庆）2026-11-05 用户决定不要了，原图 f7ce2230…_720.png 没用
-    # 2026-11-06 得意按新比例重画（Codex 命令行，提示词 docs/prompts/立绘重画-统一比例/得意-2026-11-06-提示词.md）；花冠高出头顶约 125 px
+    # fest_national（國慶）2026-11-05 使用者決定不要了，原圖 f7ce2230…_720.png 沒用
+    # 2026-11-06 得意按新比例重畫（Codex 指令列，提示詞 docs/prompts/立绘重画-统一比例/得意-2026-11-06-提示词.md）；花冠高出頭頂約 125 px
     "proud_codex_8c33ee85.png": ("proud", 125, False),
-    # 2026-11-06 不耐烦换回静态图（傲娇生气动画改成点击反应），按新比例重画：第一版腿太长，第二版照鼓脸的身材画
+    # 2026-11-06 不耐煩換回靜態圖（傲嬌生氣動畫改成點選反應），按新比例重畫：第一版腿太長，第二版照鼓臉的身材畫
     "annoyed_codex_efd020f2.png": ("annoyed", 0, False),
 }
 
 
-# 2026-11-06 碰边一套按新比例重画 + 补帧（Codex 命令行生成，原图在 D:\claudia图codex生成，提示词见
-# docs/prompts/碰边补帧/）。连着翻页播放，所以同一套里人物大小和位置要接得上：
-#   - 缩放是原图像素的固定倍数（凭眼按头的大小和待机图对齐；生图时坐着、跪着的头会画得偏大）
-#   - 水平按头的中线对齐（画面上 30% 里不透明像素的平均 x），书掉在哪边人都不跳；趴地两张身体横着，按整体中心
-#   - 画布左右对称地包住对齐线，网页按画布中心摆放，对齐线就落在中间
+# 2026-11-06 碰邊一套按新比例重畫 + 補幀（Codex 指令列生成，原圖在 D:\claudia圖codex生成，提示詞見
+# docs/prompts/碰边补帧/）。連著翻頁播放，所以同一套裡人物大小和位置要接得上：
+#   - 縮放是原影像素的固定倍數（憑眼按頭的大小和待機圖對齊；生圖時坐著、跪著的頭會畫得偏大）
+#   - 水平按頭的中線對齊（畫面上 30% 裡不透明畫素的平均 x），書掉在哪邊人都不跳；趴地兩張身體橫著，按整體中心
+#   - 畫布左右對稱地包住對齊線，網頁按畫布中心擺放，對齊線就落在中間
 # original file name -> (output name, scale, anchor: 'head' / 'box')
 SEQUENCE = {
     "bonk_codex_b4a59525.png": ("bonk", 0.523, "head"),
@@ -89,53 +89,53 @@ SEQUENCE = {
     "faceplant-2_codex_fe7688c3.png": ("faceplant-2", 0.60, "box"),
     "fallen-1_codex_886961a1.png": ("fallen-1", 0.50, "head"),
     "fallen_codex_c400066f.png": ("fallen", 0.49, "head"),
-    # fallen-2 第二版 864e3e50 头顶头发堆太高、像在生气（用户 2026-11-06 说头奇怪、糊），换第三版
+    # fallen-2 第二版 864e3e50 頭頂頭髮堆太高、像在生氣（使用者 2026-11-06 說頭奇怪、糊），換第三版
     "fallen-2_codex_105ef5c9.png": ("fallen-2", 0.48, "head"),
-    # 爬起三张（getup_codex_e8aded8d / getup-2_codex_d327e671 / getup-3_codex_06631ed6，缩放 0.50 / 0.49 / 0.528）
-    # 2026-11-06 用户决定不要爬起：坐着、趴着两种倒法接不上同一套爬起，倒地后直接站回去接情绪
+    # 爬起三張（getup_codex_e8aded8d / getup-2_codex_d327e671 / getup-3_codex_06631ed6，縮放 0.50 / 0.49 / 0.528）
+    # 2026-11-06 使用者決定不要爬起：坐著、趴著兩種倒法接不上同一套爬起，倒地後直接站回去接情緒
 }
-# 2026-11-06 工作状态补帧（循环翻页）：有事问你、派活按新比例重画了底图；查资料、看书的底图沿用第二轮原图，
-# 改成和第二帧一样按头的中线对齐。同一套用同一个缩放（按头宽对齐；Codex 画的第二帧普遍大一成，只能缩到放得下）
+# 2026-11-06 工作狀態補幀（迴圈翻頁）：有事問你、派任務按新比例重畫了底圖；查資料、看書的底圖沿用第二輪原圖，
+# 改成和第二幀一樣按頭的中線對齊。同一套用同一個縮放（按頭寬對齊；Codex 畫的第二幀普遍大一成，只能縮到放得下）
 SEQUENCE.update({
     "asking_codex_6230b903.png": ("asking", 0.518, "head"),
-    # asking-2 2026-11-07 用户：有事问你不要翻页了，只留一张静态图（原图 asking-2_codex_5dcde9b2.png）
-    # asking-3 2026-11-07 用户：有事问你不要翻页了，只留一张静态图（原图 asking-3_codex_b6f45a25.png）
-    # asking-4（挥手）2026-11-07 第四版起不用了：书换成了合上的另一本，和底图对不上（原图 asking-4_codex_d1e3c4a3.png）
+    # asking-2 2026-11-07 使用者：有事問你不要翻頁了，只留一張靜態圖（原圖 asking-2_codex_5dcde9b2.png）
+    # asking-3 2026-11-07 使用者：有事問你不要翻頁了，只留一張靜態圖（原圖 asking-3_codex_b6f45a25.png）
+    # asking-4（揮手）2026-11-07 第四版起不用了：書換成了合上的另一本，和底圖對不上（原圖 asking-4_codex_d1e3c4a3.png）
     "delegating_codex_82a64aac.png": ("delegating", 0.512, "head"),
     "delegating-2_codex_02ee3446.png": ("delegating-2", 0.512, "head"),
-    "delegating-3_codex_3ed994ae.png": ("delegating-3", 0.566, "head"),   # 这张人画小了一成
+    "delegating-3_codex_3ed994ae.png": ("delegating-3", 0.566, "head"),   # 這張人畫小了一成
     "28ef8401960f0826115cd4d6a494bbfd_720.png": ("searching", 0.567, "head"),
     "searching-2_codex_c2d0ece3.png": ("searching-2", 0.506, "head"),
-    "reading-m1_codex_e5104678.png": ("reading", 0.505, "head"),   # 2026-11-07 第五轮：原底图 fdca2cd3…_720 是早一轮画的，头大一圈、书大、脸偏低，翻页时人像在缩放；改用和翻页那张同一批的 reading-m1
+    "reading-m1_codex_e5104678.png": ("reading", 0.505, "head"),   # 2026-11-07 第五輪：原底圖 fdca2cd3…_720 是早一輪畫的，頭大一圈、書大、臉偏低，翻頁時人像在縮放；改用和翻頁那張同一批的 reading-m1
     "reading-2_codex_2b7ebcd6.png": ("reading-2", 0.508, "head"),
 })
-# 2026-11-07 中间帧（衔接图）：上面八套相邻两帧之间各加一张，翻页更顺（提示词见 docs/prompts/中间帧/）。
-# 缩放按前后两帧折算：站着的按人物高、坐着和倾倒的按头宽、趴地的按整体宽（build/codex-imagegen/fit_mid.py）
+# 2026-11-07 中間幀（銜接圖）：上面八套相鄰兩幀之間各加一張，翻頁更順（提示詞見 docs/prompts/中间帧/）。
+# 縮放按前後兩幀折算：站著的按人物高、坐著和傾倒的按頭寬、趴地的按整體寬（build/codex-imagegen/fit_mid.py）
 SEQUENCE.update({
-    "bonk-m0_codex_e4c094fa.png": ("bonk-m0", 0.515, "head"),   # 2026-11-07 用户说撞头不顺：bonk 缩着脖子、bonk-m1 头已经抬起来了，中间补一张
+    "bonk-m0_codex_e4c094fa.png": ("bonk-m0", 0.515, "head"),   # 2026-11-07 使用者說撞頭不順：bonk 縮著脖子、bonk-m1 頭已經抬起來了，中間補一張
     "bonk-m1_codex_1878d075.png": ("bonk-m1", 0.514, "head"),
-    # bonk-m2 第一版 59688d70 按头的手换到了另一边，重画为这版
+    # bonk-m2 第一版 59688d70 按頭的手換到了另一邊，重畫為這版
     "bonk-m2_codex_53d07d75.png": ("bonk-m2", 0.509, "head"),
     "stagger-m1_codex_63b6ffeb.png": ("stagger-m1", 0.499, "head"),
     "stagger-m2_codex_077b5ded.png": ("stagger-m2", 0.517, "head"),
     "faceplant-m1_codex_52039c7e.png": ("faceplant-m1", 0.562, "box"),
-    # asking-m2/m3/m4 第一版的头和底图不是同一个头（像在扭头），delegating-m2/m3 第一版没画在半路上，都重画了（2026-11-07）
-    # fallen-m1 第一版 e347f0ee 眉头压着像在瞪人，重画为这版
+    # asking-m2/m3/m4 第一版的頭和底圖不是同一個頭（像在扭頭），delegating-m2/m3 第一版沒畫在半路上，都重畫了（2026-11-07）
+    # fallen-m1 第一版 e347f0ee 眉頭壓著像在瞪人，重畫為這版
     "fallen-m1_codex_37e10e2e.png": ("fallen-m1", 0.476, "head"),
-    # asking-m2 2026-11-07 用户：有事问你不要翻页了，只留一张静态图（原图 asking-m2_codex_83bfbf18.png）
-    # asking-m3 2026-11-07 用户：有事问你不要翻页了，只留一张静态图（原图 asking-m3_codex_7181c550.png）
-    # asking-m4（挥手）2026-11-07 第四版起不用了：书换成了合上的另一本，和底图对不上（原图 asking-m4_codex_35073c28.png）
+    # asking-m2 2026-11-07 使用者：有事問你不要翻頁了，只留一張靜態圖（原圖 asking-m2_codex_83bfbf18.png）
+    # asking-m3 2026-11-07 使用者：有事問你不要翻頁了，只留一張靜態圖（原圖 asking-m3_codex_7181c550.png）
+    # asking-m4（揮手）2026-11-07 第四版起不用了：書換成了合上的另一本，和底圖對不上（原圖 asking-m4_codex_35073c28.png）
     "delegating-m1_codex_20ef46ae.png": ("delegating-m1", 0.511, "head"),
     "delegating-m2_codex_96e50bea.png": ("delegating-m2", 0.513, "head"),
     "delegating-m2b_codex_96db1864.png": ("delegating-m2b", 0.513, "head"),
     "delegating-m3_codex_138d19e9.png": ("delegating-m3", 0.512, "head"),
     "delegating-m3b_codex_b7345921.png": ("delegating-m3b", 0.510, "head"),
     "searching-m1_codex_4b01a52e.png": ("searching-m1", 0.505, "head"),
-    # reading-m1 2026-11-07 第五轮起改作看书的底图（见上面 reading 那行）
+    # reading-m1 2026-11-07 第五輪起改作看書的底圖（見上面 reading 那行）
 })
-# 2026-11-07 站着的五套（撞头、有事问你、派活、查资料、看书）改成按头顶对齐重算缩放（build/codex-imagegen/crown.py）：
-# 原来按脚贴地、各自缩放，Codex 每张画的身长不一样，翻页时头顶上下跳十几到二十像素，看着像在缩放
-MAX_WIDTH = 880  # 画布再宽，网页里 object-fit: contain 会把整张缩小，和别的帧不一样大
+# 2026-11-07 站著的五套（撞頭、有事問你、派任務、查資料、看書）改成按頭頂對齊重算縮放（build/codex-imagegen/crown.py）：
+# 原來按腳貼地、各自縮放，Codex 每張畫的身長不一樣，翻頁時頭頂上下跳十幾到二十畫素，看著像在縮放
+MAX_WIDTH = 880  # 畫布再寬，網頁裡 object-fit: contain 會把整張縮小，和別的幀不一樣大
 
 
 def prepare_anchored(path, scale, anchor):
@@ -189,7 +189,7 @@ def clean(a, specks, keep_ratio=0.01, solid=64, edge=3):
 
 
 def prepare(path, factor, specks, hat=None):
-    """factor：按原图像素乘 BASE * factor；hat 不为 None 时改成按人物身高缩放（扣掉 hat 像素的帽子），见 STANDING"""
+    """factor：按原影像素乘 BASE * factor；hat 不為 None 時改成按人物身高縮放（扣掉 hat 畫素的帽子），見 STANDING"""
     im = Image.open(path).convert("RGBA")
     a = np.array(im)
     alpha = a[:, :, 3]
@@ -209,10 +209,10 @@ def prepare(path, factor, specks, hat=None):
     return canvas, removed
 
 
-# 头用底图的像素（2026-11-07）：有事问你的几张变化帧，Codex 每张画的眼睛都不一样，翻页时眼睛一直在变（用户说怪）。
-# 处理完以后把底图领口以上原样贴上去，只留变化帧领口以下的身子、手和书。按眼睛那一块对齐（小范围模板匹配），
-# 领口处 FEATHER 像素渐变过渡。表：变化帧 -> (底图, 领口在画布上的高度)
-HEAD_FROM = {}   # 有事问你用过（第四轮），翻页去掉后空着
+# 頭用底圖的畫素（2026-11-07）：有事問你的幾張變化幀，Codex 每張畫的眼睛都不一樣，翻頁時眼睛一直在變（使用者說怪）。
+# 處理完以後把底圖領口以上原樣貼上去，只留變化幀領口以下的身子、手和書。按眼睛那一塊對齊（小範圍模板匹配），
+# 領口處 FEATHER 畫素漸變過渡。表：變化幀 -> (底圖, 領口在畫布上的高度)
+HEAD_FROM = {}   # 有事問你用過（第四輪），翻頁去掉後空著
 FEATHER = 10
 
 
@@ -223,10 +223,10 @@ def _on_white(im):
 
 
 def head_offset(base, var, cut):
-    """var 相对 base 要挪多少（dx, dy）才让眼睛那一块重合；两张都按画布中心比"""
+    """var 相對 base 要挪多少（dx, dy）才讓眼睛那一塊重合；兩張都按畫布中心比"""
     gb, gv = _on_white(base), _on_white(var)
     cb, cv = base.width // 2, var.width // 2
-    y0, y1 = int(cut * 0.52), int(cut * 0.88)          # 眼睛那一带
+    y0, y1 = int(cut * 0.52), int(cut * 0.88)          # 眼睛那一帶
     t = gb[y0:y1, cb - 110: cb + 110]; t = t - t.mean(); tn = np.sqrt((t * t).sum())
     best = (-2, 0, 0)
     for dy in range(-16, 17):
@@ -252,7 +252,7 @@ def paste_head(var_path, base_path, cut):
         for x in range(W):
             sx = x - dx - (W // 2 - base.width // 2)
             if 0 <= sx < base.width: row[x] = b[sy, sx]
-        # 预乘透明度再混合，边缘不发灰
+        # 預乘透明度再混合，邊緣不發灰
         pa, pb = v[y, :, 3:4] / 255, row[:, 3:4] / 255
         a = pb * k + pa * (1 - k)
         rgb = np.where(a > 0, (row[:, :3] * pb * k + v[y, :, :3] * pa * (1 - k)) / np.maximum(a, 1e-6), 0)
@@ -261,10 +261,10 @@ def paste_head(var_path, base_path, cut):
     return c, dx, dy
 
 
-# 拼底图（2026-11-07）：有事问你原来的底图书举得高、有点斜，四张变化帧（照着它改出来的）书都放低、放平了一截，翻页时书上下跳。
-# 改成用变化帧拼底图：左半边取左手托着书边的那张、右半边取右手托着书边的那张，书脊处 COMPOSE_FEATHER 像素渐变。头在 HEAD_FROM 里已经贴好。
-# 表：输出 -> (左半边, 右半边)
-COMPOSE = {}   # 有事问你用过（第四轮），翻页去掉后空着
+# 拼底圖（2026-11-07）：有事問你原來的底圖書舉得高、有點斜，四張變化幀（照著它改出來的）書都放低、放平了一截，翻頁時書上下跳。
+# 改成用變化幀拼底圖：左半邊取左手托著書邊的那張、右半邊取右手托著書邊的那張，書脊處 COMPOSE_FEATHER 畫素漸變。頭在 HEAD_FROM 裡已經貼好。
+# 表：輸出 -> (左半邊, 右半邊)
+COMPOSE = {}   # 有事問你用過（第四輪），翻頁去掉後空著
 COMPOSE_FEATHER = 24
 
 
@@ -275,7 +275,7 @@ def compose_halves(left_path, right_path, dest):
         c = Image.new("RGBA", (W, HEIGHT), (0, 0, 0, 0)); c.paste(im, ((W - im.width) // 2, 0)); return np.array(c).astype(float)
     a, b = pad(L), pad(R)
     f = COMPOSE_FEATHER
-    k = np.clip((np.arange(W) - (W // 2 - f)) / (2 * f), 0, 1)[None, :, None]   # 0 = 左半边那张，1 = 右半边那张
+    k = np.clip((np.arange(W) - (W // 2 - f)) / (2 * f), 0, 1)[None, :, None]   # 0 = 左半邊那張，1 = 右半邊那張
     pa, pb = a[..., 3:4] / 255, b[..., 3:4] / 255
     al = pa * (1 - k) + pb * k
     rgb = np.where(al > 0, (a[..., :3] * pa * (1 - k) + b[..., :3] * pb * k) / np.maximum(al, 1e-6), 0)
@@ -304,10 +304,10 @@ def main():
     chars = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "characters", "claude")
     ap.add_argument("--out", default=chars)
     ap.add_argument("--sheet")
-    ap.add_argument("--only", help="只处理这几张（输出名，逗号分隔），例如 --only listening,reading")
+    ap.add_argument("--only", help="只處理這幾張（輸出名，逗號分隔），例如 --only listening,reading")
     args = ap.parse_args()
     only = set(args.only.split(",")) if args.only else None
-    # 碰边一套的旧原图（SPRITES）已被 SEQUENCE 取代：同名输出以 SEQUENCE 为准
+    # 碰邊一套的舊原圖（SPRITES）已被 SEQUENCE 取代：同名輸出以 SEQUENCE 為準
     seq_names = {name for name, _, _ in SEQUENCE.values()}
     jobs = [(src, name, factor, specks, None) for src, (name, factor, specks) in SPRITES.items() if name not in seq_names]
     jobs += [(src, name, None, specks, hat) for src, (name, hat, specks) in STANDING.items() if name not in seq_names]
@@ -327,7 +327,7 @@ def main():
         im.save(dest, "WEBP", quality=92, method=6)
         outputs.append(dest)
         print(f"{name}: {im.width}x{im.height}, removed {len(removed)} piece(s) {removed}")
-    # 头的来源每次都从底图的原图重新处理一份（磁盘上的底图可能已经被 COMPOSE 换成拼出来的了）
+    # 頭的來源每次都從底圖的原圖重新處理一份（磁碟上的底圖可能已經被 COMPOSE 換成拼出來的了）
     import tempfile
     heads = {}
     def head_source(base):
@@ -349,7 +349,7 @@ def main():
         if os.path.exists(lp) and os.path.exists(rp):
             dest = os.path.join(args.out, name + ".webp")
             compose_halves(lp, rp, dest)
-            # 两半的头各自对齐过、可能差一两个像素：拼完再贴一次原底图的头，脸不会在中线错开
+            # 兩半的頭各自對齊過、可能差一兩個畫素：拼完再貼一次原底圖的頭，臉不會在中線錯開
             cut = next((c for n, (b, c) in HEAD_FROM.items() if b == name), None)
             if cut: paste_head(dest, head_source(name), cut)
             print(f"{name}: composed from {left} (left) + {right} (right), head from the original {name}")

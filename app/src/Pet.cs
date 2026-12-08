@@ -20,14 +20,14 @@ using Forms = System.Windows.Forms;
 namespace Claudia
 {
     /// <summary>
-    /// 桌宠本体：透明、不抢焦点的窗口承载 web/index.html，跟随 Claude 主窗口。
-    /// 读取 Claude 插件的状态与额度，管理互动、托盘、通知及设置。
-    /// 窗口是 DirectHost（2026-11-22 照 CrossPet 换的）：网页由系统直接合成，逐像素半透明（柔和边缘、光晕），
-    /// 换屏换缩放跟着走，画面也不经界面线程。以前的 WPF 透明窗口 + WebView2CompositionControl 为什么换掉，见 DirectHost.cs
+    /// 桌寵本體：透明、不搶焦點的視窗承載 web/index.html，跟隨 Claude 主視窗。
+    /// 讀取 Claude 外掛的狀態與額度，管理互動、系統匣、通知及設定。
+    /// 視窗是 DirectHost（2026-11-22 照 CrossPet 換的）：網頁由系統直接合成，逐畫素半透明（柔和邊緣、光暈），
+    /// 換屏換縮放跟著走，畫面也不經介面執行緒。以前的 WPF 透明視窗 + WebView2CompositionControl 為什麼換掉，見 DirectHost.cs
     /// </summary>
     sealed partial class Pet
     {
-        CoreWebView2Environment env;   // 浏览器进程崩溃后要换一个新的（见 RecoverWeb）
+        CoreWebView2Environment env;   // 瀏覽器程序崩潰後要換一個新的（見 RecoverWeb）
         public DirectHost Host { get; private set; }
         WebView2 web;
         readonly Dispatcher ui = Dispatcher.CurrentDispatcher;
@@ -35,7 +35,7 @@ namespace Claudia
         bool ready;
         string current;
         bool paused;
-        public bool Paused                     // 开发者控制台测试时，先不把真实 AI 的状态交给桌宠
+        public bool Paused                     // 開發者控制台測試時，先不把真實 AI 的狀態交給桌寵
         {
             get => paused;
             set => paused = value;
@@ -44,59 +44,59 @@ namespace Claudia
         readonly Dictionary<string, string> stamps = new Dictionary<string, string>();
         Forms.NotifyIcon tray;
         SettingsWindow settings;
-        const double BaseWidth = 380, BaseHeight = 362;   // 380：派活里左边的小人跑到最远时 330 还会被切掉（2026-11-26）；之前 260 → 330 是为了派活的小布偶（2026-11-24）
-        // 文字大小：网页按「人物大小、文字大小」算出的画布（网页 CSS 尺寸），窗口 = 画布 × 人物大小（app/web/text-size.js）
+        const double BaseWidth = 380, BaseHeight = 362;   // 380：派任務裡左邊的小人跑到最遠時 330 還會被切掉（2026-11-26）；之前 260 → 330 是為了派任務的小布偶（2026-11-24）
+        // 文字大小：網頁按「人物大小、文字大小」算出的畫布（網頁 CSS 尺寸），視窗 = 畫布 × 人物大小（app/web/text-size.js）
         double pageW = BaseWidth, pageH = BaseHeight;
-        double pageFoot = 62;      // 画布底栏高（网页像素）
-        double shownFootPx;        // 窗口现在的底栏在屏幕上多高（物理像素）；0 = 还没按画布设过
+        double pageFoot = 62;      // 畫布底欄高（網頁畫素）
+        double shownFootPx;        // 視窗現在的底欄在螢幕上多高（物理畫素）；0 = 還沒按畫布設過
 
         public Pet(CoreWebView2Environment env) { this.env = env; }
 
-        // ---------------- 启动 ----------------
+        // ---------------- 啟動 ----------------
         public void Start()
         {
-            if (LeaderLock != null) Store.SyncResources();   // 启动时就是负责人：素材由它同步
-            // 先看一眼 Claude 在不在：独立运行时 Claude 没开就从桌面上开始，开着就直接进窗口，不先在桌面上闪一下
+            if (LeaderLock != null) Store.SyncResources();   // 啟動時就是負責人：素材由它同步
+            // 先看一眼 Claude 在不在：獨立執行時 Claude 沒開就從桌面上開始，開著就直接進視窗，不先在桌面上閃一下
             claudePids = FollowNative.ClaudeAppPids();
             claudeHwnd = claudePids.Count > 0 ? FollowNative.FindClaudeMain(claudePids) : IntPtr.Zero;
             wasStandalone = Store.Standalone;
             desktopMode = WantDesktop();
-            Store.Log($"运行方式：{(wasStandalone ? "独立运行" : "跟着 Claude")}，{(desktopMode ? "待在桌面上" : "待在 Claude 窗口里")}");
+            Store.Log($"執行方式：{(wasStandalone ? "獨立執行" : "跟著 Claude")}，{(desktopMode ? "待在桌面上" : "待在 Claude 視窗裡")}");
             current = Store.Settings.TryGetValue("character", out var c) && c is string s ? s : "claude";
 
-            // 先放屏幕外，拿到窗口句柄后按像素摆到保存的位置（大小在 HandleCreated 里按当时所在屏幕的缩放重设）
+            // 先放螢幕外，拿到視窗控制代碼後按畫素擺到儲存的位置（大小在 HandleCreated 裡按當時所在螢幕的縮放重設）
             Host = new DirectHost(Store.AppName, (int)Math.Round(BaseWidth * Scale), (int)Math.Round(BaseHeight * Scale));
             web = Host.Web;
-            Host.MessageHook = HotKeyHook;   // 快捷键只有负责人注册（RegisterHideHotKey），别的几只收不到 WM_HOTKEY
-            Host.RawMessage += AppBarMessage;   // 全屏打开 / 关闭的通知（Pet.Fullscreen）
+            Host.MessageHook = HotKeyHook;   // 快速鍵只有負責人註冊（RegisterHideHotKey），別的幾隻收不到 WM_HOTKEY
+            Host.RawMessage += AppBarMessage;   // 全螢幕開啟 / 關閉的通知（Pet.Fullscreen）
             Host.HandleCreated += (_, __) =>
             {
                 hwnd = Host.Handle;
                 ResizeHost(Scale);
                 RestorePosition();
                 RegisterHideHotKey();
-                RegisterAppBar();   // 全屏打开 / 关闭时系统来通知（Pet.Fullscreen）
+                RegisterAppBar();   // 全螢幕開啟 / 關閉時系統來通知（Pet.Fullscreen）
                 Host.ForcePassThrough = ClickThrough;
             };
-            // 拖动 / 单击 / 右键：网页收到鼠标后交给外壳（pointer 消息，见 Pet.Mouse.cs 的 HandlePointer）；
-            // 鼠标只在桌宠本体、气泡、名牌、额度上才接（hitRects，见 UpdateHitRects），窗口其余地方穿过去，点击直接落到后面的窗口
-            // 换了系统缩放（改了缩放、拖到缩放不同的另一块屏幕）：窗口按新缩放重设物理像素大小，脚底不动。网页控件自己跟着缩放走，不用再逼它对齐
+            // 拖曳 / 按一下 / 右鍵：網頁收到滑鼠後交給外殼（pointer 訊息，見 Pet.Mouse.cs 的 HandlePointer）；
+            // 滑鼠只在桌寵本體、氣泡、名牌、額度上才接（hitRects，見 UpdateHitRects），視窗其餘地方穿過去，點選直接落到後面的視窗
+            // 換了系統縮放（改了縮放、拖到縮放不同的另一塊螢幕）：視窗按新縮放重設物理畫素大小，腳底不動。網頁控制元件自己跟著縮放走，不用再逼它對齊
             Host.DpiScaleChanged += (_, __) => ui.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
             {
-                Store.Log($"系统缩放变了：现在 {Math.Round(Host.DpiScale * 100)}%");
-                lastMotionPosition = null;   // 换屏时系统可能已重新摆放窗口
+                Store.Log($"系統縮放變了：現在 {Math.Round(Host.DpiScale * 100)}%");
+                lastMotionPosition = null;   // 換屏時系統可能已重新擺放視窗
                 ApplyScale(shownScale > 0 ? shownScale : Scale, Anchor.Feet);
             }));
             Host.Load += async (_, __) => await InitWeb();
             Host.Show();
 
-            // 负责人（托盘、快捷键、通知、多开名单都归它，见 PetHub.cs）：启动时抢到了锁就当，不然连上它
+            // 負責人（系統匣、快速鍵、通知、多開名單都歸它，見 PetHub.cs）：啟動時搶到了鎖就當，不然連上它
             if (LeaderLock != null) BecomeLeader();
             else { hub = new PetHubClient(this); hub.Start(); }
 
             Every(TimeSpan.FromMilliseconds(300), Poll);
             StartFollow();
-            // 锁屏时动画全停（看不见还在画，白白耗电）
+            // 鎖定螢幕時動畫全停（看不見還在畫，白白耗電）
             SystemEvents.SessionSwitch += (_, e) =>
             {
                 if (e.Reason == SessionSwitchReason.SessionLock || e.Reason == SessionSwitchReason.SessionUnlock)
@@ -112,7 +112,7 @@ namespace Claudia
         static void Every(TimeSpan t, Action a)
         {
             var timer = new DispatcherTimer { Interval = t };
-            timer.Tick += (_, __) => { try { a(); } catch (Exception e) { Store.Log("定时任务出错: " + e); } };
+            timer.Tick += (_, __) => { try { a(); } catch (Exception e) { Store.Log("定時任務出錯: " + e); } };
             timer.Start();
         }
 
@@ -130,31 +130,31 @@ namespace Claudia
                 core.Settings.IsZoomControlEnabled = false;
                 core.Settings.IsStatusBarEnabled = false;
                 web.ZoomFactor = Scale * zoomFix;
-                // 网页进程 / 浏览器进程崩溃（显卡驱动、系统睡眠醒来、内存不够时偶尔会）：不处理的话她就一直停住，
-                // 之后每次调网页都报「控件已失效」
+                // 網頁程序 / 瀏覽器程序崩潰（顯示卡驅動、系統睡眠醒來、記憶體不夠時偶爾會）：不處理的話她就一直停住，
+                // 之後每次調網頁都報「控制元件已失效」
                 core.ProcessFailed += (_, a) => ui.BeginInvoke(new Action(() => _ = RecoverWeb(a.ProcessFailedKind)));
                 core.NavigationCompleted += async (_, a) =>
                 {
                     ready = false;
-                    if (!a.IsSuccess) { Store.Log("桌宠页面加载失败: " + a.WebErrorStatus); return; }
+                    if (!a.IsSuccess) { Store.Log("桌寵頁面載入失敗: " + a.WebErrorStatus); return; }
                     LoadCharacters();
-                    await core.ExecuteScriptAsync($"init({ManifestJson}); setCharacter({Q(current)}, true); setAuraMode({Q(AuraMode)}); setShowName({(ShowName ? "true" : "false")}); setQuotaStyle({Q(QuotaStyle)}); setBehavior({Store.Json.Serialize(BehaviorState())}); setPointerBridge(true)");   // 鼠标由网页交给外壳（见 HandlePointer）
-                    // 刚更新完（上次打开的是别的版本）：让她说一声
+                    await core.ExecuteScriptAsync($"init({ManifestJson}); setCharacter({Q(current)}, true); setAuraMode({Q(AuraMode)}); setShowName({(ShowName ? "true" : "false")}); setQuotaStyle({Q(QuotaStyle)}); setBehavior({Store.Json.Serialize(BehaviorState())}); setPointerBridge(true)");   // 滑鼠由網頁交給外殼（見 HandlePointer）
+                    // 剛更新完（上次開啟的是別的版本）：讓她說一聲
                     var last = Store.Settings.TryGetValue("lastVersion", out var lv) ? lv as string : null;
-                    // 「新功能」页看到哪一版了（设置里的小红点用）：没记过时，老用户按上次的版本算（有没看过的就亮），新安装按当前版本（不亮）。要在下面改掉 lastVersion 之前记
+                    // 「新功能」頁看到哪一版了（設定裡的小紅點用）：沒記過時，老使用者按上次的版本算（有沒看過的就亮），新安裝按當前版本（不亮）。要在下面改掉 lastVersion 之前記
                     if (!(Store.Settings.TryGetValue("whatsNewSeen", out var wn) && wn is string)) { Store.Settings["whatsNewSeen"] = last ?? Store.Version; Store.SaveSettings(); }
                     if (last != Store.Version) { Store.Settings["lastVersion"] = Store.Version; Store.SaveSettings(); }
                     ready = true;
                     UpdateHitRects();
                     UpdatePageHidden();
-                    if (RenderRecovery.Ready()) tray?.ShowBalloonTip(6000, Store.AppName, "上次画面出了问题，现已重新打开。", Forms.ToolTipIcon.Info);
-                    ApplySizes(anchor: Anchor.Corner);   // 解锁过文字大小的：按画布重设窗口，左上角不动（锁着的尺寸不变）
+                    if (RenderRecovery.Ready()) tray?.ShowBalloonTip(6000, Store.AppName, "上次畫面出了問題，現已重新開啟。", Forms.ToolTipIcon.Info);
+                    ApplySizes(anchor: Anchor.Corner);   // 解鎖過文字大小的：按畫布重設視窗，左上角不動（鎖著的尺寸不變）
                     stamps.Clear();
                     Poll();
-                    // 网页重新加载了：会话状态重放一遍（负责人自己扫的、别的几只收到的都在 sessionBook 里）
+                    // 網頁重新載入了：工作階段狀態重放一遍（負責人自己掃的、別的幾隻收到的都在 sessionBook 裡）
                     if (sessionBook.Count > 0) Js($"setSessionStates('claude', {Store.Json.Serialize(sessionBook.Values)})");
                 };
-                // 立绘加载失败时网页发消息过来：记进日志（每次启动最多 5 条），便于定位加载问题
+                // 立繪載入失敗時網頁發訊息過來：記進記錄檔（每次啟動最多 5 條），便於定位載入問題
                 core.WebMessageReceived += (_, a) =>
                 {
                     try
@@ -165,15 +165,15 @@ namespace Claudia
                             if (core == web?.CoreWebView2) { hitRects = regions; UpdateHitRects(); }
                             return;
                         }
-                        if (core == web?.CoreWebView2 && HandlePointer(m)) return;   // 按下 / 拖动 / 单击 / 右键（见 Pet.Mouse.cs）
+                        if (core == web?.CoreWebView2 && HandlePointer(m)) return;   // 按下 / 拖曳 / 按一下 / 右鍵（見 Pet.Mouse.cs）
                         if (m.TryGetValue("motion", out var mm) && mm is Dictionary<string, object> movement) { AcceptMotion(movement); return; }
                         if (m.ContainsKey("walk")) { HandleWalk(m["walk"] as Dictionary<string, object>); return; }
-                        // 网页脚本出错：记进日志（每次启动最多 20 条）
-                        if (m.TryGetValue("jsError", out var je)) { if (jsErrors++ < 20) Store.Log("网页脚本出错: " + je); return; }
-                        if (m.TryGetValue("videoError", out var ve)) { if (videoErrors++ < 30) Store.Log("视频出错: " + ve); return; }   // 网页重读 / 改播待机，见 sheet-player.js 的 videoTrouble
+                        // 網頁指令碼出錯：記進記錄檔（每次啟動最多 20 條）
+                        if (m.TryGetValue("jsError", out var je)) { if (jsErrors++ < 20) Store.Log("網頁指令碼出錯: " + je); return; }
+                        if (m.TryGetValue("videoError", out var ve)) { if (videoErrors++ < 30) Store.Log("影片出錯: " + ve); return; }   // 網頁重讀 / 改播待機，見 sheet-player.js 的 videoTrouble
                         if (imageErrors >= 5 || !m.TryGetValue("imageError", out var src)) return;
                         imageErrors++;
-                        Store.Log($"立绘加载失败: {src}");
+                        Store.Log($"立繪載入失敗: {src}");
                     }
                     catch { }
                 };
@@ -181,20 +181,20 @@ namespace Claudia
             }
             catch (Exception e)
             {
-                Store.Log("WebView2 初始化失败: " + e);
-                MessageBox.Show("桌宠画面启动失败：\n" + e.Message + "\n\n日志：" + Path.Combine(Store.Data, "windows.log"), Store.AppName);
+                Store.Log("WebView2 初始化失敗: " + e);
+                MessageBox.Show("桌寵畫面啟動失敗：\n" + e.Message + "\n\n記錄檔：" + Path.Combine(Store.Data, "windows.log"), Store.AppName);
             }
         }
 
         readonly List<DateTime> crashes = new List<DateTime>();
-        /// <summary>WebView2 崩溃后恢复：网页进程挂了就重新加载；浏览器进程挂了控件就废了，换新的环境和控件重来。
-        /// 显卡进程挂了 WebView2 会自己重启，不用管。10 分钟内最多恢复 3 次，免得一直崩一直重来</summary>
+        /// <summary>WebView2 崩潰後恢復：網頁程序掛了就重新載入；瀏覽器程序掛了控制元件就廢了，換新的環境和控制元件重來。
+        /// 顯示卡程序掛了 WebView2 會自己重啟，不用管。10 分鐘內最多恢復 3 次，免得一直崩一直重來</summary>
         async Task RecoverWeb(CoreWebView2ProcessFailedKind kind)
         {
-            Store.Log("WebView2 进程崩溃: " + kind);
+            Store.Log("WebView2 程序崩潰: " + kind);
             if (kind == CoreWebView2ProcessFailedKind.GpuProcessExited) return;
             crashes.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes > 10);
-            if (crashes.Count >= 3) { Store.Log("10 分钟内崩溃太多次，不再自动恢复"); return; }
+            if (crashes.Count >= 3) { Store.Log("10 分鐘內崩潰太多次，不再自動恢復"); return; }
             crashes.Add(DateTime.UtcNow);
             ready = false;
             try
@@ -204,18 +204,18 @@ namespace Claudia
                     web.CoreWebView2.Reload();
                     return;
                 }
-                var old = Host.ReplaceWeb();   // 浏览器进程挂了控件就废了：窗口里换一个新的网页控件
+                var old = Host.ReplaceWeb();   // 瀏覽器程序掛了控制元件就廢了：視窗裡換一個新的網頁控制元件
                 web = Host.Web;
                 try { old.Dispose(); } catch { }
                 env = await CoreWebView2Environment.CreateAsync(null, Store.WebViewDir);
                 await InitWeb();
-                Store.Log("WebView2 已恢复");
+                Store.Log("WebView2 已恢復");
             }
-            catch (Exception e) { Store.Log("WebView2 恢复失败: " + e); }
+            catch (Exception e) { Store.Log("WebView2 恢復失敗: " + e); }
         }
 
-        /// <summary>两个虚拟域名：程序自带的网页（安装目录\web，文件夹映射）、角色立绘（数据目录\characters，程序自己读文件，
-        /// 不能用文件夹映射，原因见 SpriteResources）。只在网页的域名里导航，外部网页一律不开</summary>
+        /// <summary>兩個虛擬域名：程式自帶的網頁（安裝目錄\web，資料夾對映）、角色立繪（資料目錄\characters，程式自己讀檔案，
+        /// 不能用資料夾對映，原因見 SpriteResources）。只在網頁的域名裡導航，外部網頁一律不開</summary>
         public static void Map(CoreWebView2 core)
         {
             core.SetVirtualHostNameToFolderMapping(Store.AppHost, Path.Combine(Store.Install, "web"), CoreWebView2HostResourceAccessKind.Allow);
@@ -224,9 +224,9 @@ namespace Claudia
             core.NewWindowRequested += (_, a) => a.Handled = true;
         }
 
-        List<(string id, string name)> characters = new List<(string id, string name)>();   // 当前素材清单中的角色
+        List<(string id, string name)> characters = new List<(string id, string name)>();   // 當前素材清單中的角色
         Dictionary<string, object> manifest;
-        /// <summary>扫一遍角色目录（素材、character.json），整份交给网页的清单也跟着换</summary>
+        /// <summary>掃一遍角色目錄（素材、character.json），整份交給網頁的清單也跟著換</summary>
         public void LoadCharacters()
         {
             manifest = Store.Manifest();
@@ -240,7 +240,7 @@ namespace Claudia
                               .Select(kv => (kv.Key, (kv.Value as Dictionary<string, object>)?["name"] as string ?? kv.Key)).ToList();
             if (!characters.Any(c => c.id == current)) current = characters.FirstOrDefault().id ?? "claude";
         }
-        /// <summary>改了名字：只换清单里这一个名字，不重扫素材（2026-11-27）</summary>
+        /// <summary>改了名字：只換清單裡這一個名字，不重掃素材（2026-11-27）</summary>
         void RefreshCharacterName(string cid)
         {
             if (!(manifest?["characters"] is Dictionary<string, object> chars) || !chars.TryGetValue(cid, out var v) || !(v is Dictionary<string, object> info))

@@ -8,15 +8,15 @@ using System.Threading;
 namespace Claudia
 {
     /// <summary>
-    /// claudia-pet.exe --ensure：Claude Code 插件、桌面端 MCP 用它把桌宠叫出来。
-    /// 已经在跑就什么都不做；你从菜单退出过、而 Claude 是在那之前就开着的，也不开（等 Claude 重开或重启电脑）。
-    /// 用 CREATE_BREAKAWAY_FROM_JOB 起一个独立的进程：插件和 MCP 都是 Claude 的子进程，Claude 重启 / 更新时会连带清掉它们的整棵进程树，
-    /// 桌宠不能跟着被清掉（她自己会在 Claude 关掉后退出，见 Pet.Follow.cs）。
+    /// claudia-pet.exe --ensure：Claude Code 外掛、桌面端 MCP 用它把桌寵叫出來。
+    /// 已經在跑就什麼都不做；你從選單退出過、而 Claude 是在那之前就開著的，也不開（等 Claude 重開或重啟電腦）。
+    /// 用 CREATE_BREAKAWAY_FROM_JOB 起一個獨立的程序：外掛和 MCP 都是 Claude 的子程序，Claude 重啟 / 更新時會連帶清掉它們的整棵程序樹，
+    /// 桌寵不能跟著被清掉（她自己會在 Claude 關掉後退出，見 Pet.Follow.cs）。
     /// </summary>
     static class Ensure
     {
         public static string MutexName => @"Local\Claudia-" + Environment.UserName;
-        /// <summary>由 Claude 叫出来的带这个参数，自己双击打开的没有：第一次运行时据此选运行方式（见 Program）</summary>
+        /// <summary>由 Claude 叫出來的帶這個引數，自己按兩下開啟的沒有：第一次執行時據此選執行方式（見 Program）</summary>
         public const string ByClaudeArg = "--by-claude";
 
         public static bool PetRunning()
@@ -26,21 +26,21 @@ namespace Claudia
             catch (UnauthorizedAccessException) { return true; }
         }
 
-        /// <summary>返回这次的结果（写进日志，排查「为什么没出来」用）</summary>
+        /// <summary>返回這次的結果（寫進記錄檔，排查「為什麼沒出來」用）</summary>
         public static string Run()
         {
-            if (PetRunning()) return "已经在跑";
+            if (PetRunning()) return "已經在跑";
             var quit = Pet.UserQuitFlag;
             if (File.Exists(quit))
             {
                 var quitAt = File.GetLastWriteTimeUtc(quit);
                 var claudeAt = ClaudeStartedAt();
-                if (claudeAt == null || claudeAt <= quitAt) return "不打开：你从菜单退出过，这个 Claude 是在那之前就开着的";
+                if (claudeAt == null || claudeAt <= quitAt) return "不開啟：你從選單退出過，這個 Claude 是在那之前就開著的";
             }
             return Launch(Process.GetCurrentProcess().MainModule.FileName, ByClaudeArg);
         }
 
-        /// <summary>Claude 桌面端最早的那个进程是什么时候开的（UTC）；没开返回 null</summary>
+        /// <summary>Claude 桌面端最早的那個程序是什麼時候開的（UTC）；沒開返回 null</summary>
         static DateTime? ClaudeStartedAt()
         {
             DateTime? first = null;
@@ -72,16 +72,16 @@ namespace Claudia
         {
             var cmd = $"\"{exe}\"" + (args == "" ? "" : " " + args);
             var dir = Path.GetDirectoryName(exe);
-            foreach (var flags in new[] { CREATE_BREAKAWAY_FROM_JOB | CREATE_NEW_PROCESS_GROUP, CREATE_NEW_PROCESS_GROUP })   // 进程组不许脱离时退回普通启动
+            foreach (var flags in new[] { CREATE_BREAKAWAY_FROM_JOB | CREATE_NEW_PROCESS_GROUP, CREATE_NEW_PROCESS_GROUP })   // 程序組不許脫離時退回普通啟動
             {
                 var si = new STARTUPINFO { cb = Marshal.SizeOf(typeof(STARTUPINFO)) };
                 if (CreateProcessW(null, cmd, IntPtr.Zero, IntPtr.Zero, false, flags, IntPtr.Zero, dir, ref si, out var pi))
                 {
                     CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
-                    return (flags & CREATE_BREAKAWAY_FROM_JOB) != 0 ? $"已打开（独立进程 {pi.dwProcessId}）" : $"已打开（进程 {pi.dwProcessId}，没能脱离 Claude 的进程组）";
+                    return (flags & CREATE_BREAKAWAY_FROM_JOB) != 0 ? $"已開啟（獨立程序 {pi.dwProcessId}）" : $"已開啟（程序 {pi.dwProcessId}，沒能脫離 Claude 的程序組）";
                 }
             }
-            return "打开失败：错误 " + Marshal.GetLastWin32Error();
+            return "開啟失敗：錯誤 " + Marshal.GetLastWin32Error();
         }
     }
 }

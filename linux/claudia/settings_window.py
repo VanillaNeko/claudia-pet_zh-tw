@@ -1,6 +1,6 @@
-"""设置窗口（右键「设置…」）：加载 web/settings.html。
-页面 postMessage 发 {cmd, ...}，Pet.handle_settings 改完设置后用 push 把最新状态推回页面。
-2026-11-27 从 GTK 换成 Qt（和桌宠同一套 Qt WebEngine）。"""
+"""設定視窗（右鍵「設定…」）：載入 web/settings.html。
+頁面 postMessage 發 {cmd, ...}，Pet.handle_settings 改完設定後用 push 把最新狀態推回頁面。
+2026-11-27 從 GTK 換成 Qt（和桌寵同一套 Qt WebEngine）。"""
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtWidgets import QVBoxLayout, QWidget
@@ -24,7 +24,7 @@ class SettingsWindow:
         self.loaded = False
         self.pending_tab = None
         w = self.window = _Window(self.on_destroy)
-        w.setWindowTitle(store.APP_NAME + " 设置")
+        w.setWindowTitle(store.APP_NAME + " 設定")
         w.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         icon = store.INSTALL / "icon" / "AppIcon.png"
         if icon.exists():
@@ -44,7 +44,7 @@ class SettingsWindow:
         try:
             self.pet.handle_settings(msg)
         except Exception as e:
-            store.log("设置出错: " + repr(e))
+            store.log("設定出錯: " + repr(e))
 
     def on_load(self, ok=True):
         self.loaded = True

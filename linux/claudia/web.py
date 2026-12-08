@@ -1,13 +1,13 @@
-"""网页控件：Qt WebEngine（Chromium 内核，和 Windows 版的 WebView2 同一个内核）。
+"""網頁控制元件：Qt WebEngine（Chromium 核心，和 Windows 版的 WebView2 同一個核心）。
 
-2026-11-27 从 WebKitGTK 换过来：这台虚拟机上实测，WebKitGTK 经 GStreamer 解透明 VP9 时好时坏（派活每次失败）、
-连着换视频会整页卡死，同一个页面播视频 CPU 23～28%；Qt WebEngine 32/32、157 段连播都正常，CPU 5～6%。
+2026-11-27 從 WebKitGTK 換過來：這臺虛擬機器上實測，WebKitGTK 經 GStreamer 解透明 VP9 時好時壞（派任務每次失敗）、
+連著換影片會整頁卡死，同一個頁面播影片 CPU 23～28%；Qt WebEngine 32/32、157 段連播都正常，CPU 5～6%。
 
-- 自定义协议 claudia://：app 主机给安装目录/web 里的网页，data 主机给数据目录里的立绘和视频（规则见 store.resolve_sprite）。
-  只在这两个地址里导航，外部网页一律不开。
-- 网页里的 window.chrome.webview.postMessage(…) 是 WebView2 的接口：注入一个同名的垫片，经 console 消息转给外壳
-  （带一个不会和普通日志撞上的前缀；不用 QWebChannel，免得网页一加载就发消息时通道还没连上）。
-- 协议要在 QApplication 之前注册：main.py 启动时先调 register_scheme()。
+- 自訂協議 claudia://：app 主機給安裝目錄/web 裡的網頁，data 主機給資料目錄裡的立繪和影片（規則見 store.resolve_sprite）。
+  只在這兩個地址裡導航，外部網頁一律不開。
+- 網頁裡的 window.chrome.webview.postMessage(…) 是 WebView2 的介面：注入一個同名的墊片，經 console 訊息轉給外殼
+  （帶一個不會和普通記錄檔撞上的字首；不用 QWebChannel，免得網頁一載入就發訊息時通道還沒連上）。
+- 協議要在 QApplication 之前註冊：main.py 啟動時先調 register_scheme()。
 """
 import json
 import mimetypes
@@ -35,7 +35,7 @@ _SHIM = """
 
 
 def register_scheme():
-    """claudia:// 当安全、可跨主机读取（网页在 app 主机、素材在 data 主机，视频要 fetch 成 blob）的本地协议。QApplication 之前调"""
+    """claudia:// 當安全、可跨主機讀取（網頁在 app 主機、素材在 data 主機，影片要 fetch 成 blob）的本地協議。QApplication 之前調"""
     s = QWebEngineUrlScheme(store.SCHEME.encode())
     s.setSyntax(QWebEngineUrlScheme.Syntax.Host)
     s.setFlags(QWebEngineUrlScheme.Flag.SecureScheme | QWebEngineUrlScheme.Flag.LocalAccessAllowed
@@ -62,8 +62,8 @@ class _Scheme(QWebEngineUrlSchemeHandler):
                     return job.fail(QWebEngineUrlRequestJob.Error.UrlNotFound)
                 return self._reply(job, hit[0].read_bytes(), hit[1])
             job.fail(QWebEngineUrlRequestJob.Error.UrlNotFound)
-        except Exception as e:  # 漏出去的异常会让请求一直挂着
-            store.log(f"读取 {url.toString()} 失败: {e}")
+        except Exception as e:  # 漏出去的異常會讓請求一直掛著
+            store.log(f"讀取 {url.toString()} 失敗: {e}")
             try:
                 job.fail(QWebEngineUrlRequestJob.Error.RequestFailed)
             except Exception:
@@ -71,7 +71,7 @@ class _Scheme(QWebEngineUrlSchemeHandler):
 
     @staticmethod
     def _reply(job, data, mime):
-        # 网页在 claudia://app、素材在 claudia://data，不同源：fetch 要响应里带 Access-Control-Allow-Origin（Qt 6.6 起能加响应头）
+        # 網頁在 claudia://app、素材在 claudia://data，不同源：fetch 要響應裡帶 Access-Control-Allow-Origin（Qt 6.6 起能加響應頭）
         if hasattr(job, "setAdditionalResponseHeaders"):
             try:
                 job.setAdditionalResponseHeaders({QByteArray(b"Access-Control-Allow-Origin"): QByteArray(b"*")})
@@ -88,7 +88,7 @@ _handler = None
 
 
 def profile():
-    """所有网页共用一个配置（同一个进程里的桌宠页和设置页）；本地存储放在这一只自己的目录里"""
+    """所有網頁共用一個配置（同一個程序裡的桌寵頁和設定頁）；本地儲存放在這一隻自己的目錄裡"""
     global _profile, _handler
     if _profile is not None:
         return _profile
@@ -123,12 +123,12 @@ class _Page(QWebEnginePage):
                 try:
                     self.on_message(msg)
                 except Exception as e:
-                    store.log("处理网页消息出错: " + repr(e))
+                    store.log("處理網頁訊息出錯: " + repr(e))
         elif os.environ.get("CLAUDIA_DEBUG"):
-            print(f"[网页] {message} ({source}:{line})", flush=True)
+            print(f"[網頁] {message} ({source}:{line})", flush=True)
 
     def acceptNavigationRequest(self, url, nav_type, is_main_frame):
-        # 只在自己的页面里导航；外部网页一律不开
+        # 只在自己的頁面裡導航；外部網頁一律不開
         return url.toString().startswith(f"{store.SCHEME}://{store.APP_HOST}/")
 
     def createWindow(self, _type):
@@ -136,14 +136,14 @@ class _Page(QWebEnginePage):
 
 
 class WebView(QWebEngineView):
-    """沿用原来 WebKitGTK 封装的几个方法名，外壳少改：load_uri / set_zoom_level / reload。
-    on_started()：开始加载；on_loaded(ok)：加载完；on_crash(reason)：网页进程挂了"""
+    """沿用原來 WebKitGTK 封裝的幾個方法名，外殼少改：load_uri / set_zoom_level / reload。
+    on_started()：開始載入；on_loaded(ok)：載入完；on_crash(reason)：網頁程序掛了"""
 
     def __init__(self, on_message, transparent=False, parent=None):
         super().__init__(parent)
         page = _Page(on_message, self)
         self.setPage(page)
-        self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)   # 不要网页自带的右键菜单
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)   # 不要網頁自帶的右鍵選單
         s = page.settings()
         s.setAttribute(QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture, False)
         s.setAttribute(QWebEngineSettings.WebAttribute.ShowScrollBars, False)
@@ -169,7 +169,7 @@ class WebView(QWebEngineView):
 
 
 def create(on_message, transparent=False):
-    """新建一个网页控件。on_message(dict) 收网页 postMessage 过来的消息"""
+    """新建一個網頁控制元件。on_message(dict) 收網頁 postMessage 過來的訊息"""
     return WebView(on_message, transparent)
 
 
@@ -179,13 +179,13 @@ def run_js(view, code):
     try:
         view.page().runJavaScript(code, 0)
     except Exception as e:
-        store.log("JS 出错: " + str(e))
+        store.log("JS 出錯: " + str(e))
 
 
 def eval_js(view, code, callback):
-    """执行脚本并把结果（JSON 能表示的值）交给 callback；出错交 None。
-    结果先在网页里 JSON.stringify 再取回，和原来 WebKitGTK 版一样拿到的是普通的 dict / list / 数字"""
-    # 用 eval 执行：表达式、多条语句（调试命令）都行，取最后一个表达式的值
+    """執行指令碼並把結果（JSON 能表示的值）交給 callback；出錯交 None。
+    結果先在網頁裡 JSON.stringify 再取回，和原來 WebKitGTK 版一樣拿到的是普通的 dict / list / 數字"""
+    # 用 eval 執行：表示式、多條語句（除錯指令）都行，取最後一個表示式的值
     wrapped = ("(function(){ try { const v = (0, eval)(" + json.dumps(code) + "); return v === undefined ? null : JSON.stringify(v) }"
                " catch (e) { return JSON.stringify({__error: String(e)}) } })()")
 
@@ -194,14 +194,14 @@ def eval_js(view, code, callback):
         try:
             value = json.loads(text) if isinstance(text, str) else None
             if isinstance(value, dict) and "__error" in value and len(value) == 1:
-                store.log("JS 求值出错: " + str(value["__error"]))
+                store.log("JS 求值出錯: " + str(value["__error"]))
                 value = None
         except Exception as e:
-            store.log("JS 求值出错: " + str(e))
+            store.log("JS 求值出錯: " + str(e))
         callback(value)
 
     try:
         view.page().runJavaScript(wrapped, 0, done)
     except Exception as e:
-        store.log("JS 出错: " + str(e))
+        store.log("JS 出錯: " + str(e))
         callback(None)

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- claudia-pet（Claude 娘桌宠 claudia）Windows 外壳，改自 CrossPet：WPF + WebView2，跑在 Windows 自带的 .NET Framework 4.8 上（用户不用另装运行库）。
-       AnyCPU 一个包同时支持 x64 和 ARM64。平时用 scripts/build.ps1 编（PowerShell 7 自带的 C# 编译器，不用装 .NET SDK）；装了 .NET SDK 也能 dotnet build -->
+  <!-- claudia-pet（Claude 娘桌寵 claudia）Windows 外殼，改自 CrossPet：WPF + WebView2，跑在 Windows 自帶的 .NET Framework 4.8 上（使用者不用另裝執行庫）。
+       AnyCPU 一個包同時支援 x64 和 ARM64。平時用 scripts/build.ps1 編（PowerShell 7 自帶的 C# 編譯器，不用裝 .NET SDK）；裝了 .NET SDK 也能 dotnet build -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
@@ -18,7 +18,7 @@
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <Product>claudia-pet</Product>
     <Company>claudia-pet</Company>
-    <Description>claudia-pet：Claude 娘桌宠</Description>
+    <Description>claudia-pet：Claude 娘桌寵</Description>
     <DebugType>none</DebugType>
   </PropertyGroup>
   <ItemGroup>

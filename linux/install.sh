@@ -1,14 +1,14 @@
 #!/bin/sh
-# 给当前用户安装 claudia-pet Linux 版（不需要 root）。
+# 給當前使用者安裝 claudia-pet Linux 版（不需要 root）。
 #
 #   sh linux/install.sh [--connect] [--no-extension] [--no-start]
 #
-# 程序装到 ~/.local/share/claudia-pet，命令 ~/.local/bin/claudia-pet，应用菜单里有「claudia-pet」。
-# 设置、日志和立绘在 ~/.claudia，重装不会丢。
-# --connect 同时接入 Claude Code 插件和 Claude 桌面端（MCP）；不加的话之后在右键「设置…」→「接入 Claude」里接入。
-# GNOME 桌面上还会装一个 GNOME Shell 扩展（让她能待在 Claude 窗口里），注销电脑、重新登录一次后生效；
-# --no-extension 不装它（她就只待在桌面上）。
-# 不加开机自启：接入后由 Claude 把她叫出来。
+# 程式裝到 ~/.local/share/claudia-pet，指令 ~/.local/bin/claudia-pet，應用選單裡有「claudia-pet」。
+# 設定、記錄檔和立繪在 ~/.claudia，重灌不會丟。
+# --connect 同時接入 Claude Code 外掛和 Claude 桌面端（MCP）；不加的話之後在右鍵「設定…」→「接入 Claude」裡接入。
+# GNOME 桌面上還會裝一個 GNOME Shell 擴充功能（讓她能待在 Claude 視窗裡），登出電腦、重新登入一次後生效；
+# --no-extension 不裝它（她就只待在桌面上）。
+# 不加開機自啟：接入後由 Claude 把她叫出來。
 set -eu
 
 SRC=$(cd "$(dirname "$0")/.." && pwd)
@@ -23,16 +23,16 @@ for a in "$@"; do
     --connect) CONNECT=1 ;;
     --no-start) START=0 ;;
     --no-extension) EXTENSION=0 ;;
-    *) echo "不认识的参数：$a" >&2; exit 2 ;;
+    *) echo "不認識的引數：$a" >&2; exit 2 ;;
   esac
 done
 
-# ---- 依赖 ----
-# 界面用 Qt（PySide6 + Qt WebEngine，和 Windows 版一样是 Chromium 内核；2026-11-27 从 WebKitGTK 换过来）。
-# PySide6 用 pip 装进单独的运行环境（约 670 MB，只第一次装时下载，重装程序不再下载）；GLib、D-Bus、通知仍用系统的 python3-gi。
+# ---- 依賴 ----
+# 介面用 Qt（PySide6 + Qt WebEngine，和 Windows 版一樣是 Chromium 核心；2026-11-27 從 WebKitGTK 換過來）。
+# PySide6 用 pip 裝進單獨的執行環境（約 670 MB，只第一次裝時下載，重灌程式不再下載）；GLib、D-Bus、通知仍用系統的 python3-gi。
 RUNTIME="${XDG_DATA_HOME:-$HOME/.local/share}/claudia-pet-runtime"
 missing=""
-LDCONFIG=$(command -v ldconfig || echo /sbin/ldconfig)   # 普通用户的 PATH 里常常没有 /sbin
+LDCONFIG=$(command -v ldconfig || echo /sbin/ldconfig)   # 普通使用者的 PATH 裡常常沒有 /sbin
 python3 -I -c 'import gi; from gi.repository import GLib, Gio' 2>/dev/null || missing="$missing python3-gi"
 python3 -c 'import venv, ensurepip' 2>/dev/null || missing="$missing python3-venv"
 for lib in libxcb-cursor.so.0:libxcb-cursor0 libxcb-icccm.so.4:libxcb-icccm4 libxcb-keysyms.so.1:libxcb-keysyms1 \
@@ -40,29 +40,29 @@ for lib in libxcb-cursor.so.0:libxcb-cursor0 libxcb-icccm.so.4:libxcb-icccm4 lib
   "$LDCONFIG" -p 2>/dev/null | grep -q "${lib%%:*}" || missing="$missing ${lib#*:}"
 done
 if [ -n "$missing" ]; then
-  echo "缺少运行库，请先装：" >&2
+  echo "缺少執行庫，請先裝：" >&2
   echo "  sudo apt install$missing libnotify-bin gir1.2-notify-0.7" >&2
   exit 1
 fi
 if ! "$RUNTIME/bin/python3" -I -c 'import PySide6.QtWebEngineWidgets, gi' 2>/dev/null; then
-  echo "第一次安装：下载界面库 PySide6（约 670 MB 解压后），装到 $RUNTIME ……"
+  echo "第一次安裝：下載介面庫 PySide6（約 670 MB 解壓後），裝到 $RUNTIME ……"
   rm -rf "$RUNTIME"
   python3 -m venv --system-site-packages "$RUNTIME"
-  "$RUNTIME/bin/pip" install --disable-pip-version-check -q "PySide6>=6.6,<7" || { echo "PySide6 没装上（网络？）。" >&2; rm -rf "$RUNTIME"; exit 1; }
-  "$RUNTIME/bin/python3" -I -c 'import PySide6.QtWebEngineWidgets, gi' || { echo "PySide6 装好了却用不了。" >&2; exit 1; }
+  "$RUNTIME/bin/pip" install --disable-pip-version-check -q "PySide6>=6.6,<7" || { echo "PySide6 沒裝上（網路？）。" >&2; rm -rf "$RUNTIME"; exit 1; }
+  "$RUNTIME/bin/python3" -I -c 'import PySide6.QtWebEngineWidgets, gi' || { echo "PySide6 裝好了卻用不了。" >&2; exit 1; }
 fi
 
-# ---- 复制 ----
+# ---- 複製 ----
 mkdir -p "$(dirname "$DST")" "$BIN" "$APPS"
 exec 9>"$DST.install.lock"
 if ! flock -n 9; then
-  echo "已有一个 claudia-pet 安装任务在运行。" >&2
+  echo "已有一個 claudia-pet 安裝任務在執行。" >&2
   exit 1
 fi
 OLD="$DST.old"
 for dir in "$DST" "$OLD"; do
   if [ -L "$dir" ] || { [ -e "$dir" ] && [ ! -x "$dir/linux/claudia-pet" ]; }; then
-    echo "安装路径不是 claudia-pet 安装目录：$dir" >&2
+    echo "安裝路徑不是 claudia-pet 安裝目錄：$dir" >&2
     exit 1
   fi
 done
@@ -76,8 +76,8 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
-# 物理参数表三端共用（web/physics.json）：缺项、范围不对就不装，免得装出去拖动不扔、Q 弹不压
-python3 -I - "$SRC/web/physics.json" <<'PY' || { echo "web/physics.json 缺项或范围不对，没有安装" >&2; exit 1; }
+# 物理參數列三端共用（web/physics.json）：缺項、範圍不對就不裝，免得裝出去拖曳不扔、Q 彈不壓
+python3 -I - "$SRC/web/physics.json" <<'PY' || { echo "web/physics.json 缺項或範圍不對，沒有安裝" >&2; exit 1; }
 import json, sys
 t = json.load(open(sys.argv[1], encoding="utf-8"))
 for k in ("throwPower", "gravity", "restitution", "groundFriction", "elasticity"):
@@ -94,7 +94,7 @@ cp "$SRC/linux/claudia-pet" "$SRC/linux/uninstall.sh" "$TMP/linux/"
 find "$TMP" -name __pycache__ -type d -prune -exec rm -rf {} +
 chmod +x "$TMP/linux/claudia-pet" "$TMP/linux/uninstall.sh"
 
-# 只请桌宠退出。MCP 使用同一程序入口，但不持有桌宠的实例锁。
+# 只請桌寵退出。MCP 使用同一程式入口，但不持有桌寵的執行個體鎖。
 if [ -x "$DST/linux/claudia-pet" ]; then "$DST/linux/claudia-pet" --quit >/dev/null 2>&1 || true; fi
 python3 -I - "${CLAUDIA_DATA_DIR:-$HOME/.claudia}/run" <<'PY'
 import fcntl
@@ -117,7 +117,7 @@ def busy(lock):
 deadline = time.monotonic() + 12
 while any(busy(lock) for lock in run.glob("*.lock")):
     if time.monotonic() >= deadline:
-        sys.exit("桌宠还在运行，安装目录未替换。")
+        sys.exit("桌寵還在執行，安裝目錄未替換。")
     time.sleep(.15)
 PY
 if [ -d "$OLD" ]; then rm -rf -- "$OLD"; fi
@@ -130,7 +130,7 @@ cat > "$APPS/claudia-pet.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=claudia-pet
-Comment=Claude 娘桌宠（非官方同人项目）
+Comment=Claude 娘桌寵（非官方同人專案）
 Exec=$BIN/claudia-pet
 Icon=$DST/icon/AppIcon.png
 Terminal=false
@@ -138,17 +138,17 @@ Categories=Utility;
 StartupWMClass=claudia-pet
 EOF
 if [ ! -x "$DST/linux/claudia-pet" ] || [ ! -f "$DST/web/index.html" ]; then
-  echo "安装文件不完整。" >&2
+  echo "安裝檔案不完整。" >&2
   exit 1
 fi
 promoted=0
 if [ -d "$OLD" ]; then rm -rf -- "$OLD"; fi
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS" 2>/dev/null || true
-echo "已安装到 $DST"
+echo "已安裝到 $DST"
 
 case ":$PATH:" in
   *":$BIN:"*) ;;
-  *) echo "提示：$BIN 不在 PATH 里，命令行里用完整路径 $BIN/claudia-pet" ;;
+  *) echo "提示：$BIN 不在 PATH 裡，指令列裡用完整路徑 $BIN/claudia-pet" ;;
 esac
 
 if [ "$CONNECT" = 1 ]; then
@@ -159,10 +159,10 @@ case "${XDG_CURRENT_DESKTOP:-}" in
   *GNOME*|*gnome*)
     if [ "$EXTENSION" = 1 ]; then
       "$BIN/claudia-pet" --connect gnome
-      echo "提示：跟着 Claude 窗口要用的 GNOME 扩展已经装好，注销电脑、重新登录一次后生效（不是 Claude 账号）。"
+      echo "提示：跟著 Claude 視窗要用的 GNOME 擴充功能已經裝好，登出電腦、重新登入一次後生效（不是 Claude 賬號）。"
     fi ;;
 esac
 if [ "$START" = 1 ]; then
   setsid "$BIN/claudia-pet" 9>&- >/dev/null 2>&1 < /dev/null &
-  echo "claudia-pet 已经打开。"
+  echo "claudia-pet 已經開啟。"
 fi

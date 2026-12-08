@@ -1,44 +1,44 @@
-"""多开协调（2026-11-27 重写：每只平级，负责人可以交接。Windows 版是 app/src/PetHub.cs，两边消息格式一样）。
+"""多開協調（2026-11-27 重寫：每隻平級，負責人可以交接。Windows 版是 app/src/PetHub.cs，兩邊訊息格式一樣）。
 
-每只桌宠是一个进程，代码完全一样，界面上也没有区别（菜单一样、都能被送走、「退出」只走自己）。
-系统里只能有一份的东西——托盘图标、全局快捷键、任务通知、命令行入口（claudia-pet --show / --toggle / --quit）、
-多开名单——由「负责人」管：谁拿到负责人锁（run/leader.lock）谁就是负责人，它开一个本机连接
-（run/pets.sock，只有自己能连），别的几只连上来、一直连着。
+每隻桌寵是一個程序，程式碼完全一樣，介面上也沒有區別（選單一樣、都能被送走、「退出」只走自己）。
+系統裡只能有一份的東西——系統匣圖示、全域快速鍵、任務通知、指令列入口（claudia-pet --show / --toggle / --quit）、
+多開名單——由「負責人」管：誰拿到負責人鎖（run/leader.lock）誰就是負責人，它開一個本機連線
+（run/pets.sock，只有自己能連），別的幾隻連上來、一直連著。
 
-- 名单（pets.json）只有负责人写，顺序就是界面上的「第几只」。加一只、送走、退出、改名、换地方、藏起来、
-  改共用设置都是发给负责人的请求（带编号，负责人一定回一句成没成）；改的是别的那只，负责人转给它，
-  它照做后回话，再把自己的新名字 / 待在哪报上来。名单变了负责人发给所有连着的，各自的设置页收到就刷新。
-- 负责人走了（退出、被送走）：先把自己从名单去掉、告诉大家下一任是名单上的第一只、马上放开负责人锁再挥手走；
-  下一任抢到锁就当负责人，别的重新连上它。负责人突然没了（崩溃）：大家按名单顺序轮流试，排第一的马上试，
-  第二的等 2 秒才试，以此类推，所以还是名单上的下一只接手。
-- 「退出」只走这一只；名单里最后一只也走了才记下「从菜单退出过」。托盘的「全部退出」大家一起走，名单留着下次一起回来。
-- 「全部退出」时留一个记号（run/stopping），一直留到用户手动打开程序（见 main.py 的 choose_identity）：
-  有它在，退出前就已经在启动、来晚了的那只不接手、不叫回别人，直接跟着走；负责人挥手那两秒里才来报到的，直接叫它走。
-- 加一只：新的那只报到了才写进名单、才算成功（2026-11-27 Codex 复审：原来先写名单，负责人换了、全部退出、
-  清理失败都可能留下一条没加成的，下次打开又被叫出来）。报到前它只在负责人的内存里（PetAdds，名单上显示
-  「还在出来的路上」、占一个名额）；每次添加有自己的编号，30 秒没报到只把这一次去掉。起不来就马上说没成。
-  新的那只启动时拿到这次添加的标记（--join），报到时带回来；对不上的（取消前叫出来、来晚了的旧进程）叫它走。
-  刚取消的编号 30 秒内先不再用（旧进程可能还在启动、还没拿到这个编号的锁）。
-  刚送走的那只还在挥手、编号都被占着时，先不加，叫用户等它走了再试。
-- 共用设置只有负责人写：哪一只改，就把「哪一项、改成什么」交给负责人（appSet），它先写 app.json，写成了才叫大家重读。
-- 各个 Claude Code 会话的状态（state 目录里的 claude-session-*.json）只有负责人扫，扫到变化发给大家（sessions）；
-  新报到、断线重连的先收到一份完整的（负责人手上留着最近 10 分钟的），换了负责人新的那只第一次扫时整份发一遍。
-  原来每只每 0.3 秒各扫一遍目录（2026-11-27 Codex 复审）。
-- 每只正常走之前跟负责人说一声 bye。没说就断了的（崩溃、被杀）负责人 3 秒后把它叫回来；新负责人接手时也把名单上
-  没在跑的（比如崩溃的上一任）叫回来。同一只 10 分钟内最多叫回 3 次，免得反复崩溃一直重开。
+- 名單（pets.json）只有負責人寫，順序就是介面上的「第幾只」。加一隻、送走、退出、改名、換地方、藏起來、
+  改共用設定都是發給負責人的請求（帶編號，負責人一定回一句成沒成）；改的是別的那隻，負責人轉給它，
+  它照做後回話，再把自己的新名字 / 待在哪報上來。名單變了負責人發給所有連著的，各自的設定頁收到就重新整理。
+- 負責人走了（退出、被送走）：先把自己從名單去掉、告訴大家下一任是名單上的第一隻、馬上放開負責人鎖再揮手走；
+  下一任搶到鎖就當負責人，別的重新連上它。負責人突然沒了（崩潰）：大家按名單順序輪流試，排第一的馬上試，
+  第二的等 2 秒才試，以此類推，所以還是名單上的下一隻接手。
+- 「退出」只走這一隻；名單裡最後一隻也走了才記下「從選單退出過」。系統匣的「全部退出」大家一起走，名單留著下次一起回來。
+- 「全部退出」時留一個記號（run/stopping），一直留到使用者手動開啟程式（見 main.py 的 choose_identity）：
+  有它在，退出前就已經在啟動、來晚了的那隻不接手、不叫回別人，直接跟著走；負責人揮手那兩秒裡才來報到的，直接叫它走。
+- 加一隻：新的那隻報到了才寫進名單、才算成功（2026-11-27 Codex 複審：原來先寫名單，負責人換了、全部退出、
+  清理失敗都可能留下一條沒加成的，下次開啟又被叫出來）。報到前它只在負責人的記憶體裡（PetAdds，名單上顯示
+  「還在出來的路上」、佔一個名額）；每次新增有自己的編號，30 秒沒報到只把這一次去掉。起不來就馬上說沒成。
+  新的那隻啟動時拿到這次新增的標記（--join），報到時帶回來；對不上的（取消前叫出來、來晚了的舊程序）叫它走。
+  剛取消的編號 30 秒內先不再用（舊程序可能還在啟動、還沒拿到這個編號的鎖）。
+  剛送走的那隻還在揮手、編號都被佔著時，先不加，叫使用者等它走了再試。
+- 共用設定只有負責人寫：哪一隻改，就把「哪一項、改成什麼」交給負責人（appSet），它先寫 app.json，寫成了才叫大家重讀。
+- 各個 Claude Code 工作階段的狀態（state 目錄裡的 claude-session-*.json）只有負責人掃，掃到變化發給大家（sessions）；
+  新報到、斷線重連的先收到一份完整的（負責人手上留著最近 10 分鐘的），換了負責人新的那隻第一次掃時整份發一遍。
+  原來每隻每 0.3 秒各掃一遍目錄（2026-11-27 Codex 複審）。
+- 每隻正常走之前跟負責人說一聲 bye。沒說就斷了的（崩潰、被殺）負責人 3 秒後把它叫回來；新負責人接手時也把名單上
+  沒在跑的（比如崩潰的上一任）叫回來。同一只 10 分鐘內最多叫回 3 次，免得反覆崩潰一直重開。
 
-一行一条 JSON：
-  别的 → 负责人：hello {id, name, mode, join}；state {name, mode}；done {rid}；bye {}
-                 req {rid, op, id, action, value}，op：add | leave | pet | quitAll | hide | show | appSet（action = 哪一项）| checkUpdate
-  命令行 → 负责人：cli {cmd: show | toggle | quit}
-  负责人 → 别的：roster {leader, pets: [{id, index, name, mode, online}]}；cmd {rid, action: mode | rename | dismiss, value}；
+一行一條 JSON：
+  別的 → 負責人：hello {id, name, mode, join}；state {name, mode}；done {rid}；bye {}
+                 req {rid, op, id, action, value}，op：add | leave | pet | quitAll | hide | show | appSet（action = 哪一項）| checkUpdate
+  指令列 → 負責人：cli {cmd: show | toggle | quit}
+  負責人 → 別的：roster {leader, pets: [{id, index, name, mode, online}]}；cmd {rid, action: mode | rename | dismiss, value}；
                  signal {what: hide | show | quit}；app {}；handoff {next}；sessions {states}；reply {rid, ok, error}
 
-api 是桌宠（Pet）：hub_info() → {name, mode}；hub_apply(action, value)；hub_roster_changed()；hub_notice(text)；
-hub_signal(what)（藏 / 出 / 一起走，负责人自己也走这里）；hub_app_changed()（共用设置变了，重读）；
-别的几只还要 hub_sessions(states)（负责人扫到的会话状态）；
-负责人还要 hub_check_update()（别的几只点了「现在检查」）、hub_launch(id, mode, join)、hub_running(id)、hub_leaving()、hub_toggle()、hub_user_quit()（记下从菜单退出过）、hub_leave_self()；
-别的几只还要 hub_try_lead()（抢负责人锁，抢到就当负责人，返回 True）、hub_main_lost()（没人负责了，跟着走）。
+api 是桌寵（Pet）：hub_info() → {name, mode}；hub_apply(action, value)；hub_roster_changed()；hub_notice(text)；
+hub_signal(what)（藏 / 出 / 一起走，負責人自己也走這裡）；hub_app_changed()（共用設定變了，重讀）；
+別的幾隻還要 hub_sessions(states)（負責人掃到的工作階段狀態）；
+負責人還要 hub_check_update()（別的幾隻點了「現在檢查」）、hub_launch(id, mode, join)、hub_running(id)、hub_leaving()、hub_toggle()、hub_user_quit()（記下從選單退出過）、hub_leave_self()；
+別的幾隻還要 hub_try_lead()（搶負責人鎖，搶到就當負責人，返回 True）、hub_main_lost()（沒人負責了，跟著走）。
 """
 import itertools
 import json
@@ -64,7 +64,7 @@ def stop_path():
 
 
 def stopping():
-    """「全部退出」过、用户还没手动打开（2026-11-27 Codex 复审：原来 30 秒后就放行，来得更晚的又会把大家叫回来）"""
+    """「全部退出」過、使用者還沒手動開啟（2026-11-27 Codex 複審：原來 30 秒後就放行，來得更晚的又會把大家叫回來）"""
     return stop_path().exists()
 
 
@@ -76,16 +76,16 @@ def clear_stopping():
 
 
 def valid_session(s):
-    """一条会话状态能不能用：会话编号是非空字符串、时间戳是有限的数字（不是 True / False，也不是 NaN、Infinity——
-    Python 读 JSON 会把它们当数字收下，跟谁比都不对，既淘汰不掉也分不出新旧）。坏记录只跳过那一条，不拖累整批"""
+    """一條工作階段狀態能不能用：工作階段編號是非空字串、時間戳是有限的數字（不是 True / False，也不是 NaN、Infinity——
+    Python 讀 JSON 會把它們當數字收下，跟誰比都不對，既淘汰不掉也分不出新舊）。壞記錄只跳過那一條，不拖累整批"""
     ts = s.get("ts") if isinstance(s, dict) else None
     return (isinstance(s, dict) and isinstance(s.get("sid"), str) and s["sid"] != ""
             and isinstance(ts, (int, float)) and not isinstance(ts, bool) and math.isfinite(ts))
 
 
 class SessionBook:
-    """会话编号 → 最近的状态，只留 10 分钟内的。负责人用它给新报到的补一份完整的，每只桌宠用它在网页重新加载时重放
-    （2026-11-27 收拢：原来负责人、桌宠各写了一份同样的合并 / 过期）"""
+    """工作階段編號 → 最近的狀態，只留 10 分鐘內的。負責人用它給新報到的補一份完整的，每隻桌寵用它在網頁重新載入時重放
+    （2026-11-27 收攏：原來負責人、桌寵各寫了一份同樣的合併 / 過期）"""
 
     KEEP_S = 600
 
@@ -93,7 +93,7 @@ class SessionBook:
         self.by_sid = {}
 
     def merge(self, states):
-        """收下一批：坏记录跳过，同一个会话留新的，过期的扔掉。返回收下的（原样顺序）"""
+        """收下一批：壞記錄跳過，同一個工作階段留新的，過期的扔掉。返回收下的（原樣順序）"""
         good = [s for s in states if valid_session(s)]
         for st in good:
             old = self.by_sid.get(st["sid"])
@@ -114,17 +114,17 @@ class SessionBook:
 
 
 class PetAdds:
-    """新加桌宠的几种情况都在这一处（2026-11-27 收拢：原来散在 adding / cancelled 两张表和好几处判断里）。
-    一个编号要么空着，要么是下面两种之一：
-      等报到：叫出来了，手上有这次添加的暗号和回话。报到、暗号对上 → confirm 交出回话，负责人这时才写名单；
-              暗号对不上（取消前叫出来、来晚了的旧进程）→ 叫它走，这一次照旧等着
-      暂留：叫出来过但没加成（等不到、取消），旧进程可能还在启动、还没拿到这个编号的锁，hold 秒内先不再用，过了自然空出来
-    等报到 → 没成（起不来 / 等不到 / 取消）：end 交出回话；起不来的根本没有进程，不用暂留。
-    每次添加的暗号不同：超时只去掉自己那一次，同一个编号后来又加的一次不受影响"""
+    """新加桌寵的幾種情況都在這一處（2026-11-27 收攏：原來散在 adding / cancelled 兩張表和好幾處判斷裡）。
+    一個編號要麼空著，要麼是下面兩種之一：
+      等報到：叫出來了，手上有這次新增的暗號和回話。報到、暗號對上 → confirm 交出回話，負責人這時才寫名單；
+              暗號對不上（取消前叫出來、來晚了的舊程序）→ 叫它走，這一次照舊等著
+      暫留：叫出來過但沒加成（等不到、取消），舊程序可能還在啟動、還沒拿到這個編號的鎖，hold 秒內先不再用，過了自然空出來
+    等報到 → 沒成（起不來 / 等不到 / 取消）：end 交出回話；起不來的根本沒有程序，不用暫留。
+    每次新增的暗號不同：超時只去掉自己那一次，同一個編號後來又加的一次不受影響"""
 
     def __init__(self):
-        self.waiting = {}   # 编号 → (暗号, 回话)
-        self.held = {}      # 编号 → 什么时候没加成（monotonic 秒）
+        self.waiting = {}   # 編號 → (暗號, 回話)
+        self.held = {}      # 編號 → 什麼時候沒加成（monotonic 秒）
 
     def __contains__(self, pid):
         return pid in self.waiting
@@ -136,7 +136,7 @@ class PetAdds:
         return pid not in self.waiting and now - self.held.get(pid, -1e9) >= hold
 
     def begin(self, pid, reply):
-        token = secrets.token_hex(6)   # 随机的：换了负责人也不会和旧进程手上的撞上
+        token = secrets.token_hex(6)   # 隨機的：換了負責人也不會和舊程序手上的撞上
         self.waiting[pid] = (token, reply)
         return token
 
@@ -147,7 +147,7 @@ class PetAdds:
         return self.waiting.pop(pid)[1]
 
     def end(self, pid, token, hold, now):
-        """这一次没成：交出回话。token 不是现在这一次的（编号又被加了一次）返回 None，什么都不动"""
+        """這一次沒成：交出回話。token 不是現在這一次的（編號又被加了一次）返回 None，什麼都不動"""
         current = self.waiting.get(pid)
         if not current or current[0] != token:
             return None
@@ -158,7 +158,7 @@ class PetAdds:
 
 
 def send_cli(cmd, path=None):
-    """命令行（--show / --toggle / --quit、再次打开）交给负责人；没有负责人返回 False"""
+    """指令列（--show / --toggle / --quit、再次開啟）交給負責人；沒有負責人返回 False"""
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     try:
         s.settimeout(2)
@@ -172,12 +172,12 @@ def send_cli(cmd, path=None):
 
 
 class Link:
-    """一条连接：收到的一行一条 JSON 交给 on_msg(link, msg)，断了调 on_close(link)。都在主循环里调"""
+    """一條連線：收到的一行一條 JSON 交給 on_msg(link, msg)，斷了調 on_close(link)。都在主迴圈裡調"""
 
     def __init__(self, sock, on_msg, on_close):
         self.sock, self.on_msg, self.on_close = sock, on_msg, on_close
         self.buf, self.closed, self.id, self.bye = b"", False, None, False
-        sock.settimeout(2)   # 只在读得到时才读；写的时候最多等 2 秒，对面卡死就当断了
+        sock.settimeout(2)   # 只在讀得到時才讀；寫的時候最多等 2 秒，對面卡死就當斷了
         self.watch = GLib.io_add_watch(sock.fileno(), GLib.PRIORITY_DEFAULT, GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, self._ready)
 
     def _ready(self, _fd, _cond):
@@ -237,42 +237,42 @@ def _info_from_settings(s):
 
 
 class HubServer:
-    """负责人这一头：名单的唯一主人，转发指令、广播名单和信号"""
+    """負責人這一頭：名單的唯一主人，轉發指令、廣播名單和訊號"""
 
     RELAUNCH_MS, RELAUNCH_LIMIT, RELAUNCH_WINDOW_S = 3000, 3, 600
-    ADD_WAIT_MS = 30000   # 新加的那只多久没报到就算没成
-    ROSTER_RETRY_MS = 1000   # 名单读不到时多久再读
+    ADD_WAIT_MS = 30000   # 新加的那隻多久沒報到就算沒成
+    ROSTER_RETRY_MS = 1000   # 名單讀不到時多久再讀
 
     def __init__(self, api, path=None, self_id=None, sessions=None):
         self.api, self.path = api, path or hub_path()
         self.self_id = self_id or store.pet_id
-        self.relaunched = {}   # 编号 → 最近几次叫回来的时间（秒）
-        self.clients = {}    # 编号 → Link（已经报过到的）
-        self.info = {}       # 编号 → {name, mode}（报上来的）
-        self.pending = {}    # 转发出去的编号 → (回话函数, 超时计时器)
+        self.relaunched = {}   # 編號 → 最近幾次叫回來的時間（秒）
+        self.clients = {}    # 編號 → Link（已經報過到的）
+        self.info = {}       # 編號 → {name, mode}（報上來的）
+        self.pending = {}    # 轉發出去的編號 → (回話函式, 超時計時器)
         self.rids = itertools.count(1)
         self.srv = None
         self.closed = False
-        self.stopping = False   # 全部退出了：再来报到的叫它走
-        self.sessions = sessions if sessions is not None else SessionBook()   # 桌宠自己那一份（一个进程只留一份）：新报到的先拿到一份完整的
-        self.adds = PetAdds()           # 新加、还没报到的；报到了才写进名单
+        self.stopping = False   # 全部退出了：再來報到的叫它走
+        self.sessions = sessions if sessions is not None else SessionBook()   # 桌寵自己那一份（一個程序只留一份）：新報到的先拿到一份完整的
+        self.adds = PetAdds()           # 新加、還沒報到的；報到了才寫進名單
         self._broadcasting = self._again = False
-        # 名单：负责人是它唯一的主人，以内存里这份为准，pets.json 只是存下来下次用的。存成功了才换（2026-11-27 Codex 复审：
-        # 原来一次操作里读好几次文件，前后读到的不一定是同一份）
+        # 名單：負責人是它唯一的主人，以記憶體裡這份為準，pets.json 只是存下來下次用的。存成功了才換（2026-11-27 Codex 複審：
+        # 原來一次操作裡讀好幾次檔案，前後讀到的不一定是同一份）
         self.pets = []
-        self.roster_known = False   # 读到过名单了。没读到之前不判断谁该走、不改名单
+        self.roster_known = False   # 讀到過名單了。沒讀到之前不判斷誰該走、不改名單
         self.load_roster()
 
     def load_roster(self):
-        """从 pets.json 读名单：当上负责人时一次（上一任走之前已经存好）；测试里改了文件后也用它。
-        读不到（上一任刚好在写、文件坏了）不当成空名单：先连着重试几次，还不行就隔一会儿再读，读到之前谁也不叫走、名单也不改"""
+        """從 pets.json 讀名單：當上負責人時一次（上一任走之前已經存好）；測試裡改了檔案後也用它。
+        讀不到（上一任剛好在寫、檔案壞了）不當成空名單：先連著重試幾次，還不行就隔一會兒再讀，讀到之前誰也不叫走、名單也不改"""
         for _ in range(5):
             ids = store.try_roster()
             if ids is not None:
                 self.pets, self.roster_known = ids, True
                 return
             time.sleep(0.04)
-        store.log("读不到多开名单，先不判断谁该走，过一会儿再读")
+        store.log("讀不到多開名單，先不判斷誰該走，過一會兒再讀")
         GLib.timeout_add(self.ROSTER_RETRY_MS, self._retry_roster)
 
     def _retry_roster(self):
@@ -280,10 +280,10 @@ class HubServer:
             return False
         ids = store.try_roster()
         if ids is None:
-            return True   # 接着等
+            return True   # 接著等
         self.pets, self.roster_known = ids, True
-        store.log("读到多开名单了")
-        # 读不到时先收下的几只：现在能判断了，不在名单上的叫它走；名单上没在跑的叫回来
+        store.log("讀到多開名單了")
+        # 讀不到時先收下的幾隻：現在能判斷了，不在名單上的叫它走；名單上沒在跑的叫回來
         for pid, link in list(self.clients.items()):
             if pid not in self.pets:
                 link.send({"type": "cmd", "rid": 0, "action": "dismiss", "value": ""})
@@ -295,14 +295,14 @@ class HubServer:
         try:
             store.save_roster(pets)
         except OSError as e:
-            store.log("保存多开名单失败: " + str(e))
+            store.log("儲存多開名單失敗: " + str(e))
             return False
         self.pets = pets
         return True
 
     def start(self):
         store.RUN.mkdir(parents=True, exist_ok=True)
-        try:   # 拿着负责人锁才会到这里：留下的旧 socket 文件是上一任的
+        try:   # 拿著負責人鎖才會到這裡：留下的舊 socket 檔案是上一任的
             os.unlink(self.path)
         except OSError:
             pass
@@ -313,7 +313,7 @@ class HubServer:
         srv.setblocking(False)
         self.srv = srv
         self.watch = GLib.io_add_watch(srv.fileno(), GLib.PRIORITY_DEFAULT, GLib.IO_IN, self._accept)
-        for f in (store.DATA / "pets-signal",):   # 原来的信号文件用不到了
+        for f in (store.DATA / "pets-signal",):   # 原來的訊號檔案用不到了
             try:
                 f.unlink()
             except OSError:
@@ -344,9 +344,9 @@ class HubServer:
         Link(conn, self._on_msg, self._on_close)
         return True
 
-    # ---- 名单 ----
+    # ---- 名單 ----
     def members(self):
-        """名单上的，加上新加、还没报到的（排在后面）"""
+        """名單上的，加上新加、還沒報到的（排在後面）"""
         return self.pets + [i for i in self.adds.ids() if i not in self.pets]
 
     def roster(self, self_id=None):
@@ -362,8 +362,8 @@ class HubServer:
         return out
 
     def broadcast_roster(self):
-        # 发的时候某一只断了，会在这一轮里面又要发一份（标它离线）；外面这一轮接着发的还是旧的（标它在线），
-        # 大家最后收到的就是旧名单（2026-11-27 Codex 复审）。所以里面那次只记一笔，这一轮发完再按最新的补发
+        # 發的時候某一隻斷了，會在這一輪裡面又要發一份（標它離線）；外面這一輪接著發的還是舊的（標它線上），
+        # 大家最後收到的就是舊名單（2026-11-27 Codex 複審）。所以裡面那次只記一筆，這一輪發完再按最新的補發
         if self._broadcasting:
             self._again = True
             return
@@ -381,31 +381,31 @@ class HubServer:
         self.api.hub_roster_changed()
 
     def signal(self, what):
-        """藏 / 出 / 一起走：发给连着的几只，负责人自己也照做"""
+        """藏 / 出 / 一起走：發給連著的幾隻，負責人自己也照做"""
         for link in list(self.clients.values()):
             link.send({"type": "signal", "what": what})
         self.api.hub_signal(what)
 
     def report(self):
-        """负责人自己的名字 / 待在哪变了"""
+        """負責人自己的名字 / 待在哪變了"""
         self.broadcast_roster()
 
     def tell_app_changed(self):
-        """共用的东西变了（app.json、检查更新的结果）：叫连着的几只重读"""
+        """共用的東西變了（app.json、檢查更新的結果）：叫連著的幾隻重讀"""
         for link in list(self.clients.values()):
             link.send({"type": "app"})
 
     def share_sessions(self, changed):
-        """负责人扫到的会话状态变化：记下来（新报到的先拿到一份完整的），发给连着的几只。返回收下的（坏记录跳过）"""
+        """負責人掃到的工作階段狀態變化：記下來（新報到的先拿到一份完整的），發給連著的幾隻。返回收下的（壞記錄跳過）"""
         changed = self.sessions.merge(changed)
         if changed:
             for link in list(self.clients.values()):
                 link.send({"type": "sessions", "states": changed})
         return changed
 
-    # ---- 连着的那几只、命令行发来的 ----
+    # ---- 連著的那幾只、指令列發來的 ----
     def _on_msg(self, link, msg):
-        if self.closed:   # 关了以后才排到的消息：不收
+        if self.closed:   # 關了以後才排到的訊息：不收
             link.close()
             return
         t = msg.get("type")
@@ -417,16 +417,16 @@ class HubServer:
             if not store.valid_pet_id(pid) or pid == self.self_id:
                 link.close()
                 return
-            if self.stopping:   # 大家正在一起走：晚到的也跟着走
+            if self.stopping:   # 大家正在一起走：晚到的也跟著走
                 link.send({"type": "signal", "what": "quit"})
                 return
             if pid in self.adds:
-                if msg.get("join") != self.adds.token(pid):   # 取消前叫出来的旧进程来晚了：不是这一次的，叫它走
+                if msg.get("join") != self.adds.token(pid):   # 取消前叫出來的舊程序來晚了：不是這一次的，叫它走
                     link.send({"type": "cmd", "rid": 0, "action": "dismiss", "value": ""})
                     return
                 if not self._confirm_add(pid, link):
                     return
-            if self.roster_known and pid not in self.pets:   # 已经被送走（名单还没读到：先收下，读到了再判断）（还没出来时就送走了）：叫它走
+            if self.roster_known and pid not in self.pets:   # 已經被送走（名單還沒讀到：先收下，讀到了再判斷）（還沒出來時就送走了）：叫它走
                 link.send({"type": "cmd", "rid": 0, "action": "dismiss", "value": ""})
                 return
             old = self.clients.get(pid)
@@ -436,7 +436,7 @@ class HubServer:
             self.clients[pid] = link
             self.info[pid] = _info(msg.get("name"), msg.get("mode"))
             self.broadcast_roster()
-            if self.sessions:   # 新报到、断线重连：先给一份完整的会话状态
+            if self.sessions:   # 新報到、斷線重連：先給一份完整的工作階段狀態
                 link.send({"type": "sessions", "states": list(self.sessions.values())})
         elif t == "state" and link.id:
             self.info[link.id] = _info(msg.get("name"), msg.get("mode"))
@@ -460,12 +460,12 @@ class HubServer:
             self.info.pop(link.id, None)
             if not self.closed:
                 self.broadcast_roster()
-                if not link.bye:   # 没说再见就断了：崩溃、被杀
-                    store.log(f"{link.id} 号没打招呼就不见了，等一下叫它回来")
+                if not link.bye:   # 沒說再見就斷了：崩潰、被殺
+                    store.log(f"{link.id} 號沒打招呼就不見了，等一下叫它回來")
                     self.relaunch_later(link.id)
 
     def adopt(self):
-        """刚接手：名单上没在跑的（比如崩溃的上一任）叫回来。名单还没读到：读到时再叫"""
+        """剛接手：名單上沒在跑的（比如崩潰的上一任）叫回來。名單還沒讀到：讀到時再叫"""
         if not self.roster_known:
             return
         for pid in self.pets:
@@ -480,7 +480,7 @@ class HubServer:
             now = GLib.get_monotonic_time() / 1e6
             recent = [t for t in self.relaunched.get(pid, []) if now - t < self.RELAUNCH_WINDOW_S]
             if len(recent) >= self.RELAUNCH_LIMIT:
-                store.log(f"{pid} 号最近反复退出，先不叫它回来")
+                store.log(f"{pid} 號最近反覆退出，先不叫它回來")
                 return False
             self.relaunched[pid] = recent + [now]
             self.api.hub_launch(pid, None)
@@ -488,15 +488,15 @@ class HubServer:
         GLib.timeout_add(self.RELAUNCH_MS, go)
 
     def cli(self, cmd):
-        if cmd == "show":   # 再次打开程序、托盘：大家都出来
+        if cmd == "show":   # 再次開啟程式、系統匣：大家都出來
             self.signal("show")
-        elif cmd == "toggle":   # 隐藏快捷键
+        elif cmd == "toggle":   # 隱藏快速鍵
             self.api.hub_toggle()
         elif cmd == "quit":
             self.quit_all()
 
     def quit_all(self):
-        """大家一起走，名单留着下次一起回来；留下记号，正在启动的那只别接手再把大家叫回来"""
+        """大家一起走，名單留著下次一起回來；留下記號，正在啟動的那隻別接手再把大家叫回來"""
         self.stopping = True
         try:
             store.RUN.mkdir(parents=True, exist_ok=True)
@@ -506,117 +506,117 @@ class HubServer:
         self.api.hub_user_quit()
         self.signal("quit")
 
-    # ---- 请求（别的几只发来的，和负责人自己界面上的，走同一条路）----
+    # ---- 請求（別的幾隻發來的，和負責人自己介面上的，走同一條路）----
     def request(self, op, pid=None, action=None, value=None, reply=None, sender=None):
         reply = reply or (lambda ok, error="": self.api.hub_notice(error) if not ok and error else None)
         sender = sender or self.self_id
         if not self.roster_known and (op in ("add", "leave") or (op == "pet" and action == "dismiss")):
-            return reply(False, "还没读到多开名单，等一下再试")   # 这几样要改名单：没读到就改会把别的几只冲掉
+            return reply(False, "還沒讀到多開名單，等一下再試")   # 這幾樣要改名單：沒讀到就改會把別的幾隻沖掉
         ids = self.members()
         if op == "add":
             if len(ids) >= store.MAX_PETS:
-                return reply(False, f"已经有 {len(ids)} 只了，家里住不下啦")
-            # 刚送走的那只还在挥手、占着它的编号：跳过还在跑的编号，不然新进程拿不到锁、起不来；都被占着就先不加
+                return reply(False, f"已經有 {len(ids)} 只了，家裡住不下啦")
+            # 剛送走的那隻還在揮手、佔著它的編號：跳過還在跑的編號，不然新程序拿不到鎖、起不來；都被佔著就先不加
             now = time.monotonic()
             new = store.free_pet_id(lambda i: i not in ids and not self.api.hub_running(i)
                                     and self.adds.free(i, now, self.ADD_WAIT_MS / 1000))
             if not new:
-                return reply(False, "刚送走的那只还在挥手，等它走了再试")
-            if new != "main":   # 这个编号以前用过、又送走了：旧设置不留给新来的（main 的设置在最上层，不删）
+                return reply(False, "剛送走的那隻還在揮手，等它走了再試")
+            if new != "main":   # 這個編號以前用過、又送走了：舊設定不留給新來的（main 的設定在最上層，不刪）
                 try:
                     (store.DATA / "pets" / new / "settings.json").unlink()
                 except OSError:
                     pass
             mode = "desktop" if value == "desktop" else "claude"
-            token = self.adds.begin(new, reply)   # 报到了才写进名单、才回话
-            # 它连上来报到之前名单就先按要它待的地方显示（不然先显示成默认的 Claude 窗口里，报到后才跳成桌面上）
+            token = self.adds.begin(new, reply)   # 報到了才寫進名單、才回話
+            # 它連上來報到之前名單就先按要它待的地方顯示（不然先顯示成預設的 Claude 視窗裡，報到後才跳成桌面上）
             self.info[new] = _info("", mode)
             if not self.api.hub_launch(new, mode, token):
-                self._end_add(new, token, "没能叫出新的一只", reserve=False)
+                self._end_add(new, token, "沒能叫出新的一隻", reserve=False)
                 return None
             self.broadcast_roster()
 
-            def timeout():   # 这一次等不到它报到：只去掉这一次（同一个编号后来又加了一次，那是另一次，不碰）
+            def timeout():   # 這一次等不到它報到：只去掉這一次（同一個編號後來又加了一次，那是另一次，不碰）
                 if not self.closed:
-                    self._end_add(new, token, "新的一只没能出来，名额腾出来了")
+                    self._end_add(new, token, "新的一隻沒能出來，名額騰出來了")
                 return False
 
             GLib.timeout_add(self.ADD_WAIT_MS, timeout)
-            return None   # 等它报到再回话
-        if op == "leave":   # 菜单里的「退出」：只走发请求的这一只
-            return reply(True) if self.leave([sender]) else reply(False, "没能记下名单，先没走")
+            return None   # 等它報到再回話
+        if op == "leave":   # 選單裡的「退出」：只走發請求的這一隻
+            return reply(True) if self.leave([sender]) else reply(False, "沒能記下名單，先沒走")
         if op == "quitAll":
             reply(True)
             return self.quit_all()
         if op in ("hide", "show"):
             self.signal(op)
             return reply(True)
-        if op == "appSet":   # 改一项共用设置：只有负责人写 app.json，写成了才叫大家重读
+        if op == "appSet":   # 改一項共用設定：只有負責人寫 app.json，寫成了才叫大家重讀
             ok, error = store.set_app(action, value)
             if not ok:
                 return reply(False, error)
             self.tell_app_changed()
             self.api.hub_app_changed()
             return reply(True)
-        if op == "checkUpdate":   # 设置里「现在检查」：负责人去问（见 update.py）
+        if op == "checkUpdate":   # 設定裡「現在檢查」：負責人去問（見 update.py）
             self.api.hub_check_update()
             return reply(True)
         if op != "pet" or action not in ACTIONS or pid not in ids:
-            return reply(False, "这一只已经不在了")
-        if pid in self.adds:   # 还在出来的路上
+            return reply(False, "這一隻已經不在了")
+        if pid in self.adds:   # 還在出來的路上
             if action != "dismiss":
-                return reply(False, "那一只还没出来，等一下再试")
-            self._end_add(pid, self.adds.token(pid), "这次添加取消了")
+                return reply(False, "那一隻還沒出來，等一下再試")
+            self._end_add(pid, self.adds.token(pid), "這次新增取消了")
             return reply(True)
         if action == "dismiss":
-            return reply(True) if self.leave([pid]) else reply(False, "没能记下名单，先没送走")
+            return reply(True) if self.leave([pid]) else reply(False, "沒能記下名單，先沒送走")
         if pid == self.self_id:
             self.api.hub_apply(action, value)
             return reply(True)
         link = self.clients.get(pid)
         if not link:
-            return reply(False, "那一只还没出来，等一下再试")
+            return reply(False, "那一隻還沒出來，等一下再試")
         rid = next(self.rids)
 
         def timeout():
             p = self.pending.pop(rid, None)
             if p:
-                p[0](False, "那一只没有回应")
+                p[0](False, "那一隻沒有回應")
             return False
 
         self.pending[rid] = (lambda ok, error="": reply(ok, error), GLib.timeout_add(5000, timeout))
         link.send({"type": "cmd", "rid": rid, "action": action, "value": value if isinstance(value, str) else ""})
 
     def _end_add(self, pid, token, error, reserve=True):
-        """这一次添加没成（起不来、等不到、取消）：去掉、回话；不是这一次（编号又被加了一次）就不碰。没写过名单，不用改文件。
-        reserve：叫出来过的（取消、等不到）编号先空一阵——那个进程可能还在启动；根本没起来的不用留（2026-11-27 Codex 复审）"""
+        """這一次新增沒成（起不來、等不到、取消）：去掉、回話；不是這一次（編號又被加了一次）就不碰。沒寫過名單，不用改檔案。
+        reserve：叫出來過的（取消、等不到）編號先空一陣——那個程序可能還在啟動；根本沒起來的不用留（2026-11-27 Codex 複審）"""
         reply = self.adds.end(pid, token, reserve, time.monotonic())
         if not reply:
             return
         if pid not in self.clients:
             self.info.pop(pid, None)
-        store.log(f"{pid} 号没加成：{error}")
+        store.log(f"{pid} 號沒加成：{error}")
         reply(False, error)
         self.broadcast_roster()
 
     def _confirm_add(self, pid, link):
-        """新加的那只报到了：这时才写进名单、才回成功。写不进去就说没成，叫它走"""
+        """新加的那隻報到了：這時才寫進名單、才回成功。寫不進去就說沒成，叫它走"""
         reply = self.adds.confirm(pid)
         if not self.save_roster([i for i in self.pets if i != pid] + [pid]):
             link.send({"type": "cmd", "rid": 0, "action": "dismiss", "value": ""})
             self.info.pop(pid, None)
-            reply(False, "没能记下名单，新的一只先走了")
+            reply(False, "沒能記下名單，新的一隻先走了")
             self.broadcast_roster()
             return False
         reply(True)
         return True
 
     def leave(self, pids):
-        """这几只从名单里去掉并挥手走（连着的告诉它，没连着的等它报到时再叫它走）。负责人自己也在里面：交给名单上的下一只"""
+        """這幾隻從名單裡去掉並揮手走（連著的告訴它，沒連著的等它報到時再叫它走）。負責人自己也在裡面：交給名單上的下一隻"""
         keep = [i for i in self.pets if i not in pids]
-        if not self.save_roster(keep):   # 没记下来就先不走：不然下次打开又会把它叫回来
+        if not self.save_roster(keep):   # 沒記下來就先不走：不然下次開啟又會把它叫回來
             return False
-        if not keep:   # 最后一只也走了：之后 Claude 先不把她叫出来
+        if not keep:   # 最後一隻也走了：之後 Claude 先不把她叫出來
             self.api.hub_user_quit()
         for pid in pids:
             link = self.clients.get(pid)
@@ -626,12 +626,12 @@ class HubServer:
         if self.self_id in pids:
             for link in list(self.clients.values()):
                 link.send({"type": "handoff", "next": keep[0] if keep else None})
-            self.api.hub_leave_self()   # 放开负责人锁、关掉连接，再挥手走
+            self.api.hub_leave_self()   # 放開負責人鎖、關掉連線，再揮手走
         return True
 
 
 class HubClient:
-    """不是负责人的那几只：连着负责人，名单以它发来的为准；负责人没了按名单顺序接手"""
+    """不是負責人的那幾只：連著負責人，名單以它發來的為準；負責人沒了按名單順序接手"""
 
     RETRY_MS, STEP_MS = 300, 2000
     START_WAIT_MS, LOST_WAIT_MS = 15000, 6000
@@ -641,13 +641,13 @@ class HubClient:
         self.self_id = self_id or store.pet_id
         self.join = join if join is not None else store.join_token
         self.link = None
-        self.pets = []           # 负责人最近发来的名单
-        self.leader = None       # 现在的负责人是谁
-        self.successor = None    # 负责人走之前说的下一任
-        self.waiting = {}        # 请求编号 → 回话函数
+        self.pets = []           # 負責人最近發來的名單
+        self.leader = None       # 現在的負責人是誰
+        self.successor = None    # 負責人走之前說的下一任
+        self.waiting = {}        # 請求編號 → 回話函式
         self.rids = itertools.count(1)
         self.leaving = False
-        self.lost_since = None   # 断开（或还没连上）是从什么时候（毫秒）开始的
+        self.lost_since = None   # 斷開（或還沒連上）是從什麼時候（毫秒）開始的
         self.ever_connected = False
         self.timer = None
 
@@ -655,17 +655,17 @@ class HubClient:
         self._search()
 
     def _search(self):
-        """连负责人；连不上就按名单顺序看轮不轮到自己接手"""
+        """連負責人；連不上就按名單順序看輪不輪到自己接手"""
         if self.leaving or self.timer:
             return
         self.lost_since = GLib.get_monotonic_time() // 1000
         self.timer = GLib.timeout_add(1, self._try)
 
     def _rank(self):
-        """我排第几个接手（0 = 马上），不在候选里返回 None"""
+        """我排第幾個接手（0 = 馬上），不在候選裡返回 None"""
         if self.pets:
             order = [p["id"] for p in self.pets if p.get("id") != self.leader and p.get("online", True)]
-        else:   # 刚启动、还没拿到名单：按名单文件，负责人多半排在前面
+        else:   # 剛啟動、還沒拿到名單：按名單檔案，負責人多半排在前面
             order = [i for i in store.roster() if i != self.leader]
         if self.successor in order:
             order.remove(self.successor)
@@ -679,19 +679,19 @@ class HubClient:
         if self._connect():
             return False
         waited = GLib.get_monotonic_time() // 1000 - self.lost_since
-        if stopping():   # 大家刚一起退出：不接手、不把大家叫回来，跟着走
-            store.log("大家刚一起退出了，跟着走")
+        if stopping():   # 大家剛一起退出：不接手、不把大家叫回來，跟著走
+            store.log("大家剛一起退出了，跟著走")
             self.leaving = True
             self.api.hub_main_lost()
             return False
         rank = self._rank()
         if rank is not None and waited >= rank * self.STEP_MS and self.api.hub_try_lead():
-            store.log("接手当负责人")
-            self.leaving = True   # 这一头不用了，桌宠已经换成负责人那一头
+            store.log("接手當負責人")
+            self.leaving = True   # 這一頭不用了，桌寵已經換成負責人那一頭
             return False
         limit = (self.LOST_WAIT_MS if self.ever_connected else self.START_WAIT_MS) + (rank or 0) * self.STEP_MS
         if waited >= limit:
-            store.log("找不到负责人，跟着退出")
+            store.log("找不到負責人，跟著退出")
             self.leaving = True
             self.api.hub_main_lost()
             return False
@@ -714,12 +714,12 @@ class HubClient:
         return True
 
     def close(self):
-        """正常走：先跟负责人说再见（没说就断的会被叫回来）"""
+        """正常走：先跟負責人說再見（沒說就斷的會被叫回來）"""
         self.leaving = True
         if self.timer:
             GLib.source_remove(self.timer)
             self.timer = None
-        link = self.link   # 发再见时对面可能已经断了（断开处理会把 self.link 清掉），先拿住
+        link = self.link   # 發再見時對面可能已經斷了（斷開處理會把 self.link 清掉），先拿住
         if link:
             link.send({"type": "bye"})
             link.close()
@@ -729,7 +729,7 @@ class HubClient:
             return
         self.link = None
         for done in self.waiting.values():
-            done(False, "和负责人断开了")
+            done(False, "和負責人斷開了")
         self.waiting.clear()
         self._search()
 
@@ -763,13 +763,13 @@ class HubClient:
 
     def roster(self, self_id=None):
         self_id = self_id or self.self_id
-        if not self.pets:   # 还没连上：至少列出自己
+        if not self.pets:   # 還沒連上：至少列出自己
             info = self.api.hub_info()
             return [{"id": self_id, "index": 1, "self": True, "name": info["name"], "mode": info["mode"], "online": True}]
         return [dict(p, self=p.get("id") == self_id) for p in self.pets]
 
     def report(self):
-        """自己的名字 / 待在哪变了：报给负责人（它再广播名单）"""
+        """自己的名字 / 待在哪變了：報給負責人（它再廣播名單）"""
         if self.link:
             info = self.api.hub_info()
             self.link.send({"type": "state", "name": info["name"], "mode": info["mode"]})
@@ -777,7 +777,7 @@ class HubClient:
     def request(self, op, pid=None, action=None, value=None, reply=None):
         reply = reply or (lambda ok, error="": self.api.hub_notice(error) if not ok and error else None)
         if not self.link:
-            return reply(False, "正在换负责人，等一下再试")
+            return reply(False, "正在換負責人，等一下再試")
         rid = next(self.rids)
         self.waiting[rid] = reply
         self.link.send({"type": "req", "rid": rid, "op": op, "id": pid, "action": action,

@@ -8,11 +8,11 @@ using System.Threading.Tasks;
 
 namespace Claudia
 {
-    /// <summary>检查更新（2026-11-28 用户定：默认开，只提醒、不自动下载）。Linux 版是 linux/claudia/update.py，两边规则一样。
-    /// 只向 GitHub 问一句「最新发布的版本号是多少」（releases/latest），不带任何用户信息，不上传数据。
-    /// 由负责人做（一台电脑只问一次）：一天最多一次，当上负责人一分钟后才第一次问；设置「关于」里可以「现在检查」。
-    /// 结果记在数据目录的 update.json：{checkedAt 上次问的时间（秒）, latest 最新版本号, url 下载页, error 上次没问成的原因, notified 已经让她说过的版本}。
-    /// 每只的设置页都读这个文件显示；有新版本时负责人让她在气泡里说一次（同一个版本只说一次）</summary>
+    /// <summary>檢查更新（2026-11-28 使用者定：預設開，只提醒、不自動下載）。Linux 版是 linux/claudia/update.py，兩邊規則一樣。
+    /// 只向 GitHub 問一句「最新發布的版本號是多少」（releases/latest），不帶任何使用者資訊，不上傳資料。
+    /// 由負責人做（一台電腦只問一次）：一天最多一次，當上負責人一分鐘後才第一次問；設定「關於」裡可以「現在檢查」。
+    /// 結果記在資料目錄的 update.json：{checkedAt 上次問的時間（秒）, latest 最新版本號, url 下載頁, error 上次沒問成的原因, notified 已經讓她說過的版本}。
+    /// 每隻的設定頁都讀這個檔案顯示；有新版本時負責人讓她在氣泡裡說一次（同一個版本只說一次）</summary>
     static class UpdateCheck
     {
         public const string Api = "https://api.github.com/repos/kirito1207/claudia-pet/releases/latest";
@@ -20,7 +20,7 @@ namespace Claudia
         public const int IntervalS = 24 * 3600, FirstDelayS = 60;
         static string StateFile => Path.Combine(Store.Data, "update.json");
 
-        /// <summary>latest 比 current 新：按「数字.数字.数字」比，前面的 v、后面的 -beta 之类不看；认不出来的不算新</summary>
+        /// <summary>latest 比 current 新：按「數字.數字.數字」比，前面的 v、後面的 -beta 之類不看；認不出來的不算新</summary>
         public static bool Newer(string latest, string current)
         {
             var a = Parts(latest); var b = Parts(current);
@@ -44,7 +44,7 @@ namespace Claudia
             return nums;
         }
 
-        /// <summary>从 GitHub 的回答里取版本号和下载页；认不出来返回 null</summary>
+        /// <summary>從 GitHub 的回答裡取版本號和下載頁；認不出來返回 null</summary>
         public static (string version, string url)? Parse(string json)
         {
             Dictionary<string, object> d;
@@ -55,34 +55,34 @@ namespace Claudia
         }
 
         public static Dictionary<string, object> Load() => Store.ReadJson(StateFile) ?? new Dictionary<string, object>();
-        public static void Save(Dictionary<string, object> state) { try { Store.WriteJson(StateFile, state); } catch (Exception e) { Store.Log("记不下检查更新的结果: " + e.Message); } }
+        public static void Save(Dictionary<string, object> state) { try { Store.WriteJson(StateFile, state); } catch (Exception e) { Store.Log("記不下檢查更新的結果: " + e.Message); } }
         public static double Num(Dictionary<string, object> d, string key) { try { return d.TryGetValue(key, out var v) && v != null ? Convert.ToDouble(v) : 0; } catch { return 0; } }
         public static string Str(Dictionary<string, object> d, string key) => d.TryGetValue(key, out var v) ? v as string : null;
 
-        /// <summary>后台问一次 GitHub（不在界面线程上等）。成功返回 (版本, 下载页)；没问成返回 null，error 是原因</summary>
+        /// <summary>背景問一次 GitHub（不在介面執行緒上等）。成功返回 (版本, 下載頁)；沒問成返回 null，error 是原因</summary>
         public static async Task<((string version, string url)? release, string error)> Fetch()
         {
             try
             {
-                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;   // .NET Framework 默认可能还没开 TLS 1.2，GitHub 只认它
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;   // .NET Framework 預設可能還沒開 TLS 1.2，GitHub 只認它
                 using (var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) })
                 {
-                    http.DefaultRequestHeaders.UserAgent.ParseAdd("claudia-pet");   // GitHub 要求带 User-Agent；只写程序名，不带用户信息
+                    http.DefaultRequestHeaders.UserAgent.ParseAdd("claudia-pet");   // GitHub 要求帶 User-Agent；只寫程式名，不帶使用者資訊
                     http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
                     using (var r = await http.GetAsync(Api).ConfigureAwait(false))
                     {
                         if (!r.IsSuccessStatusCode) return (null, "GitHub 回了 " + (int)r.StatusCode);
                         var body = await r.Content.ReadAsStringAsync().ConfigureAwait(false);
                         var release = Parse(body);
-                        if (release == null) return (null, "没认出最新版本号");
+                        if (release == null) return (null, "沒認出最新版本號");
                         return (release, null);
                     }
                 }
             }
-            catch (Exception e) { return (null, "没连上 GitHub（" + e.GetBaseException().Message + "）"); }
+            catch (Exception e) { return (null, "沒連上 GitHub（" + e.GetBaseException().Message + "）"); }
         }
 
-        /// <summary>给设置页的一份：开没开、最新版本、比现在的新不新、下载页、上次什么时候问的、上次没问成的原因、正在问</summary>
+        /// <summary>給設定頁的一份：開沒開、最新版本、比現在的新不新、下載頁、上次什麼時候問的、上次沒問成的原因、正在問</summary>
         public static Dictionary<string, object> ForPage(bool checking)
         {
             var d = Load();

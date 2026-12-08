@@ -1,7 +1,7 @@
 {
   "uuid": "claudia-pet@kirito1207.github.io",
   "name": "claudia-pet",
-  "description": "让 claudia-pet 桌宠跟着 Claude 桌面端的窗口：把 Claude 窗口的位置、最小化、工作区和被哪些窗口盖住告诉桌宠（D-Bus）。不改 Claude，也不提供别的功能。非官方同人项目，与 Anthropic 无关。",
+  "description": "讓 claudia-pet 桌寵跟著 Claude 桌面端的視窗：把 Claude 視窗的位置、最小化、工作區和被哪些視窗蓋住告訴桌寵（D-Bus）。不改 Claude，也不提供別的功能。非官方同人專案，與 Anthropic 無關。",
   "shell-version": ["50"],
   "url": "https://github.com/kirito1207/claudia-pet",
   "version-name": "0.1"

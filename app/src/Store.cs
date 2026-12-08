@@ -7,17 +7,17 @@ using System.Web.Script.Serialization;
 
 namespace Claudia
 {
-    /// <summary>目录、设置、日志、内置资源同步、角色清单。</summary>
+    /// <summary>目錄、設定、記錄檔、內建資源同步、角色清單。</summary>
     static class Store
     {
         public static readonly string Install = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
-        // 数据放 %USERPROFILE%\.claudia，不放 AppData：Claude 商店版（MSIX）拉起的程序往 AppData 新建的东西
-        // 会被重定向到 Packages\Claude_*\LocalCache，资源管理器看不到，换个方式启动的 Claudia 也读不到同一份
+        // 資料放 %USERPROFILE%\.claudia，不放 AppData：Claude 商店版（MSIX）拉起的程式往 AppData 新建的東西
+        // 會被重定向到 Packages\Claude_*\LocalCache，資源管理器看不到，換個方式啟動的 Claudia 也讀不到同一份
         public static readonly string Data = Env("CLAUDIA_DATA_DIR") ??
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claudia");
         static string OldData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Claudia");
 
-        /// <summary>0.1.0 的数据在 %LOCALAPPDATA%\Claudia：新目录还没有设置时，把旧设置搬过来（只复制，不删旧的）</summary>
+        /// <summary>0.1.0 的資料在 %LOCALAPPDATA%\Claudia：新目錄還沒有設定時，把舊設定搬過來（只複製，不刪舊的）</summary>
         public static void MigrateOldData()
         {
             try
@@ -27,19 +27,19 @@ namespace Claudia
                 if (Env("CLAUDIA_DATA_DIR") != null || File.Exists(dst) || !File.Exists(src)) return;
                 Directory.CreateDirectory(Data);
                 File.Copy(src, dst);
-                Log("从旧位置搬来设置：" + src);
+                Log("從舊位置搬來設定：" + src);
             }
-            catch (Exception e) { Log("搬旧设置失败: " + e.Message); }
+            catch (Exception e) { Log("搬舊設定失敗: " + e.Message); }
         }
-        public static readonly string State = Env("CLAUDIA_STATE_DIR") ?? Path.Combine(Data, "state");   // Claude Code 插件往这里写状态
+        public static readonly string State = Env("CLAUDIA_STATE_DIR") ?? Path.Combine(Data, "state");   // Claude Code 外掛往這裡寫狀態
         public static string Characters => Path.Combine(Data, "characters");
         public static string Version => ReadText(Path.Combine(Install, "VERSION"))?.Trim() ?? "0";
 
-        // 网页从两个虚拟域名读文件：程序自带的网页 https://claudia.app/（安装目录\web，文件夹映射）
-        // 和角色立绘 https://claudia.data/characters/…（安装目录或数据目录，见 SpriteResources）
+        // 網頁從兩個虛擬域名讀檔案：程式自帶的網頁 https://claudia.app/（安裝目錄\web，資料夾對映）
+        // 和角色立繪 https://claudia.data/characters/…（安裝目錄或資料目錄，見 SpriteResources）
         public const string AppHost = "claudia.app", DataHost = "claudia.data";
 
-        /// <summary>软件名（程序、安装目录、插件、MCP 配置项、窗口标题）。桌宠角色本身叫 claudia，见 characters\claude\character.json</summary>
+        /// <summary>軟體名（程式、安裝目錄、外掛、MCP 配置項、視窗標題）。桌寵角色本身叫 claudia，見 characters\claude\character.json</summary>
         public const string AppName = "claudia-pet";
         public static string PageUrl(string page) => $"https://{AppHost}/{page}";
 
@@ -75,21 +75,21 @@ namespace Claudia
             catch { }
         }
 
-        // ---- 多开（2026-11-27 起每只平级）----
-        // 每只桌宠是一个独立进程，编号只用来找它自己的设置和网页数据（main 的在数据目录最上层——原来第一只的，不用搬；
-        // 别的在 pets\<编号>\）。界面上的「第几只」是它在名单里的位置；谁是负责人见 PetHub.cs
+        // ---- 多開（2026-11-27 起每隻平級）----
+        // 每隻桌寵是一個獨立程序，編號只用來找它自己的設定和網頁資料（main 的在資料目錄最上層——原來第一隻的，不用搬；
+        // 別的在 pets\<編號>\）。介面上的「第幾只」是它在名單裡的位置；誰是負責人見 PetHub.cs
         public static string PetId = "main";
-        public static string JoinToken;   // 负责人加这一只时给的标记（--join），报到时带回去，好和取消前叫出来的旧进程分开
-        public static bool IsMain => PetId == "main";   // 只表示「设置放在最上层」，不再有别的特权
+        public static string JoinToken;   // 負責人加這一隻時給的標記（--join），報到時帶回去，好和取消前叫出來的舊程序分開
+        public static bool IsMain => PetId == "main";   // 只表示「設定放在最上層」，不再有別的特權
         public const int MaxPets = 5;
         public static string PetDir => IsMain ? Data : Path.Combine(Data, "pets", PetId);
         public static string WebViewDir => Path.Combine(PetDir, "webview2");
         public static bool ValidPetId(string id) => id == "main" || (id != null && id.Length >= 1 && id.Length <= 8 && id.All(c => c >= '0' && c <= '9'));
         static string PetsFile => Path.Combine(Data, "pets.json");
-        /// <summary>名单：现在有哪几只、按什么顺序（第几只）。旧格式 {ids: [多开的几只]} 前面补上原来的第一只</summary>
+        /// <summary>名單：現在有哪幾只、按什麼順序（第幾只）。舊格式 {ids: [多開的幾隻]} 前面補上原來的第一隻</summary>
         public static List<string> Roster() => TryRoster(out var ids) ? ids : new List<string>();
-        /// <summary>读名单，分清「确实是空的」（没有这个文件）和「读不到」（正被写、坏了）：读不到返回 false。
-        /// 负责人只在接手时读一次，读不到不能当成空名单，不然连上来的几只都会被当成已经送走（2026-11-27 Codex 复审）</summary>
+        /// <summary>讀名單，分清「確實是空的」（沒有這個檔案）和「讀不到」（正被寫、壞了）：讀不到返回 false。
+        /// 負責人只在接手時讀一次，讀不到不能當成空名單，不然連上來的幾隻都會被當成已經送走（2026-11-27 Codex 複審）</summary>
         public static bool TryRoster(out List<string> roster)
         {
             roster = new List<string>();
@@ -101,16 +101,16 @@ namespace Claudia
             roster = ids.Where(ValidPetId).Distinct().Take(MaxPets).ToList();
             return true;
         }
-        /// <summary>只有负责人写</summary>
+        /// <summary>只有負責人寫</summary>
         public static void SaveRoster(IEnumerable<string> ids) =>
             WriteJson(PetsFile, new Dictionary<string, object> { ["pets"] = ids.ToArray() });
-        /// <summary>所有可用的编号，按先用谁排：main（它的设置在最上层），再 2、3……比名额多一个：刚送走的那只挥手时占着编号也能再加</summary>
+        /// <summary>所有可用的編號，按先用誰排：main（它的設定在最上層），再 2、3……比名額多一個：剛送走的那隻揮手時佔著編號也能再加</summary>
         public static readonly string[] PetIds = new[] { "main" }.Concat(Enumerable.Range(2, MaxPets).Select(n => n.ToString())).ToArray();
-        /// <summary>新来的一只用哪个编号：按 PetIds 的顺序第一个 usable 的；都不行返回 null。启动时和「再来一只」都走这里</summary>
+        /// <summary>新來的一隻用哪個編號：按 PetIds 的順序第一個 usable 的；都不行返回 null。啟動時和「再來一隻」都走這裡</summary>
         public static string FreePetId(Func<string, bool> usable) => PetIds.FirstOrDefault(usable);
 
-        // ---- 所有桌宠共用的设置（2026-11-27）----
-        // 隐藏快捷键、三项任务通知、鼠标穿透、待在桌面上时的层级不跟着某一只走：放在 app.json。第一次从原来第一只的设置里搬过来
+        // ---- 所有桌寵共用的設定（2026-11-27）----
+        // 隱藏快速鍵、三項任務通知、滑鼠穿透、待在桌面上時的層級不跟著某一隻走：放在 app.json。第一次從原來第一隻的設定裡搬過來
         static string AppFile => Path.Combine(Data, "app.json");
         static readonly string[] AppKeys = { "hideHotkey", "notifyResults", "notifyWaiting", "notifyBackgroundOnly", "clickThrough", "deskLayer", "checkUpdates" };
         public static Dictionary<string, object> App = new Dictionary<string, object>();
@@ -127,14 +127,14 @@ namespace Claudia
         }
         public static bool SaveApp(Dictionary<string, object> d = null)
         {
-            try { WriteJson(AppFile, d ?? App); return true; } catch (Exception e) { Log("保存共用设置失败: " + e.Message); return false; }
+            try { WriteJson(AppFile, d ?? App); return true; } catch (Exception e) { Log("儲存共用設定失敗: " + e.Message); return false; }
         }
-        /// <summary>负责人改一项共用设置（别的几只把「哪一项、改成什么」交给它，只有它写 app.json，免得互相盖掉）。
-        /// 值按文字传：开关是 true / false。文件先写成功才换内存里的，写不进去就保留旧设置，error 说原因</summary>
+        /// <summary>負責人改一項共用設定（別的幾隻把「哪一項、改成什麼」交給它，只有它寫 app.json，免得互相蓋掉）。
+        /// 值按文字傳：開關是 true / false。檔案先寫成功才換記憶體裡的，寫不進去就保留舊設定，error 說原因</summary>
         public static bool SetApp(string key, string text, out string error)
         {
             object value;
-            error = "这一项设置没认出来";
+            error = "這一項設定沒認出來";
             if (key == "notifyResults" || key == "notifyWaiting" || key == "notifyBackgroundOnly" || key == "clickThrough" || key == "checkUpdates")
             {
                 if (text != "true" && text != "false") return false;
@@ -144,14 +144,14 @@ namespace Claudia
             else if (key == "deskLayer" && (text == "top" || text == "yield" || text == "normal")) value = text;
             else return false;
             var next = new Dictionary<string, object>(App) { [key] = value };
-            if (!SaveApp(next)) { error = "设置没能保存，还是原来的样子"; return false; }
+            if (!SaveApp(next)) { error = "設定沒能儲存，還是原來的樣子"; return false; }
             App = next; error = "";
             return true;
         }
-        /// <summary>没写过的开关：通知、检查更新默认开，鼠标穿透默认关</summary>
+        /// <summary>沒寫過的開關：通知、檢查更新預設開，滑鼠穿透預設關</summary>
         public static bool AppOn(string key) => App.TryGetValue(key, out var v) && v is bool b ? b : key != "clickThrough";
 
-        // ---- 设置 ----
+        // ---- 設定 ----
         public static Dictionary<string, object> Settings = new Dictionary<string, object>();
         static string SettingsFile => Path.Combine(PetDir, "settings.json");
         public static void LoadSettings()
@@ -159,7 +159,7 @@ namespace Claudia
             var own = ReadJson(SettingsFile);
             if (own == null && !IsMain)
             {
-                // 新来的一只：先照第一只的设置（大小、手感这些），位置、待在哪、名字用自己的
+                // 新來的一隻：先照第一隻的設定（大小、手感這些），位置、待在哪、名字用自己的
                 own = ReadJson(Path.Combine(Data, "settings.json")) ?? new Dictionary<string, object>();
                 foreach (var k in new[] { "follow", "desk", "mode", "names" }) own.Remove(k);
             }
@@ -169,10 +169,10 @@ namespace Claudia
         public static void SaveSettings()
         {
             saveTimer?.Stop();
-            try { WriteJson(SettingsFile, Settings); } catch (Exception e) { Log("保存设置失败: " + e.Message); }
+            try { WriteJson(SettingsFile, Settings); } catch (Exception e) { Log("儲存設定失敗: " + e.Message); }
         }
-        // 拖大小滑块、缩放动画每一帧都会改设置（大小、相对位置）：内存里马上改，文件等停下 0.4 秒再写一次（2026-11-27）。
-        // 计时器在界面线程上跑，和改设置的代码同一个线程，不会写到一半被改；退出前 FlushSettings 补写
+        // 拖大小滑塊、縮放動畫每一幀都會改設定（大小、相對位置）：記憶體裡馬上改，檔案等停下 0.4 秒再寫一次（2026-11-27）。
+        // 計時器在介面執行緒上跑，和改設定的程式碼同一個執行緒，不會寫到一半被改；退出前 FlushSettings 補寫
         static System.Windows.Threading.DispatcherTimer saveTimer;
         public static void SaveSettingsSoon()
         {
@@ -187,15 +187,15 @@ namespace Claudia
         public static bool Flag(string key) => Settings.TryGetValue(key, out var v) && v is bool b && b;
         public static Dictionary<string, object> Names => (Dictionary<string, object>)Settings["names"];
 
-        // ---- 运行方式（2026-11-16）----
-        // 「跟着 Claude」：Claude 打开时由插件 / MCP 叫出来，Claude 关了就走（0.4.1 及以前都是这样）；
-        // 「独立运行」：双击程序就出来，不需要 Claude，只有从菜单退出才走。
-        // 所有几只共用一份，单独存在 run.json：放进第一只的 settings.json 的话，别的几只改了会被第一只存设置时盖掉
+        // ---- 執行方式（2026-11-16）----
+        // 「跟著 Claude」：Claude 開啟時由外掛 / MCP 叫出來，Claude 關了就走（0.4.1 及以前都是這樣）；
+        // 「獨立執行」：按兩下程式就出來，不需要 Claude，只有從選單退出才走。
+        // 所有幾隻共用一份，單獨存在 run.json：放進第一隻的 settings.json 的話，別的幾隻改了會被第一隻存設定時蓋掉
         static string RunFile => Path.Combine(Data, "run.json");
         public static bool HasRunMode => File.Exists(RunFile);
         static bool standalone;
         static DateTime runStamp = DateTime.MinValue, runCheckedAt = DateTime.MinValue;
-        /// <summary>是不是独立运行。按 run.json 的修改时间缓存，最多一秒看一次文件：别的那只改了，这一只一秒内跟上</summary>
+        /// <summary>是不是獨立執行。按 run.json 的修改時間快取，最多一秒看一次檔案：別的那隻改了，這一隻一秒內跟上</summary>
         public static bool Standalone
         {
             get
@@ -220,16 +220,16 @@ namespace Claudia
         public static void SetStandalone(bool on)
         {
             try { WriteJson(RunFile, new Dictionary<string, object> { ["mode"] = on ? "standalone" : "claude" }); }
-            catch (Exception e) { Log("保存运行方式失败: " + e.Message); }
+            catch (Exception e) { Log("儲存執行方式失敗: " + e.Message); }
             standalone = on; runCheckedAt = DateTime.MinValue;
         }
 
-        /// <summary>内置角色直接从安装目录读取；数据目录里有效的同名角色仍可覆盖。</summary>
+        /// <summary>內建角色直接從安裝目錄讀取；資料目錄裡有效的同名角色仍可覆蓋。</summary>
         public static string BuiltinCharacters => Path.Combine(Install, "characters");
         static Dictionary<string, string> characterDirs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public static string CharacterDir(string id) =>
             characterDirs.TryGetValue(id, out var dir) ? dir : Path.Combine(Characters, id);
-        /// <summary>立绘地址 /characters/&lt;角色&gt;/… 该到哪个 characters 目录下找（路径本身的校验在 SpritePath.TryResolve）</summary>
+        /// <summary>立繪地址 /characters/&lt;角色&gt;/… 該到哪個 characters 目錄下找（路徑本身的校驗在 SpritePath.TryResolve）</summary>
         public static string CharactersRootFor(string absolutePath)
         {
             var parts = (absolutePath ?? "").Split('/');
@@ -238,7 +238,7 @@ namespace Claudia
             return id != null && characterDirs.TryGetValue(id, out var dir) ? Path.GetDirectoryName(dir) : Characters;
         }
 
-        /// <summary>恢复旧同步遗留的备份，退役已逐文件验证的内置角色镜像。</summary>
+        /// <summary>恢復舊同步遺留的備份，退役已逐檔案驗證的內建角色映象。</summary>
         public static void SyncResources(string source = null)
         {
             Directory.CreateDirectory(Characters);
@@ -246,7 +246,7 @@ namespace Claudia
             var src = source ?? BuiltinCharacters;
             if (!Directory.Exists(src) ||
                 string.Equals(Path.GetFullPath(src), Path.GetFullPath(Characters), StringComparison.OrdinalIgnoreCase)) return;
-            // 数据目录可能经由联接指向安装目录。此时只加载素材，不迁移。
+            // 資料目錄可能經由聯接指向安裝目錄。此時只載入素材，不遷移。
             for (var dir = new DirectoryInfo(Characters); dir != null; dir = dir.Parent)
                 if ((dir.Attributes & FileAttributes.ReparsePoint) != 0) return;
             var legacy = new Lazy<Dictionary<string, object>>(() => ReadJson(Path.Combine(src, "legacy-mirrors.json")));
@@ -260,7 +260,7 @@ namespace Claudia
                     var history = Path.Combine(historyRoot, id);
                     if ((Directory.Exists(historyRoot) && IsLink(historyRoot)) || (Directory.Exists(history) && IsLink(history))) continue;
                     var previous = Path.Combine(history, "previous");
-                    // 已迁移的角色使用安装目录，旧同步残留的 previous 不再恢复到角色目录。
+                    // 已遷移的角色使用安裝目錄，舊同步殘留的 previous 不再恢復到角色目錄。
                     if (!Directory.Exists(old) && Directory.Exists(previous) && !IsLink(previous) &&
                         !Directory.EnumerateDirectories(history, "retired-*").Any()) Directory.Move(previous, old);
                     if (!Directory.Exists(old)) continue;
@@ -273,27 +273,27 @@ namespace Claudia
                             Directory.CreateDirectory(history);
                             var backup = Path.Combine(history, "retired-" + Guid.NewGuid().ToString("N"));
                             Directory.Move(old, backup);
-                            Log($"已备份 {version} 内置角色镜像 {id}：{backup}");
+                            Log($"已備份 {version} 內建角色映象 {id}：{backup}");
                             continue;
                         }
                     }
-                    // 先完整移出角色目录。即使个别文件被锁导致清理失败，也不会加载半删的角色。
+                    // 先完整移出角色目錄。即使個別檔案被鎖導致清理失敗，也不會載入半刪的角色。
                     var duplicate = Path.Combine(Data, "builtin-duplicate-" + Guid.NewGuid().ToString("N"));
                     Directory.Move(old, duplicate);
                     try { Directory.Delete(duplicate, true); }
-                    catch (Exception e) { Log("清理已验证镜像失败 " + duplicate + ": " + e.Message); }
+                    catch (Exception e) { Log("清理已驗證映象失敗 " + duplicate + ": " + e.Message); }
                 }
-                catch (Exception e) { Log("清理角色镜像失败 " + old + ": " + e.Message); }
+                catch (Exception e) { Log("清理角色映象失敗 " + old + ": " + e.Message); }
             }
-            // 下面这些复制失败（文件被别的程序占着）只记一笔：旧的那份还能用，不能因为一个说明文件把桌宠拦在启动前
-            // （更新失败回退后重开旧版本，characters\LICENSE.md 还被占着，整个启动就失败了）
+            // 下面這些複製失敗（檔案被別的程式佔著）只記一筆：舊的那份還能用，不能因為一個說明檔案把桌寵攔在啟動前
+            // （更新失敗回退後重開舊版本，characters\LICENSE.md 還被佔著，整個啟動就失敗了）
             foreach (var md in Directory.GetFiles(src, "*.md"))
                 try
                 {
                     var dst = Path.Combine(Characters, Path.GetFileName(md));
                     if (!SameFile(md, dst)) File.Copy(md, dst, true);
                 }
-                catch (Exception e) { Log("同步说明文件失败 " + md + ": " + e.Message); }
+                catch (Exception e) { Log("同步說明檔案失敗 " + md + ": " + e.Message); }
         }
 
         static bool SameFile(string src, string dst)
@@ -311,7 +311,7 @@ namespace Claudia
                 .ToDictionary(entry => Path.GetFileName(entry), StringComparer.Ordinal);
             var copies = Directory.GetFileSystemEntries(dst);
             if (source.Count != copies.Length) return false;
-            // 先对比整个树的名字、类型和长度。旧版本通常在这一步就能排除。
+            // 先對比整個樹的名字、型別和長度。舊版本通常在這一步就能排除。
             foreach (var copy in copies)
             {
                 if (!source.TryGetValue(Path.GetFileName(copy), out var original) || IsLink(original) || IsLink(copy)) return false;
@@ -378,8 +378,8 @@ namespace Claudia
             return true;
         }
 
-        /// <summary>扫描 characters/&lt;id&gt;/：character.json + 立绘</summary>
-        // 立绘：<文件名去掉 -2、-3> 是姿态名，idle-blink 是眨眼帧（照着 idle 本身画的）
+        /// <summary>掃描 characters/&lt;id&gt;/：character.json + 立繪</summary>
+        // 立繪：<檔名去掉 -2、-3> 是姿態名，idle-blink 是眨眼幀（照著 idle 本身畫的）
         static (Dictionary<string, List<string>> poses, string blink, string blinkBase) Sprites(string dir)
         {
             var id = Path.GetFileName(dir);
@@ -389,7 +389,7 @@ namespace Claudia
                                                       .OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal))
             {
                 var stem = Path.GetFileNameWithoutExtension(f);
-                if (!SpritePath.IsSprite(stem)) continue;   // 头像与展示图不作为动作帧
+                if (!SpritePath.IsSprite(stem)) continue;   // 頭像與展示圖不作為動作幀
                 var url = $"https://{DataHost}/characters/{Uri.EscapeDataString(id)}/{Uri.EscapeDataString(Path.GetFileName(f))}";
                 if (stem == "idle-blink") { blink = url; continue; }
                 if (stem == "idle") blinkBase = url;
@@ -400,8 +400,8 @@ namespace Claudia
             return (poses, blink, blinkBase);
         }
 
-        /// <summary>characters/&lt;id&gt;/anim/：动画精灵图（文件名 → 地址），character.json 的 animations 按文件名引用。
-        /// 2026-11-27 起 Claude 角色的精灵图全部删掉、只留同名 .webm（见 Videos），这里只剩别的角色自带精灵图时才有东西</summary>
+        /// <summary>characters/&lt;id&gt;/anim/：動畫精靈圖（檔名 → 地址），character.json 的 animations 按檔名引用。
+        /// 2026-11-27 起 Claude 角色的精靈圖全部刪掉、只留同名 .webm（見 Videos），這裡只剩別的角色自帶精靈圖時才有東西</summary>
         static Dictionary<string, object> Sheets(string dir)
         {
             var sheets = new Dictionary<string, object>();
@@ -414,8 +414,8 @@ namespace Claudia
             return sheets;
         }
 
-        /// <summary>characters/&lt;id&gt;/anim/ 里的 .webm（VP9 + 透明通道）：character.json 的 animations 按文件名引用，有就播视频；
-        /// 同名精灵图可以没有（2026-11-27 起 Claude 角色只留视频），没有视频才播精灵图</summary>
+        /// <summary>characters/&lt;id&gt;/anim/ 裡的 .webm（VP9 + 透明通道）：character.json 的 animations 按檔名引用，有就播影片；
+        /// 同名精靈圖可以沒有（2026-11-27 起 Claude 角色只留影片），沒有影片才播精靈圖</summary>
         static Dictionary<string, object> Videos(string dir)
         {
             var videos = new Dictionary<string, object>();
@@ -428,7 +428,7 @@ namespace Claudia
             return videos;
         }
 
-        /// <summary>character.json 的 animations.idle 用到的动画里，至少有一段真的在 anim\ 里（精灵图或视频都算）</summary>
+        /// <summary>character.json 的 animations.idle 用到的動畫裡，至少有一段真的在 anim\ 裡（精靈圖或影片都算）</summary>
         static bool HasIdleSheet(Dictionary<string, object> info, Dictionary<string, object> sheets, Dictionary<string, object> videos) =>
             info.TryGetValue("animations", out var a) && a is Dictionary<string, object> anims &&
             anims.TryGetValue("idle", out var i) && i is Dictionary<string, object> idle &&
@@ -441,7 +441,7 @@ namespace Claudia
             var (poses, blink, blinkBase) = Sprites(dir);
             var sheets = Sheets(dir);
             var videos = Videos(dir);
-            // 有待机立绘或待机动画才算是可用的角色。
+            // 有待機立繪或待機動畫才算是可用的角色。
             if (!(poses.ContainsKey("idle") || poses.ContainsKey("default") || HasIdleSheet(info, sheets, videos))) return null;
             info["poses"] = poses; info["blink"] = blink; info["blinkBase"] = blinkBase;
             info["sheets"] = sheets;
@@ -455,7 +455,7 @@ namespace Claudia
             var selected = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var builtin = Directory.Exists(BuiltinCharacters) ? Directory.GetDirectories(BuiltinCharacters) : new string[0];
             var user = Directory.Exists(Characters) ? Directory.GetDirectories(Characters) : new string[0];
-            // 同名角色先尝试数据目录；无有效待机素材时回退到内置。
+            // 同名角色先嚐試資料目錄；無有效待機素材時回退到內建。
             var dirs = user.Concat(builtin).OrderBy(d => Path.GetFileName(d), StringComparer.OrdinalIgnoreCase);
             foreach (var dir in dirs)
             {
@@ -463,7 +463,7 @@ namespace Claudia
                 if (selected.ContainsKey(id)) continue;
                 var info = ReadCharacter(dir);
                 if (info == null) continue;
-                info["defaultName"] = info.TryGetValue("name", out var dn) && dn is string dns ? dns : id;   // character.json 里的名字：改名留空时恢复成它
+                info["defaultName"] = info.TryGetValue("name", out var dn) && dn is string dns ? dns : id;   // character.json 裡的名字：改名留空時恢復成它
                 if (Names.TryGetValue(id, out var custom) && custom is string s && s.Trim() != "") info["name"] = s.Trim();
                 chars[id] = info;
                 selected[id] = dir;

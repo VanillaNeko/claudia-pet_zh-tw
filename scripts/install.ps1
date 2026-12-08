@@ -6,7 +6,7 @@
 # Settings, logs and character files live in %USERPROFILE%\.claudia and are kept across reinstalls
 # (not in AppData: Claude's Store/MSIX build redirects new AppData folders made by its child processes).
 # -Connect also turns on both Claude integrations (Claude Code plugin + desktop MCP); without it,
-# turn them on from the pet's right-click menu > 设置 > 接入 Claude.
+# turn them on from the pet's right-click menu > 設定 > 接入 Claude.
 # Nothing is added to Windows startup: Claude brings the pet up through those integrations.
 
 param([switch]$Connect)

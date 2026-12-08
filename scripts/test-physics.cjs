@@ -78,7 +78,7 @@ if (process.argv[2]) {
   }
   console.log('PASS: exact numerical parity with installed dsh-pet (4,800 flight steps, spring and small-stroke release cases)');
 }
-// Q 弹只在落地时压（2026-11-27 照 dsh-pet）：撞左右墙、撞顶不报 landing，落到底边才报，值是往下落的速度
+// Q 彈只在落地時壓（2026-11-27 照 dsh-pet）：撞左右牆、撞頂不報 landing，落到底邊才報，值是往下落的速度
 {
   const h = harness();
   h.m.begin({ id: 1, x: 800, y: 400, downX: 800, downY: 400, px: 800, py: 400, time: 0, physics: cfg, bounds, enabled: true });

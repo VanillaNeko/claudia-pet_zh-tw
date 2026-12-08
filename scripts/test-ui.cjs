@@ -40,19 +40,19 @@ const root = path.resolve(__dirname, '..');
     await page.screenshot({ path: path.join(root, 'build/physics-settings.png'), fullPage: true });
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.screenshot({ path: path.join(root, 'build/physics-settings-dark.png'), fullPage: true });
-    // 2026-11-27 重排成 6 页：额度并进外观、日常并进互动；旧名字（记住的上次那页）换到新位置
+    // 2026-11-27 重排成 6 頁：額度並進外觀、日常並進互動；舊名字（記住的上次那頁）換到新位置
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs button')].map(b => b.dataset.tab)), ['look', 'physics', 'pets', 'claude', 'general', 'about']);
     assert.deepEqual(await page.evaluate(() => ['quota', 'daily', 'nope'].map(t => { showTab(t); return document.querySelector('#tabs .on').dataset.tab })), ['look', 'physics', 'look']);
-    // 多开：每只一格；「待在桌面上时」所有桌宠共用（2026-11-27），单独一行放在名单外面，别的页看不到它
+    // 多開：每隻一格；「待在桌面上時」所有桌寵共用（2026-11-27），單獨一行放在名單外面，別的頁看不到它
     await page.evaluate(s => { setState({ ...s, deskLayer: 'yield', pets: [{ id: 'main', index: 1, self: true, name: 'claudia', mode: 'claude' }, { id: 'p2', index: 2, name: '', mode: 'desktop' }], maxPets: 5 }); showTab('pets') }, state);
     assert.equal(await page.locator('#deskLayer').isVisible(), true);
     assert.equal(await page.evaluate(() => !!deskLayerSeg.closest('.pet-row')), false, 'desk layer is shared and must sit outside the pet rows');
-    // 刷新好几次（加一只、送走两只）：列表要跟着变，共用的层级选中状态跟着最新的（2026-11-27：第二次刷新起整页出错、列表卡住）
+    // 重新整理好幾次（加一隻、送走兩隻）：列表要跟著變，共用的層級選中狀態跟著最新的（2026-11-27：第二次重新整理起整頁出錯、列表卡住）
     const petRows = () => page.evaluate(() => [...document.querySelectorAll('#pets .pet-row')].map(r => r.dataset.pet))
     const two = [{ id: 'main', index: 1, self: true, name: 'claudia', mode: 'claude' }, { id: 'p2', index: 2, name: '', mode: 'desktop' }]
     await page.evaluate(([s, pets]) => setState({ ...s, deskLayer: 'yield', pets, maxPets: 5 }), [state, [...two, { id: 'p3', index: 3, name: '', mode: 'desktop', online: false }]])
     assert.deepEqual(await petRows(), ['main', 'p2', 'p3'])
-    assert.ok((await page.locator('.pet-row[data-pet="p3"]').textContent()).includes('还在出来的路上'))
+    assert.ok((await page.locator('.pet-row[data-pet="p3"]').textContent()).includes('還在出來的路上'))
     assert.equal(await page.locator('.pet-row[data-pet="p3"] .seg .on').textContent(), '桌面上', 'a pet added to the desktop shows the desktop before it reports in')
     await page.evaluate(([s, pets]) => setState({ ...s, deskLayer: 'top', pets, maxPets: 5 }), [state, two.slice(0, 1)])
     assert.deepEqual(await petRows(), ['main'])
@@ -73,7 +73,7 @@ const root = path.resolve(__dirname, '..');
     await page.locator('#idleFrequency [data-v="lively"]').click();
     assert.ok(await page.evaluate(() => messages.some(m => m.key === 'idleFrequency' && m.value === 'lively')));
     assert.equal(await page.locator('[data-idle-action]').count(), 0);
-    // 检查更新（2026-11-28）：「关于」页显示新版本和下载页按钮，「现在检查」交给外壳，问完显示已是最新
+    // 檢查更新（2026-11-28）：「關於」頁顯示新版本和下載頁按鈕，「現在檢查」交給外殼，問完顯示已是最新
     await page.evaluate(s => { setState({ ...s, appVersion: '0.5.1', checkUpdates: true,
       update: { latest: '0.6.0', newer: true, url: 'https://github.com/kirito1207/claudia-pet/releases/tag/v0.6.0', checkedAt: 1764300000, checking: false } }); showTab('about') }, state);
     assert.equal(await page.locator('#openRelease').isVisible(), true, 'download button shows for a newer release');
@@ -82,14 +82,14 @@ const root = path.resolve(__dirname, '..');
     await page.evaluate(() => { messages.length = 0 });
     await page.locator('#checkNow').click();
     assert.ok(await page.evaluate(() => messages.some(m => m.cmd === 'action' && m.name === 'checkUpdate')), 'check now goes to the shell');
-    assert.equal(await page.locator('#updateNote').textContent(), '正在检查…');
+    assert.equal(await page.locator('#updateNote').textContent(), '正在檢查…');
     assert.equal(await page.locator('#checkNow').isDisabled(), true);
     await page.evaluate(s => setState({ ...s, appVersion: '0.5.1', update: { latest: '0.5.1', newer: false, checkedAt: 1764300100 } }), state);
     assert.match(await page.locator('#updateNote').textContent(), /已是最新/);
     assert.equal(await page.locator('#openRelease').isVisible(), false);
     assert.equal(await page.locator('#checkNow').isDisabled(), false);
     await page.goto(pathToFileURL(path.join(root, 'web/index.html')).href);
-    const squashTable = JSON.parse(fs.readFileSync(path.join(root, 'web/physics.json'), 'utf8')).elasticity   // 外壳随 setBehavior 发的 Q 弹参考值、上限
+    const squashTable = JSON.parse(fs.readFileSync(path.join(root, 'web/physics.json'), 'utf8')).elasticity   // 外殼隨 setBehavior 發的 Q 彈參考值、上限
     const squashRange = { squashBase: squashTable.default, squashMax: squashTable.max, squashAmount: squashTable.default }
     await page.evaluate(r => setBehavior(r), squashRange)
     const stepCounts = await page.evaluate(() => [60, 144, 240, 319].map(hz => {
@@ -107,23 +107,23 @@ const root = path.resolve(__dirname, '..');
       const key = file.replace('.webp', '').split('-')[0];
       (info.poses[key] ||= []).push(pathToFileURL(path.join(root, 'characters/claude', file)).href);
     }
-    // 和外壳的清单一样带上动画（被动画替换的姿态已经没有静态立绘）
+    // 和外殼的清單一樣帶上動畫（被動畫替換的姿態已經沒有靜態立繪）
     info.sheets = {};
     for (const file of fs.readdirSync(path.join(root, 'characters/claude/anim')).filter(f => f.endsWith('.webp')))
       info.sheets[file.replace('.webp', '')] = pathToFileURL(path.join(root, 'characters/claude/anim', file)).href;
-    info.videos = {};   // 2026-11-27 起 Claude 角色的动画只有视频
+    info.videos = {};   // 2026-11-27 起 Claude 角色的動畫只有影片
     for (const file of fs.readdirSync(path.join(root, 'characters/claude/anim')).filter(f => f.endsWith('.webm')))
       info.videos[file.replace('.webm', '')] = pathToFileURL(path.join(root, 'characters/claude/anim', file)).href;
     await page.setViewportSize({ width: 380, height: 362 });
     await page.evaluate(info => {
       init({ characters: { claude: info } }); setCharacter('claude', true);
-      setQuota('claude', { text: '5小时 剩余 60% ｜ 本周 剩余 70%', bars: [{ label: '5小时', left: .6 }, { label: '本周', left: .7 }] });
+      setQuota('claude', { text: '5小時 剩餘 60% ｜ 本週 剩餘 70%', bars: [{ label: '5小時', left: .6 }, { label: '本週', left: .7 }] });
       setQuotaStyle('bars');
     }, info);
     await page.waitForTimeout(650);
-    await page.waitForFunction(() => sheet?.img && document.documentElement.classList.contains('sheet-on'));   // 待机没有静态图了：等待机动画画出来再量
+    await page.waitForFunction(() => sheet?.img && document.documentElement.classList.contains('sheet-on'));   // 待機沒有靜態圖了：等待機動畫畫出來再量
     await page.waitForFunction(() => messages.some(m => m.hitRects));
-    await page.evaluate(() => { messages.length = 0; say('测试点击区域'); });
+    await page.evaluate(() => { messages.length = 0; say('測試點選區域'); });
     await page.waitForFunction(() => messages.at(-1)?.hitRects?.length === 4);
     await page.evaluate(() => { messages.length = 0; say(''); setShowName(false); });
     await page.waitForFunction(() => messages.at(-1)?.hitRects?.length === 2);
@@ -138,7 +138,7 @@ const root = path.resolve(__dirname, '..');
     await page.waitForTimeout(65);
     const after = await page.locator('#quota').boundingBox();
     assert.deepEqual(after, before, 'impact must not transform quota');
-    // Q 弹只上下压（2026-11-27 照 dsh-pet）：压到一半时横向不变、竖向变矮；关掉 Q 弹或幅度为 0 时落地不压
+    // Q 彈只上下壓（2026-11-27 照 dsh-pet）：壓到一半時橫向不變、豎向變矮；關掉 Q 彈或幅度為 0 時落地不壓
     const mid = await page.evaluate(() => { const m = new DOMMatrix(getComputedStyle($('impact')).transform); return [m.a, m.d] });
     assert.ok(mid[0] === 1 && mid[1] < 1, `landing squash must be vertical only (${mid})`);
     await page.waitForFunction(() => !impactAnimation || impactAnimation.playState === 'finished');
@@ -146,7 +146,7 @@ const root = path.resolve(__dirname, '..');
       await page.evaluate(b => { impactAnimation = null; setBehavior(b); landingImpact(3000) }, b);
       assert.equal(await page.evaluate(() => impactAnimation), null, `no landing squash with ${JSON.stringify(b)}`);
     }
-    // 落地速度越快压得越深；幅度跟点击共用
+    // 落地速度越快壓得越深；幅度跟點選共用
     assert.deepEqual(await page.evaluate(() => { setBehavior({ clickBounce: true, squashAmount: .12 }); return [squashDepth(landingSquash(400)) > squashDepth(landingSquash(1400)), +squashDepth(SQ_SQUASH).toFixed(2)] }), [true, .55]);
     await page.evaluate(() => { setMotionActive(true); setPose('dizzy'); });
     assert.equal(await page.locator('#body').evaluate(el => getComputedStyle(el).animationName), 'none');
@@ -172,8 +172,8 @@ const root = path.resolve(__dirname, '..');
       const anim = await page.locator('#body').evaluate(el => ({ name: getComputedStyle(el).animationName, count: getComputedStyle(el).animationIterationCount }));
       assert.equal(anim.name, `${intro}, ${loop}`, p); assert.equal(anim.count, '1, infinite', p);
     }
-    // 2026-11-29 Linux（Qt WebEngine）：被脚本暂停过的 CSS 动画在类名去掉后还留在身上，换回视频后被时间表推着一直上下抖。
-    // 这里给已取消的动画设时间，造一个同样留在身上的（Qt 里不用这一步也会留下）；换掉类名后要被清掉、人不再变形
+    // 2026-11-29 Linux（Qt WebEngine）：被指令碼暫停過的 CSS 動畫在類名去掉後還留在身上，換回影片後被時間表推著一直上下抖。
+    // 這裡給已取消的動畫設時間，造一個同樣留在身上的（Qt 裡不用這一步也會留下）；換掉類名後要被清掉、人不再變形
     await page.evaluate(() => setPose('stagger', true));
     await page.waitForFunction(() => bodyAnimations.size > 0);
     const stale = await page.evaluate(async () => {
@@ -206,7 +206,7 @@ const root = path.resolve(__dirname, '..');
     await page.evaluate(() => {setBehavior({idleEnabled:false});setPose('idle',true);idleTick();});
     assert.equal(await page.evaluate(()=>pose),'idle');
     const clickStart = await page.locator('#quota').boundingBox();
-    // 弹跳只有 0.22 秒：点完马上在同一次执行里查（原来等 80 毫秒再查，Windows 上浏览器一忙弹跳就演完了，三次挂两次，2026-11-24）
+    // 彈跳只有 0.22 秒：點完馬上在同一次執行裡查（原來等 80 毫秒再查，Windows 上瀏覽器一忙彈跳就演完了，三次掛兩次，2026-11-24）
     const clickState = await page.evaluate(()=>{setBehavior({clickBounce:true,idleEnabled:false});setPose('idle',true);handleClick('pat');
       const q=$('quota').getBoundingClientRect();
       return {pose,bouncing:clickSequence.busy,play:getComputedStyle($('body')).animationPlayState,quota:{x:q.x,y:q.y,width:q.width,height:q.height}};});

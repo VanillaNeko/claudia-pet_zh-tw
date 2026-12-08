@@ -8,17 +8,17 @@ namespace Claudia
 {
     sealed partial class Pet
     {
-        // ---------------- 能点到的区域 ----------------
-        // 网页报来（hitRects 消息，画布坐标）：桌宠本体、气泡、名牌、额度。换成窗口里的物理像素交给 DirectHost：
-        // 鼠标在这几块上窗口才接，别处整个穿过去，点击直接落到后面的窗口（窗口比桌宠大，是给动作、气泡留的空间）
+        // ---------------- 能點到的區域 ----------------
+        // 網頁報來（hitRects 訊息，畫布座標）：桌寵本體、氣泡、名牌、額度。換成視窗裡的物理畫素交給 DirectHost：
+        // 滑鼠在這幾塊上視窗才接，別處整個穿過去，點選直接落到後面的視窗（視窗比桌寵大，是給動作、氣泡留的空間）
         object[] hitRects, appliedHitRects;
         int appliedHitWidth;
         void UpdateHitRects()
         {
             if (Host == null || !ready || hitRects == null) return;
-            var width = Host.Width;   // 物理像素
+            var width = Host.Width;   // 物理畫素
             if (hitRects == appliedHitRects && width == appliedHitWidth) return;
-            var zoom = width / pageW;   // 画布像素 → 窗口里的物理像素（画布可能因为文字大小比 380 宽）
+            var zoom = width / pageW;   // 畫布畫素 → 視窗裡的物理畫素（畫布可能因為文字大小比 380 寬）
             Host.SetHitRects(HitRectsToWindow(hitRects, zoom));
             appliedHitRects = hitRects; appliedHitWidth = width;
         }
@@ -27,25 +27,25 @@ namespace Claudia
                 (int)Math.Floor(Convert.ToDouble(r[0]) * zoom), (int)Math.Floor(Convert.ToDouble(r[1]) * zoom),
                 (int)Math.Ceiling(Convert.ToDouble(r[2]) * zoom), (int)Math.Ceiling(Convert.ToDouble(r[3]) * zoom)));
 
-        // ---------------- 鼠标：单击摸头、拖动换位置、右键菜单 ----------------
-        // 网页收到鼠标后交来（pointer 消息，见 index.html 的 setPointerBridge）。以前是 WPF 窗口里一层透明画布自己接鼠标。
-        // 拖动开始以后网页就不再报了：轨迹由每帧从系统鼠标历史取，松手按物理按键状态判断（见 Pet.Physics.cs 的 PumpOnFrame）
-        double downX, downY;   // 左键按下时鼠标在屏幕上的位置（物理像素）：拖动从哪儿拎起来的
-        bool pressed;          // 按下了、还没开始拖、也还没单击
+        // ---------------- 滑鼠：按一下摸頭、拖曳換位置、右鍵選單 ----------------
+        // 網頁收到滑鼠後交來（pointer 訊息，見 index.html 的 setPointerBridge）。以前是 WPF 視窗裡一層透明畫布自己接滑鼠。
+        // 拖曳開始以後網頁就不再報了：軌跡由每幀從系統滑鼠歷史取，鬆手按物理按鍵狀態判斷（見 Pet.Physics.cs 的 PumpOnFrame）
+        double downX, downY;   // 左鍵按下時滑鼠在螢幕上的位置（物理畫素）：拖曳從哪兒拎起來的
+        bool pressed;          // 按下了、還沒開始拖、也還沒按一下
         bool HandlePointer(Dictionary<string, object> m)
         {
             if (!(m.TryGetValue("pointer", out var pv) && pv is string pointer)) return false;
             switch (pointer)
             {
                 case "down":
-                    StopMotion(); releasedEarly = false;   // 飞着的时候一把抓住
+                    StopMotion(); releasedEarly = false;   // 飛著的時候一把抓住
                     var cursor = Forms.Cursor.Position;
                     downX = cursor.X; downY = cursor.Y; pressed = true;
                     break;
                 case "drag":
                     if (!pressed || dragging) break;
                     pressed = false;
-                    // 消息晚到时手可能早就松开了：按键确实还按着才开始拖动
+                    // 訊息晚到時手可能早就鬆開了：按鍵確實還按著才開始拖曳
                     if (PrimaryButtonDown()) BeginDrag(downX, downY);
                     break;
                 case "click":
@@ -55,7 +55,7 @@ namespace Claudia
                     break;
                 case "menu":
                     pressed = false;
-                    ui.BeginInvoke(new Action(ShowMenu));   // 等网页控件的回调返回再弹
+                    ui.BeginInvoke(new Action(ShowMenu));   // 等網頁控制元件的回呼返回再彈
                     break;
             }
             return true;
@@ -66,8 +66,8 @@ namespace Claudia
             openMenu?.Close();
             var menu = new Forms.ContextMenuStrip();
             FillMenu(menu);
-            // 菜单靠「程序失去焦点」来关，可桌宠窗口从不拿焦点（WS_EX_NOACTIVATE），点别的程序它收不到，菜单一直挂着。
-            // 开着时自己看：鼠标在菜单（含展开的子菜单）外面按下就关
+            // 選單靠「程式失去焦點」來關，可桌寵視窗從不拿焦點（WS_EX_NOACTIVATE），點別的程式它收不到，選單一直掛著。
+            // 開著時自己看：滑鼠在選單（含展開的子選單）外面按下就關
             var watch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
             watch.Tick += (_, ___) =>
             {
@@ -84,7 +84,7 @@ namespace Claudia
             menu.Show(Forms.Cursor.Position);
         }
 
-        /// <summary>开着的右键菜单：藏起来（全屏、快捷键）时一起关掉，不然桌宠藏了、菜单还单独挂在屏幕上</summary>
+        /// <summary>開著的右鍵選單：藏起來（全螢幕、快速鍵）時一起關掉，不然桌寵藏了、選單還單獨掛在螢幕上</summary>
         Forms.ContextMenuStrip openMenu;
 
         static bool MenuCovers(Forms.ToolStripDropDown d, System.Drawing.Point p) =>

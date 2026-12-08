@@ -1,71 +1,71 @@
-# 来源与授权
+# 來源與授權
 
-claudia-pet 作为独立项目维护，基于 [CrossPet](https://github.com/lokicorvus/crosspet)（lokicorvus，来源版本 v1.3.8），同时参考 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet)（PC2005-cloud，来源版本 0.3.7）。
+claudia-pet 作為獨立專案維護，基於 [CrossPet](https://github.com/lokicorvus/crosspet)（lokicorvus，來源版本 v1.3.8），同時參考 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet)（PC2005-cloud，來源版本 0.3.7）。
 
-## 代码
+## 程式碼
 
-项目代码采用 MIT 协议。CrossPet 的版权与许可见 [LICENSE](LICENSE) 和 [原始许可](upstream/CrossPet-LICENSE)；来源版本记录见 `upstream/CrossPet-VERSION`。
+專案程式碼採用 MIT 協議。CrossPet 的版權與許可見 [LICENSE](LICENSE) 和 [原始許可](upstream/CrossPet-LICENSE)；來源版本記錄見 `upstream/CrossPet-VERSION`。
 
-此后从 CrossPet 较新版本（v1.3.9 / v1.4.0，同为 MIT）移植的部分：Windows 外壳的桌宠窗口 `app/src/DirectHost.cs`（系统直接合成的透明窗口、按能点区域切鼠标穿透，取自 CrossPet `app/windows/src/DirectHost.cs` 并改写），网页 `web/index.html` 里的 `refit`（网页实际大小和画布对不上时整体等比铺满窗口）和 `setPointerBridge`（鼠标交给外壳）。
+此後從 CrossPet 較新版本（v1.3.9 / v1.4.0，同為 MIT）移植的部分：Windows 外殼的桌寵視窗 `app/src/DirectHost.cs`（系統直接合成的透明視窗、按能點區域切滑鼠穿透，取自 CrossPet `app/windows/src/DirectHost.cs` 並改寫），網頁 `web/index.html` 裡的 `refit`（網頁實際大小和畫布對不上時整體等比鋪滿視窗）和 `setPointerBridge`（滑鼠交給外殼）。
 
-`web/dsh-physics.js` 直接摘录 dsh-pet 的 `runtime/electron-helper/shared-core.js` 中独立的物理函数；网页物理适配器按其桌面驱动方式接入。右键「动作 → 分组 → 具体动作」菜单和白底圆角的柔和菜单样式参照 dsh-pet 的交互与样式，由本项目自行实现（悬停色改为浅橙）。dsh-pet 的版权和 MIT 许可全文保留在本文末尾。
+`web/dsh-physics.js` 直接摘錄 dsh-pet 的 `runtime/electron-helper/shared-core.js` 中獨立的物理函式；網頁物理介面卡按其桌面驅動方式接入。右鍵「動作 → 分組 → 具體動作」選單和白底圓角的柔和選單樣式參照 dsh-pet 的互動與樣式，由本專案自行實現（懸停色改為淺橙）。dsh-pet 的版權和 MIT 許可全文保留在本文末尾。
 
-## 角色素材与图标
+## 角色素材與圖示
 
-本项目随附的 Claude 娘立绘、角色设定、台词和展示图（`characters/claude/`）除下文的碰边动作立绘和台词外都来自 CrossPet v1.3.8：原有立绘和台词与原版一致，只把默认显示名从「Claude」改为「claudia」，删去了不再使用的贴边立绘和已被下文动画动作替换的 22 张立绘（待机图保留），另有 20 张换成了下文按动画比例重画的版本，并在 `character.json` 里新增了碰边动作的台词（`bonk`、`stagger`、`fallen`、`faceplant`、`getup`、带 `Angry` 后缀的生气版和 `tumbleAsk`，由本项目新写）。按 CrossPet README「致谢与授权」一节的说明：
+本專案隨附的 Claude 娘立繪、角色設定、台詞和展示圖（`characters/claude/`）除下文的碰邊動作立繪和台詞外都來自 CrossPet v1.3.8：原有立繪和台詞與原版一致，只把預設顯示名從「Claude」改為「claudia」，刪去了不再使用的貼邊立繪和已被下文動畫動作替換的 22 張立繪（待機圖保留），另有 20 張換成了下文按動畫比例重畫的版本，並在 `character.json` 裡新增了碰邊動作的台詞（`bonk`、`stagger`、`fallen`、`faceplant`、`getup`、帶 `Angry` 字尾的生氣版和 `tumbleAsk`，由本專案新寫）。按 CrossPet README「致謝與授權」一節的說明：
 
-- 这些立绘由 CrossPet 用 AI 生图工具绘制；
-- Claude 娘形象参考社区流行的 AI 娘设定，CrossPet 列出的参考为 [ai-school-op](https://github.com/lshhhhhhh/ai-school-op) 和 [openpet-ai-girls](https://github.com/AwesomeHou/openpet-ai-girls)；
-- 社区 Claude 娘设定最初由谁创作，CrossPet 没有写明，本项目也未能确认。
+- 這些立繪由 CrossPet 用 AI 生圖工具繪製；
+- Claude 娘形象參考社群流行的 AI 娘設定，CrossPet 列出的參考為 [ai-school-op](https://github.com/lshhhhhhh/ai-school-op) 和 [openpet-ai-girls](https://github.com/AwesomeHou/openpet-ai-girls)；
+- 社群 Claude 娘設定最初由誰創作，CrossPet 沒有寫明，本專案也未能確認。
 
-这些素材按 CrossPet 的说明以 CC BY-NC-SA 4.0 授权，原文见 [characters/LICENSE.md](characters/LICENSE.md)。
+這些素材按 CrossPet 的說明以 CC BY-NC-SA 4.0 授權，原文見 [characters/LICENSE.md](characters/LICENSE.md)。
 
-软件图标（claudia 抱 Clawd 的单人透明头像）是本项目制作的衍生图：以 CrossPet 原四人图标中右下角的 Claude 娘头像、CrossPet 立绘 `characters/claude/clawd.webp` 为参考，在 OpenAI Codex 中用其内置的 image_gen 图像编辑工具生成，之后只做了 PNG / WebP / ICO 格式与尺寸转换。图标沿用 CC BY-NC-SA 4.0，使用的完整提示词保存在 [icon/README.md](icon/README.md)。
+軟體圖示（claudia 抱 Clawd 的單人透明頭像）是本專案製作的衍生圖：以 CrossPet 原四人圖示中右下角的 Claude 娘頭像、CrossPet 立繪 `characters/claude/clawd.webp` 為參考，在 OpenAI Codex 中用其內建的 image_gen 影像編輯工具生成，之後只做了 PNG / WebP / ICO 格式與尺寸轉換。圖示沿用 CC BY-NC-SA 4.0，使用的完整提示詞儲存在 [icon/README.md](icon/README.md)。
 
-碰边动作立绘（撞头 `bonk`、`bonk-2`、`bonk-3`，摇晃 `stagger`、`stagger-2`、`stagger-3`，趴地 `faceplant`、`faceplant-2`，摔倒 `fallen-1`、`fallen`、`fallen-2`，连着翻页播放）也是本项目制作的衍生图。2026-11-06 按动画比例重画并补了过渡帧：以 CrossPet 的 Claude 娘设计参考图 `ref-claude.webp`、claude-pet 动作包的待机帧（比例参考）和 CrossPet 风格的旧碰边立绘或本套上一帧（姿势参考）为附图，在 OpenAI Codex 中用其内置的图片生成功能生成，再由 `scripts/prepare-sprites.py` 统一缩放、对齐并转成 WebP。提示词的「通用格式规则」和「角色锁定」两段大部分取自 CrossPet 的角色生图提示词。这些立绘沿用 CC BY-NC-SA 4.0，提示词和附图见 [docs/prompts/碰边补帧/](docs/prompts/碰边补帧/)（更早的版本见 [docs/prompts/](docs/prompts/)）。原来的「爬起」动作 2026-11-06 起不再使用。2026-11-07 又在这几套和派活、查资料之间补了中间帧（文件名带 `-m`，如 `bonk-m0`、`stagger-m1`、`delegating-m2b`），做法相同，附图换成前后两帧，提示词见 [docs/prompts/中间帧/](docs/prompts/中间帧/)。
+碰邊動作立繪（撞頭 `bonk`、`bonk-2`、`bonk-3`，搖晃 `stagger`、`stagger-2`、`stagger-3`，趴地 `faceplant`、`faceplant-2`，摔倒 `fallen-1`、`fallen`、`fallen-2`，連著翻頁播放）也是本專案製作的衍生圖。2026-11-06 按動畫比例重畫並補了過渡幀：以 CrossPet 的 Claude 娘設計參考圖 `ref-claude.webp`、claude-pet 動作包的待機幀（比例參考）和 CrossPet 風格的舊碰邊立繪或本套上一幀（姿勢參考）為附圖，在 OpenAI Codex 中用其內建的圖片生成功能生成，再由 `scripts/prepare-sprites.py` 統一縮放、對齊並轉成 WebP。提示詞的「通用格式規則」和「角色鎖定」兩段大部分取自 CrossPet 的角色生圖提示詞。這些立繪沿用 CC BY-NC-SA 4.0，提示詞和附圖見 [docs/prompts/碰边补帧/](docs/prompts/碰边补帧/)（更早的版本見 [docs/prompts/](docs/prompts/)）。原來的「爬起」動作 2026-11-06 起不再使用。2026-11-07 又在這幾套和派任務、查資料之間補了中間幀（檔名帶 `-m`，如 `bonk-m0`、`stagger-m1`、`delegating-m2b`），做法相同，附圖換成前後兩幀，提示詞見 [docs/prompts/中间帧/](docs/prompts/中间帧/)。
 
-按动画比例重画的 19 张立绘（`listening`、`reading`、`busy_left`、`busy_right`、`searching`、`oops`、`tired`、`puffed`、`sulk`、`dizzy`、`coaxed`、`forgiven`、六个 `greet_*`、`fest_newyear`，2026-11-06 又补了 `proud`、`annoyed`、`asking`、`delegating`，并给派活、查资料、看书加了循环翻页的过渡帧（`delegating-2/3`、`searching-2`、`reading-2`，提示词见 [docs/prompts/工作状态补帧/](docs/prompts/工作状态补帧/)；2026-11-07 看书的底图 `reading` 换成同一批画的一张，有事问你的过渡帧不再使用）；另画了一张国庆，后来不再使用）也是本项目制作的衍生图：以 CrossPet 的设计参考图 `ref-claude.webp`、claude-pet 动作包的待机帧（比例参考）和 CrossPet 原有的同名立绘（姿势参考）为附图，在 OpenAI Codex 中生成，再由 `scripts/prepare-sprites.py` 统一大小、底边对齐并转成 WebP。沿用 CC BY-NC-SA 4.0，提示词和附图见 [docs/prompts/立绘重画-统一比例/](docs/prompts/立绘重画-统一比例/)。
+按動畫比例重畫的 19 張立繪（`listening`、`reading`、`busy_left`、`busy_right`、`searching`、`oops`、`tired`、`puffed`、`sulk`、`dizzy`、`coaxed`、`forgiven`、六個 `greet_*`、`fest_newyear`，2026-11-06 又補了 `proud`、`annoyed`、`asking`、`delegating`，並給派任務、查資料、看書加了迴圈翻頁的過渡幀（`delegating-2/3`、`searching-2`、`reading-2`，提示詞見 [docs/prompts/工作状态补帧/](docs/prompts/工作状态补帧/)；2026-11-07 看書的底圖 `reading` 換成同一批畫的一張，有事問你的過渡幀不再使用）；另畫了一張國慶，後來不再使用）也是本專案製作的衍生圖：以 CrossPet 的設計參考圖 `ref-claude.webp`、claude-pet 動作包的待機幀（比例參考）和 CrossPet 原有的同名立繪（姿勢參考）為附圖，在 OpenAI Codex 中生成，再由 `scripts/prepare-sprites.py` 統一大小、底邊對齊並轉成 WebP。沿用 CC BY-NC-SA 4.0，提示詞和附圖見 [docs/prompts/立绘重画-统一比例/](docs/prompts/立绘重画-统一比例/)。
 
-动画动作（`characters/claude/anim/` 里的动画，原为精灵图，2026-11-27 起只留由精灵图逐帧转出的同名 `.webm` 视频：替换原有姿态的待机、思考、写东西、敲命令、整理记忆、睡觉、开心、吃惊、被摸头、不耐烦、再见、哼歌、伸懒腰、打哈欠和六个节日；新加的被拎起来、闲置小动作、才艺、玩耍、吃喝、时令、偷吃零食、Claude 梗、手工、五档余额钱袋和走路；2026-11-07 起哎呀、拆礼物也换成动画）来自 claude-pet 动作包：
+動畫動作（`characters/claude/anim/` 裡的動畫，原為精靈圖，2026-11-27 起只留由精靈圖逐幀轉出的同名 `.webm` 影片：替換原有姿態的待機、思考、寫東西、敲指令、整理記憶、睡覺、開心、吃驚、被摸頭、不耐煩、再見、哼歌、伸懶腰、打哈欠和六個節日；新加的被拎起來、閒置小動作、才藝、玩耍、吃喝、時令、偷吃零食、Claude 梗、手工、五檔餘額錢袋和走路；2026-11-07 起哎呀、拆禮物也換成動畫）來自 claude-pet 動作包：
 
 - 作者：hunmer
-- 来源：[hunmer/aboutme-pets](https://github.com/hunmer/aboutme-pets)（`pets/claude` 动作包），取自固定提交 `3ba083bee0ef88d9300eaa941fe2da89d0d99c7b`；2026-11-07 又加了作者之后新增的 82 个动作，取自提交 `da5a6fea396a7973af2fe2be72c804b341265988`（其中两批作者用 Gemini 生成，同在 `pets/claude`，同一授权）
-- 制作方式（作者说明）：AI（Claude）生成 + 人工抠像转换，以 CrossPet 的 Claude 娘立绘 `idle.webp` 为基准
-- 授权：作者 2026-11-05 在 [hunmer/aboutme-pets#1](https://github.com/hunmer/aboutme-pets/issues/1) 书面同意在 claudia-pet 中使用和再分发（放进公开仓库、打包进 Release；可裁剪、缩放、重新压缩或改格式，不改画面内容），按 CC BY-NC-SA 4.0 发布；以后新增的 Claude 动作同样适用。同一仓库的 `pets/dsh`、`pets/dsh1` 素材来自其他上游，不在这份授权里，本项目没有使用。
+- 來源：[hunmer/aboutme-pets](https://github.com/hunmer/aboutme-pets)（`pets/claude` 動作包），取自固定提交 `3ba083bee0ef88d9300eaa941fe2da89d0d99c7b`；2026-11-07 又加了作者之後新增的 82 個動作，取自提交 `da5a6fea396a7973af2fe2be72c804b341265988`（其中兩批作者用 Gemini 生成，同在 `pets/claude`，同一授權）
+- 製作方式（作者說明）：AI（Claude）生成 + 人工摳像轉換，以 CrossPet 的 Claude 娘立繪 `idle.webp` 為基準
+- 授權：作者 2026-11-05 在 [hunmer/aboutme-pets#1](https://github.com/hunmer/aboutme-pets/issues/1) 書面同意在 claudia-pet 中使用和再分發（放進公開倉庫、打包進 Release；可裁剪、縮放、重新壓縮或改格式，不改畫面內容），按 CC BY-NC-SA 4.0 釋出；以後新增的 Claude 動作同樣適用。同一倉庫的 `pets/dsh`、`pets/dsh1` 素材來自其他上游，不在這份授權裡，本專案沒有使用。
 
-本项目把这些精灵图逐帧转成同名 `.webm` 视频（VP9 + 透明通道；作者的授权允许改格式和重新压缩），画面内容不变；播放时缩放、对齐，按每个姿态选取播放的帧段。2026-11-27 起仓库和发布包里只留视频，精灵图原件可从上面的固定提交取得。文件清单和用途见 [characters/claude/anim/SOURCE.md](characters/claude/anim/SOURCE.md)。
+本專案把這些精靈圖逐幀轉成同名 `.webm` 影片（VP9 + 透明通道；作者的授權允許改格式和重新壓縮），畫面內容不變；播放時縮放、對齊，按每個姿態選取播放的幀段。2026-11-27 起倉庫和釋出包裡只留影片，精靈圖原件可從上面的固定提交取得。檔案清單和用途見 [characters/claude/anim/SOURCE.md](characters/claude/anim/SOURCE.md)。
 
-作者不再出新动作后，本项目自己生成的动画也放在 `characters/claude/anim/`。「看书-翻页」「得意-叉腰」「小侦探-放大镜」使用 ByteDance Seedance 2.0 生成，「查资料-扫读翻页」「有事问你-举手」「派活-分身帮手」「忙碌-左右看」「忙不过来-抱书摞」「道歉-鞠躬挠头」「累了-叹气垂书」「抱Clawd-书飘蹭蹭」经 LibTV 生成（「抱Clawd」里的方块小布偶是 Clawd 的样子，Clawd 形象的权利见下表）。生成时使用动作包里待机动画的第 1 帧作为首帧、尾帧，出片后抠像并转成同一规格的精灵图。它们基于作者的帧，同样按 CC BY-NC-SA 4.0 发布，署名 hunmer 和 claudia-pet。做法和清单见 SOURCE.md 末尾。
+作者不再出新動作後，本專案自己生成的動畫也放在 `characters/claude/anim/`。「看書-翻頁」「得意-叉腰」「小偵探-放大鏡」使用 ByteDance Seedance 2.0 生成，「查資料-掃讀翻頁」「有事問你-舉手」「派任務-分身幫手」「忙碌-左右看」「忙不過來-抱書摞」「道歉-鞠躬撓頭」「累了-嘆氣垂書」「抱Clawd-書飄蹭蹭」經 LibTV 生成（「抱Clawd」裡的方塊小布偶是 Clawd 的樣子，Clawd 形象的權利見下表）。生成時使用動作包裡待機動畫的第 1 幀作為首幀、尾幀，出片後摳像並轉成同一規格的精靈圖。它們基於作者的幀，同樣按 CC BY-NC-SA 4.0 釋出，署名 hunmer 和 claudia-pet。做法和清單見 SOURCE.md 末尾。
 
-2026-11-25 起每张精灵图都逐帧转出一个同名 `.webm`（VP9 + 透明通道）、网页改播视频；2026-11-27 起精灵图从项目里删掉，只留视频。视频的来源和许可跟对应的精灵图相同，见 SOURCE.md「视频版」。
+2026-11-25 起每張精靈圖都逐幀轉出一個同名 `.webm`（VP9 + 透明通道）、網頁改播影片；2026-11-27 起精靈圖從專案裡刪掉，只留影片。影片的來源和許可跟對應的精靈圖相同，見 SOURCE.md「影片版」。
 
-| 内容 | 来源 | 授权 |
+| 內容 | 來源 | 授權 |
 |---|---|---|
-| 源代码 | claudia-pet，基于 CrossPet；`web/dsh-physics.js` 摘录自 dsh-pet | MIT；保留 claudia-pet、CrossPet 及 dsh-pet 的版权与许可声明 |
-| 角色立绘、设定、台词 | CrossPet v1.3.8 | CC BY-NC-SA 4.0 |
-| 抱 Clawd 图标 | 本项目以 CrossPet 素材为参考生成 | CC BY-NC-SA 4.0 |
-| 碰边动作立绘（撞头、摇晃、摔倒、趴地） | 本项目以 CrossPet 素材和动作包待机帧为参考生成 | CC BY-NC-SA 4.0 |
-| 碰边动作台词 | 本项目新写，加在 CrossPet 的 `character.json` 里 | CC BY-NC-SA 4.0（随所在文件） |
-| 按动画比例重画的 20 张立绘 | 本项目以 CrossPet 素材和动作包待机帧为参考生成 | CC BY-NC-SA 4.0 |
-| 动画动作（`characters/claude/anim/`） | hunmer，[hunmer/aboutme-pets](https://github.com/hunmer/aboutme-pets)（`pets/claude` 动作包），以 CrossPet 的 Claude 娘为基准 AI 生成 | CC BY-NC-SA 4.0（作者书面授权） |
-| Clawd 形象 | Anthropic（Claude Code 使用的橙色像素螃蟹） | 权利归 Anthropic；本项目不主张任何权利 |
+| 原始碼 | claudia-pet，基於 CrossPet；`web/dsh-physics.js` 摘錄自 dsh-pet | MIT；保留 claudia-pet、CrossPet 及 dsh-pet 的版權與許可宣告 |
+| 角色立繪、設定、台詞 | CrossPet v1.3.8 | CC BY-NC-SA 4.0 |
+| 抱 Clawd 圖示 | 本專案以 CrossPet 素材為參考生成 | CC BY-NC-SA 4.0 |
+| 碰邊動作立繪（撞頭、搖晃、摔倒、趴地） | 本專案以 CrossPet 素材和動作包待機幀為參考生成 | CC BY-NC-SA 4.0 |
+| 碰邊動作台詞 | 本專案新寫，加在 CrossPet 的 `character.json` 裡 | CC BY-NC-SA 4.0（隨所在檔案） |
+| 按動畫比例重畫的 20 張立繪 | 本專案以 CrossPet 素材和動作包待機幀為參考生成 | CC BY-NC-SA 4.0 |
+| 動畫動作（`characters/claude/anim/`） | hunmer，[hunmer/aboutme-pets](https://github.com/hunmer/aboutme-pets)（`pets/claude` 動作包），以 CrossPet 的 Claude 娘為基準 AI 生成 | CC BY-NC-SA 4.0（作者書面授權） |
+| Clawd 形象 | Anthropic（Claude Code 使用的橙色畫素螃蟹） | 權利歸 Anthropic；本專案不主張任何權利 |
 
-原始 [角色授权说明](characters/LICENSE.md) 保持不变，其中还列有原项目其他角色；这些条目是来源记录，不表示 claudia-pet 包含那些角色。当前素材范围另见 [characters/README.md](characters/README.md)。
+原始 [角色授權說明](characters/LICENSE.md) 保持不變，其中還列有原專案其他角色；這些條目是來源記錄，不表示 claudia-pet 包含那些角色。當前素材範圍另見 [characters/README.md](characters/README.md)。
 
-CC BY-NC-SA 4.0 的素材标注要求署名、非商业性使用以及相同方式共享。项目作为独立仓库维护时，仍应保留相关来源和许可。
+CC BY-NC-SA 4.0 的素材標註要求署名、非商業性使用以及相同方式共享。專案作為獨立倉庫維護時，仍應保留相關來源和許可。
 
-## 运行组件
+## 執行元件
 
-- Microsoft Edge WebView2 SDK：构建时从 nuget.org 下载 `Microsoft.Web.WebView2` 1.0.3537.50，不放在仓库里；构建产物 `dist/claudia-pet` 会带上其中的 DLL 和 `WebView2Loader.dll`。这些文件按微软该包的许可（BSD 式，允许以二进制形式再分发，须附上版权声明和免责声明）分发：构建时把包里的 `LICENSE.txt`、`NOTICE.txt` 复制成程序目录下的 `WebView2-LICENSE.txt`、`WebView2-NOTICE.txt`，GitHub Release 里打包好的程序也带着这两份文件。
-- .NET Framework 4.8：运行依赖，不随本项目复制发行。
+- Microsoft Edge WebView2 SDK：構建時從 nuget.org 下載 `Microsoft.Web.WebView2` 1.0.3537.50，不放在倉庫裡；構建產物 `dist/claudia-pet` 會帶上其中的 DLL 和 `WebView2Loader.dll`。這些檔案按微軟該包的許可（BSD 式，允許以二進位制形式再分發，須附上版權宣告和免責宣告）分發：構建時把包裡的 `LICENSE.txt`、`NOTICE.txt` 複製成程式目錄下的 `WebView2-LICENSE.txt`、`WebView2-NOTICE.txt`，GitHub Release 裡打包好的程式也帶著這兩份檔案。
+- .NET Framework 4.8：執行依賴，不隨本專案複製發行。
 
-## 商标与关联
+## 商標與關聯
 
-「Claude」是 Anthropic 的商标，Clawd 形象的相关权利也归 Anthropic 所有。claudia-pet 是非官方同人项目，只用这些名称和形象来指代、致敬对应产品，不表示获得 Anthropic、CrossPet 或 dsh-pet 作者的官方背书。
+「Claude」是 Anthropic 的商標，Clawd 形象的相關權利也歸 Anthropic 所有。claudia-pet 是非官方同人專案，只用這些名稱和形象來指代、致敬對應產品，不表示獲得 Anthropic、CrossPet 或 dsh-pet 作者的官方背書。
 
-如果你是上述任何作品的作者或权利人，对本项目的使用方式有异议，请在 GitHub 提 Issue，我们会尽快修改或移除相关内容。
+如果你是上述任何作品的作者或權利人，對本專案的使用方式有異議，請在 GitHub 提 Issue，我們會盡快修改或移除相關內容。
 
-## dsh-pet MIT 许可
+## dsh-pet MIT 許可
 
 ```text
 MIT License

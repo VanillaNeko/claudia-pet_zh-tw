@@ -1,11 +1,11 @@
 ;(function(root) {
-  // clawd 之后是动画小动作的分组（发呆 / 魔法 / 偷吃零食 / Claude 梗 / 才艺 / 玩耍 / 吃喝 / 时令 / 手工 / 走路），
-  // 具体动作由网页按角色的 animations 展开，经 context.extra 传进来
+  // clawd 之後是動畫小動作的分組（發呆 / 魔法 / 偷吃零食 / Claude 梗 / 才藝 / 玩耍 / 吃喝 / 時令 / 手工 / 走路），
+  // 具體動作由網頁按角色的 animations 展開，經 context.extra 傳進來
   const actions = ['hum', 'stretch', 'yawn', 'clawd', 'fidget', 'magic', 'snack', 'claude', 'talent', 'play', 'food', 'season', 'craft', 'walk']
   const intervals = { quiet: 90000, normal: 45000, lively: 20000 }
   const normalize = s => ({ enabled: s?.idleEnabled !== false,
     frequency: Object.hasOwn(intervals, s?.idleFrequency) ? s.idleFrequency : 'normal',
-    actions: [...actions] })   // 2026-11-07 起不再让用户挑组，所有动作都参与随机
+    actions: [...actions] })   // 2026-11-07 起不再讓使用者挑組，所有動作都參與隨機
   const delay = (settings, random = Math.random()) => intervals[settings.frequency] * (.8 + .4 * random)
   function candidates(settings, context) {
     if (!settings.enabled || context.hidden || context.moving || context.working || context.multi || context.farewell || context.clicking) return []

@@ -8,15 +8,15 @@ namespace Claudia
     sealed partial class Pet
     {
         // ---------------- 自己走路 ----------------
-        // 网页定方向、速度（物理像素 / 秒）、走多久，发来 {walk: {dir, speed, ms}}；这里逐帧平移窗口，只走水平方向、不出 Claude 窗口。
-        // 走够了、走到边、这边没地方走、被拖动 / 隐藏 / Claude 不见了都停下，记下新位置，再告诉网页 walkEnded(原因)。
-        // 网页发 {walk: null} 是它自己先停了（换了别的状态），这里停下、记位置，不再回话
+        // 網頁定方向、速度（物理畫素 / 秒）、走多久，發來 {walk: {dir, speed, ms}}；這裡逐幀平移視窗，只走水平方向、不出 Claude 視窗。
+        // 走夠了、走到邊、這邊沒地方走、被拖曳 / 隱藏 / Claude 不見了都停下，記下新位置，再告訴網頁 walkEnded(原因)。
+        // 網頁發 {walk: null} 是它自己先停了（換了別的狀態），這裡停下、記位置，不再回話
         bool walking;
         int walkDir;
         double walkSpeed, walkX;
         long walkUntil, walkLast;
         static readonly Stopwatch walkClock = Stopwatch.StartNew();
-        const int WalkMinRoom = 24;   // 这边离 Claude 窗口边不到这么多像素就算没地方走
+        const int WalkMinRoom = 24;   // 這邊離 Claude 視窗邊不到這麼多畫素就算沒地方走
 
         void HandleWalk(Dictionary<string, object> w)
         {
@@ -28,7 +28,7 @@ namespace Claudia
             StopWalk(null);
             if (dragging || flying || concealed || sessionLocked || hwnd == IntPtr.Zero || !AreaRect(out var c)) { Js("walkEnded('blocked')"); return; }
             Native.GetWindowRect(hwnd, out var r);
-            var (ml, _, mr) = BodyMargins();   // 走到人物本体碰到边为止（见 Pet.Follow.cs）
+            var (ml, _, mr) = BodyMargins();   // 走到人物本體碰到邊為止（見 Pet.Follow.cs）
             var room = dir < 0 ? r.Left - (c.Left - ml) : (c.Right + mr) - r.Right;
             if (room < WalkMinRoom) { Js("walkEnded('blocked')"); return; }
             walking = true; walkDir = (int)dir; walkSpeed = speed; walkX = r.Left;
@@ -40,14 +40,14 @@ namespace Claudia
             }
             walkTimer.Start();
         }
-        // 每帧挪一次。以前挂在 WPF 的 CompositionTarget.Rendering 上；换成 DirectHost 后屏幕上没有 WPF 窗口在画，它不一定还来，
-        // 改用 16 毫秒（约 60 次 / 秒）的计时器（同 Pet.Physics.cs 的 dragPump）。走多远按实际经过的时间算，计时器早晚一点不影响速度
+        // 每幀挪一次。以前掛在 WPF 的 CompositionTarget.Rendering 上；換成 DirectHost 後螢幕上沒有 WPF 視窗在畫，它不一定還來，
+        // 改用 16 毫秒（約 60 次 / 秒）的計時器（同 Pet.Physics.cs 的 dragPump）。走多遠按實際經過的時間算，計時器早晚一點不影響速度
         System.Windows.Threading.DispatcherTimer walkTimer;
 
         void WalkFrame(object sender, EventArgs e)
         {
             if (!walking) { walkTimer?.Stop(); return; }
-            if (dragging || flying) { StopWalk(null); return; }   // 拖动接管
+            if (dragging || flying) { StopWalk(null); return; }   // 拖曳接管
             if (concealed || sessionLocked || !AreaRect(out var c)) { StopWalk("done"); return; }
             var now = walkClock.ElapsedMilliseconds;
             var dt = Math.Min(0.1, (now - walkLast) / 1000.0); walkLast = now;
@@ -60,13 +60,13 @@ namespace Claudia
             if (walkX >= c.Right - w + mr) { walkX = c.Right - w + mr; edge = true; }
             var x = (int)Math.Round(walkX);
             if (x != r.Left) Native.MoveTo(hwnd, x, r.Top);
-            // 只在内存里跟着改离右下角的距离：Claude 窗口这时候挪了，跟随也按走到的新位置摆
+            // 只在記憶體裡跟著改離右下角的距離：Claude 視窗這時候挪了，跟隨也按走到的新位置擺
             if (!desktopMode) { offRight = c.Right - (x + w); offBottom = c.Bottom - (r.Top + h); }
             if (edge) StopWalk("edge");
             else if (now >= walkUntil) StopWalk("done");
         }
 
-        /// <summary>停下并记下位置；reason 不为空时告诉网页</summary>
+        /// <summary>停下並記下位置；reason 不為空時告訴網頁</summary>
         void StopWalk(string reason)
         {
             if (!walking) return;

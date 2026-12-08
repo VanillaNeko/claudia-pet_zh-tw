@@ -7,6 +7,6 @@ dist/
 .claude/
 *.log
 __pycache__/
-# 交接记录：只留本机，不进 GitHub（2026-11-24 用户定）
+# 交接記錄：只留本機，不進 GitHub（2026-11-24 使用者定）
 HANDOFF.md
 CODEX_HANDOFF_*.md

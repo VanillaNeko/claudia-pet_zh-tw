@@ -21,9 +21,9 @@ namespace Claudia
 {
     sealed partial class Pet
     {
-        // ---- 藏起来 / 露出来 ----
-        // 「隐身」：窗口一直开着，不透明度 0、鼠标穿过整个窗口、取消置顶（不压在全屏游戏 / 视频上面），网页动画暂停。
-        // （以前是 WPF 窗口：反复 Hide / Show 有概率让 WPF 渲染线程挂掉，所以一直这么藏；换成 DirectHost 后照旧，省得窗口来回建）
+        // ---- 藏起來 / 露出來 ----
+        // 「隱身」：視窗一直開著，不透明度 0、滑鼠穿過整個視窗、取消置頂（不壓在全螢幕遊戲 / 影片上面），網頁動畫暫停。
+        // （以前是 WPF 視窗：反覆 Hide / Show 有機率讓 WPF 渲染執行緒掛掉，所以一直這麼藏；換成 DirectHost 後照舊，省得視窗來回建）
         bool concealed, sessionLocked;
         void SetConcealed(bool c)
         {
@@ -31,16 +31,16 @@ namespace Claudia
             concealed = c;
             if (c) { openMenu?.Close(); Host.SetVisible(false); if (hwnd != IntPtr.Zero) Native.DropFromTop(hwnd); }
             else Host.SetVisible(true);
-            // 藏着时鼠标穿过整个窗口：不透明度 0 也照样接鼠标（Windows 看的是每个像素自己的透明度，见 ConcealStyle），
-            // DirectHost 平时又按鼠标位置切穿透，所以交给它一直穿着
-            Host.ForcePassThrough = c || ClickThrough;   // 开着鼠标穿透时露出来也照样穿（Pet.Fullscreen）
-            if (!c) UpdateDeskLayer();   // 桌面模式：出来后马上按层级设置摆好
-            UpdateFollowMark();   // 藏起来就不算排在 Claude 上面那一组里了
+            // 藏著時滑鼠穿過整個視窗：不透明度 0 也照樣接滑鼠（Windows 看的是每個畫素自己的透明度，見 ConcealStyle），
+            // DirectHost 平時又按滑鼠位置切穿透，所以交給它一直穿著
+            Host.ForcePassThrough = c || ClickThrough;   // 開著滑鼠穿透時露出來也照樣穿（Pet.Fullscreen）
+            if (!c) UpdateDeskLayer();   // 桌面模式：出來後馬上按層級設定擺好
+            UpdateFollowMark();   // 藏起來就不算排在 Claude 上面那一組裡了
             UpdatePageHidden();
         }
         void UpdatePageHidden() => Js($"setPageHidden({(concealed || sessionLocked || !shownInClaude ? "true" : "false")})");
 
-        // 跟着 Claude 时层级由 PlaceAbove 排、不能置顶；桌面模式的层级见 Pet.Fullscreen 的 UpdateDeskLayer
+        // 跟著 Claude 時層級由 PlaceAbove 排、不能置頂；桌面模式的層級見 Pet.Fullscreen 的 UpdateDeskLayer
         void ApplyLayer()
         {
             if (desktopMode || hwnd == IntPtr.Zero) return;

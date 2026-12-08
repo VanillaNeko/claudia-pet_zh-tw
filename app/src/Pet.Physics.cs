@@ -19,8 +19,8 @@ namespace Claudia
             t.Tick += (_, __) => { t.Stop(); a(); }; t.Start();
         }
 
-        // 物理参数的范围、默认值、步长：三端共用 web/physics.json（2026-11-27 Codex 复审：原来 Windows、Linux、设置页各写一份）。
-        // 每项 [最小, 最大, 默认, 步长]；设置页的滑块范围也从这里发过去（physicsRanges）
+        // 物理引數的範圍、預設值、步長：三端共用 web/physics.json（2026-11-27 Codex 複審：原來 Windows、Linux、設定頁各寫一份）。
+        // 每項 [最小, 最大, 預設, 步長]；設定頁的滑塊範圍也從這裡發過去（physicsRanges）
         static Dictionary<string, double[]> physicsRanges;
         static Dictionary<string, double[]> PhysicsRanges => physicsRanges ?? (physicsRanges = LoadPhysicsRanges());
         static Dictionary<string, double[]> LoadPhysicsRanges()
@@ -33,18 +33,18 @@ namespace Claudia
                     var r = (Dictionary<string, object>)kv.Value;
                     table[kv.Key] = new[] { Convert.ToDouble(r["min"]), Convert.ToDouble(r["max"]), Convert.ToDouble(r["default"]), Convert.ToDouble(r["step"]) };
                 }
-                catch { Store.Log($"web/physics.json 里 {kv.Key} 这一项不对，跳过"); }
+                catch { Store.Log($"web/physics.json 裡 {kv.Key} 這一項不對，跳過"); }
             }
-            if (!PhysicsReady(table)) Store.Log("web/physics.json 读不到或不全：拖动直接跟手、不扔不弹（安装不完整？）");
+            if (!PhysicsReady(table)) Store.Log("web/physics.json 讀不到或不全：拖曳直接跟手、不扔不彈（安裝不完整？）");
             return table;
         }
-        /// <summary>抛掷要的几项都在：不全时（只会是安装不完整）拖动直接跟手、不扔，免得按 0 的重力、力度乱飞</summary>
+        /// <summary>拋擲要的幾項都在：不全時（只會是安裝不完整）拖曳直接跟手、不扔，免得按 0 的重力、力度亂飛</summary>
         static bool PhysicsReady(Dictionary<string, double[]> table)
         {
             foreach (var k in new[] { "throwPower", "gravity", "restitution", "groundFriction" }) if (!table.ContainsKey(k)) return false;
             return true;
         }
-        /// <summary>Q 弹幅度在表里的一项（1 = 上限，2 = 默认值）；表里没有就是 0（网页不压）</summary>
+        /// <summary>Q 彈幅度在表裡的一項（1 = 上限，2 = 預設值）；表裡沒有就是 0（網頁不壓）</summary>
         static double ElasticityRange(int i) => PhysicsRanges.TryGetValue("elasticity", out var r) ? r[i] : 0;
         static Dictionary<string, object> PhysicsRangesForPage()
         {
@@ -57,7 +57,7 @@ namespace Claudia
         static bool CeilingBounce => !Store.Settings.TryGetValue("ceilingBounce", out var v) || !(v is bool b) || b;
         static double PhysicsValue(string key)
         {
-            if (!PhysicsRanges.TryGetValue(key, out var r)) return 0;   // 只有参数表读不到时（这时抛掷已经关了，见 PhysicsReady）
+            if (!PhysicsRanges.TryGetValue(key, out var r)) return 0;   // 只有參數列讀不到時（這時拋擲已經關了，見 PhysicsReady）
             if (Store.Settings.TryGetValue(key, out var v) && (v is int || v is double || v is decimal))
             {
                 var n = Convert.ToDouble(v);
@@ -82,10 +82,10 @@ namespace Claudia
             }
             Store.SaveSettings();
             if (dragging || flying) Js($"petMotion.update({Store.Json.Serialize(MotionPacket())})");
-            if (key == "elasticity") Js($"setBehavior({Store.Json.Serialize(BehaviorState())})");   // Q 弹幅度点击也要用
+            if (key == "elasticity") Js($"setBehavior({Store.Json.Serialize(BehaviorState())})");   // Q 彈幅度點選也要用
         }
         // Browser rAF owns the whole motion loop, as in dsh-pet. WPF only forwards input and moves HWND.
-        // 拖动轨迹的时间用「开机以来的毫秒」：和鼠标消息的 Timestamp、系统鼠标历史是同一个时钟，从开始拖动算起
+        // 拖曳軌跡的時間用「開機以來的毫秒」：和滑鼠訊息的 Timestamp、系統滑鼠歷史是同一個時鐘，從開始拖曳算起
         int dragTick0;
         double DragMs(uint tick) => unchecked((int)(tick - (uint)dragTick0));
         bool flying;
@@ -102,7 +102,7 @@ namespace Claudia
         Dictionary<string, object> MotionGeometry()
         {
             if (!AreaRect(out var c) || !Native.GetWindowRect(hwnd, out var r)) return null;
-            var (ml, mt, mr) = BodyMargins();   // 按人物本体碰边（见 Pet.Follow.cs）
+            var (ml, mt, mr) = BodyMargins();   // 按人物本體碰邊（見 Pet.Follow.cs）
             return new Dictionary<string, object> {
                 ["minX"] = c.Left - ml, ["minY"] = c.Top - mt,
                 ["maxX"] = Math.Max(c.Left - ml, c.Right - (r.Right-r.Left) + mr),
@@ -114,10 +114,10 @@ namespace Claudia
         };
         void BeginDrag(double downX, double downY)
         {
-            StopWalk(null);   // 走着的时候被你拎起来
+            StopWalk(null);   // 走著的時候被你拎起來
             StopMotion(false);
             if (!ready || hwnd == IntPtr.Zero) return;
-            motionMargins = null; motionMargins = BodyMargins();   // 这一次拖动、甩出去都按这一刻的人物本体碰边
+            motionMargins = null; motionMargins = BodyMargins();   // 這一次拖曳、甩出去都按這一刻的人物本體碰邊
             var packet = MotionPacket();
             if (packet["bounds"] == null) return;
             Native.GetWindowRect(hwnd, out var r);
@@ -131,18 +131,18 @@ namespace Claudia
             lastMotionBounds = Store.Json.Serialize(packet["bounds"]);
             Js($"setMotionActive(true); petMotion.begin({Store.Json.Serialize(packet)})");
         }
-        // ---- 拖动轨迹：用系统记下的鼠标历史（和 dsh-pet 用事件自带的坐标、时间同理） ----
-        // 拖动时同一个窗口线程还在逐帧挪窗口，鼠标移动消息会被合并、晚到；处理时再读「当前」鼠标位置，
-        // 松手前那 150ms 的点就少而挤，算出的速度偏低，常被当成轻放。改成每次向系统要「上次以来」鼠标真实经过的每个点
+        // ---- 拖曳軌跡：用系統記下的滑鼠歷史（和 dsh-pet 用事件自帶的座標、時間同理） ----
+        // 拖曳時同一個視窗執行緒還在逐幀挪視窗，滑鼠移動訊息會被合併、晚到；處理時再讀「當前」滑鼠位置，
+        // 鬆手前那 150ms 的點就少而擠，算出的速度偏低，常被當成輕放。改成每次向系統要「上次以來」滑鼠真實經過的每個點
         [StructLayout(LayoutKind.Sequential)]
         struct MOUSEMOVEPOINT { public int x, y; public uint time; public IntPtr dwExtraInfo; }
         [DllImport("user32.dll", SetLastError = true)]
         static extern int GetMouseMovePointsEx(uint cbSize, ref MOUSEMOVEPOINT lppt, [In, Out] MOUSEMOVEPOINT[] lpptBuf, int nBufPoints, uint resolution);
-        const uint GMMP_USE_DISPLAY_POINTS = 1;   // 屏幕物理像素（程序按显示器各自缩放，和窗口位置同一套坐标）
+        const uint GMMP_USE_DISPLAY_POINTS = 1;   // 螢幕物理畫素（程式按顯示器各自縮放，和視窗位置同一套座標）
         readonly MOUSEMOVEPOINT[] moveBuf = new MOUSEMOVEPOINT[64];
         MOUSEMOVEPOINT lastSent; bool sentAny;
 
-        /// <summary>上次交出去之后、到 untilTick 为止鼠标真实经过的点（旧 → 新）；系统给不出时返回 null</summary>
+        /// <summary>上次交出去之後、到 untilTick 為止滑鼠真實經過的點（舊 → 新）；系統給不出時返回 null</summary>
         List<MOUSEMOVEPOINT> FreshMovePoints(System.Drawing.Point cursor, uint untilTick)
         {
             var probe = new MOUSEMOVEPOINT { x = cursor.X & 0xFFFF, y = cursor.Y & 0xFFFF };
@@ -151,21 +151,21 @@ namespace Claudia
             catch { return null; }
             if (n <= 0) return null;
             var fresh = new List<MOUSEMOVEPOINT>();
-            for (var i = 0; i < n; i++)   // 系统给的顺序是最新的在前
+            for (var i = 0; i < n; i++)   // 系統給的順序是最新的在前
             {
                 var p = moveBuf[i];
-                if (p.x > 32767) p.x -= 65536;   // 显示坐标只有 16 位：主屏左边、上边的显示器是负数
+                if (p.x > 32767) p.x -= 65536;   // 顯示座標只有 16 位：主螢幕左邊、上邊的顯示器是負數
                 if (p.y > 32767) p.y -= 65536;
-                if (sentAny && p.time == lastSent.time && p.x == lastSent.x && p.y == lastSent.y) break;   // 接上了上次交出去的点
-                if (DragMs(p.time) < 0 || sentAny && unchecked((int)(p.time - lastSent.time)) < 0) break;   // 开始拖动之前的不要
-                if (unchecked((int)(p.time - untilTick)) > 0) continue;   // 松手之后的移动不算
+                if (sentAny && p.time == lastSent.time && p.x == lastSent.x && p.y == lastSent.y) break;   // 接上了上次交出去的點
+                if (DragMs(p.time) < 0 || sentAny && unchecked((int)(p.time - lastSent.time)) < 0) break;   // 開始拖曳之前的不要
+                if (unchecked((int)(p.time - untilTick)) > 0) continue;   // 鬆手之後的移動不算
                 fresh.Add(p);
             }
             fresh.Reverse();
             return fresh;
         }
 
-        /// <summary>把新的轨迹点交给网页：优先系统鼠标历史，取不到时退回当前位置</summary>
+        /// <summary>把新的軌跡點交給網頁：優先系統滑鼠歷史，取不到時退回當前位置</summary>
         void PumpDragPointer(uint untilTick)
         {
             Volatile.Write(ref lastPumpTick, Environment.TickCount);
@@ -182,20 +182,20 @@ namespace Claudia
             if (js.Length > 0) Js(js.ToString());
         }
 
-        // 鼠标消息一秒能来几百条，每条都往网页发一次会把窗口线程堵住（松手消息曾晚到 200ms）。
-        // 系统鼠标历史里什么点都不会丢，所以只在每画一帧时统一交一次（见 PumpOnFrame），鼠标消息本身不再转发
-        // 松手不等鼠标消息：WPF 里鼠标输入的优先级低于网页消息和脚本回调，拖动、飞行时网页每帧都在发消息，
-        // 「松开」消息会排队 0.15～0.2 秒才轮到（日志实测）。每帧刷新的优先级比它们高，这里直接问系统按键还在不在按着
+        // 滑鼠訊息一秒能來幾百條，每條都往網頁發一次會把視窗執行緒堵住（鬆手訊息曾晚到 200ms）。
+        // 系統滑鼠歷史裡什麼點都不會丟，所以只在每畫一幀時統一交一次（見 PumpOnFrame），滑鼠訊息本身不再轉發
+        // 鬆手不等滑鼠訊息：WPF 裡滑鼠輸入的優先順序低於網頁訊息和腳本回調，拖曳、飛行時網頁每幀都在發訊息，
+        // 「鬆開」訊息會排隊 0.15～0.2 秒才輪到（記錄檔實測）。每幀重新整理的優先順序比它們高，這裡直接問系統按鍵還在不在按著
         [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vKey);
         [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
         static bool PrimaryButtonDown()
         {
-            var vk = GetSystemMetrics(23 /* SM_SWAPBUTTON */) != 0 ? 0x02 /* VK_RBUTTON */ : 0x01 /* VK_LBUTTON */;   // 查的是物理按键
+            var vk = GetSystemMetrics(23 /* SM_SWAPBUTTON */) != 0 ? 0x02 /* VK_RBUTTON */ : 0x01 /* VK_LBUTTON */;   // 查的是物理按鍵
             return (GetAsyncKeyState(vk) & 0x8000) != 0;
         }
-        bool releasedEarly;   // 已按上面的办法松手了，迟到的鼠标消息只收尾，不算单击、不再开始拖动
-        // 拖动中每帧交一次轨迹、看一次按键。以前挂在 WPF 的 CompositionTarget.Rendering（每画一帧来一次）上；
-        // 换成 DirectHost 后屏幕上没有 WPF 窗口在画，它不一定还来，改用 16 毫秒（约 60 次 / 秒）的计时器，优先级和画面刷新一样
+        bool releasedEarly;   // 已按上面的辦法鬆手了，遲到的滑鼠訊息只收尾，不算按一下、不再開始拖曳
+        // 拖曳中每幀交一次軌跡、看一次按鍵。以前掛在 WPF 的 CompositionTarget.Rendering（每畫一幀來一次）上；
+        // 換成 DirectHost 後螢幕上沒有 WPF 視窗在畫，它不一定還來，改用 16 毫秒（約 60 次 / 秒）的計時器，優先順序和畫面重新整理一樣
         DispatcherTimer dragPump;
         void StartDragPump()
         {
@@ -210,17 +210,17 @@ namespace Claudia
         void PumpOnFrame(object sender, EventArgs e)
         {
             if (!dragging) { StopDragPump(); return; }
-            // 松手按钩子记下的准确时刻算；钩子没挂上（或松手还没传到）才退回「现在」
+            // 鬆手按掛鉤記下的準確時刻算；掛鉤沒掛上（或鬆手還沒傳到）才退回「現在」
             if (!PrimaryButtonDown()) { releasedEarly = true; EndDrag(hookUpSeen ? unchecked((int)hookUpAt) : Environment.TickCount); return; }
             PumpDragPointer((uint)Environment.TickCount);
         }
 
-        // ---- 拖动时的鼠标钩子（见 DragHook.cs）：松手的准确时刻、鼠标一动就交轨迹 ----
+        // ---- 拖曳時的滑鼠掛鉤（見 DragHook.cs）：鬆手的準確時刻、滑鼠一動就交軌跡 ----
         DragHook dragHook;
-        volatile uint hookUpAt;     // 钩子线程写：松开按键时的系统时间戳
-        volatile bool hookUpSeen;   // 先写 hookUpAt 再写它
-        int pumpQueued;             // 已经请界面线程交一次轨迹、还没交：鼠标再动不再重复请
-        int lastPumpTick;           // 上次交轨迹的时刻：鼠标一秒能动几百下，同一个系统时钟刻度（约 16 毫秒）里只交一次，免得堵住界面线程
+        volatile uint hookUpAt;     // 掛鉤執行緒寫：鬆開按鍵時的系統時間戳
+        volatile bool hookUpSeen;   // 先寫 hookUpAt 再寫它
+        int pumpQueued;             // 已經請介面執行緒交一次軌跡、還沒交：滑鼠再動不再重複請
+        int lastPumpTick;           // 上次交軌跡的時刻：滑鼠一秒能動幾百下，同一個系統時鐘刻度（約 16 毫秒）裡只交一次，免得堵住介面執行緒
         void StartDragHook()
         {
             StopDragHook();
@@ -229,7 +229,7 @@ namespace Claudia
             dragHook = new DragHook(
                 onMove: () =>
                 {
-                    if (Environment.TickCount == Volatile.Read(ref lastPumpTick)) return;   // 这一刻刚交过：轨迹点都在系统历史里，下次一起交
+                    if (Environment.TickCount == Volatile.Read(ref lastPumpTick)) return;   // 這一刻剛交過：軌跡點都在系統歷史裡，下次一起交
                     if (Interlocked.Exchange(ref pumpQueued, 1) != 0) return;
                     ui.BeginInvoke(DispatcherPriority.Render, new Action(() =>
                     {
@@ -240,7 +240,7 @@ namespace Claudia
                 onUp: time =>
                 {
                     hookUpAt = time; hookUpSeen = true;
-                    // 最高优先级回界面线程收尾：轨迹只取到松手那一刻，松手后鼠标往回带的那一点不算
+                    // 最高優先順序回介面執行緒收尾：軌跡只取到鬆手那一刻，鬆手後滑鼠往回帶的那一點不算
                     ui.BeginInvoke(DispatcherPriority.Send, new Action(() =>
                     {
                         if (dragging && motionId == id && !PrimaryButtonDown()) { releasedEarly = true; EndDrag(unchecked((int)time)); }
@@ -252,7 +252,7 @@ namespace Claudia
         {
             if (upTimestamp == 0) upTimestamp = Environment.TickCount;
             if (!dragging) return;
-            // 松手前最后一段移动先补齐，再用松手消息自带的时间算速度（不用「处理到它」的时刻）
+            // 鬆手前最後一段移動先補齊，再用鬆手訊息自帶的時間算速度（不用「處理到它」的時刻）
             PumpDragPointer((uint)upTimestamp);
             Native.GetWindowRect(hwnd, out var r);
             // Once released, reject any old drag-frame messages still queued by WebView2.
@@ -292,7 +292,7 @@ namespace Claudia
                 lastMotionPosition = position;
             if (phase == "end") { StopMotion(); return; }
             if (m.TryGetValue("shake", out var shake) && shake is bool shaken && shaken) Js("shaken()");
-            // 落地 Q 弹网页自己压（2026-11-27 起只在落地时、按落下的速度），这里不再转交撞击
+            // 落地 Q 彈網頁自己壓（2026-11-27 起只在落地時、按落下的速度），這裡不再轉交撞擊
         }
     }
 }

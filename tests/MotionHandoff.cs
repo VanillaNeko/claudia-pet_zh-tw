@@ -119,11 +119,11 @@ namespace Claudia
             var local = Path.Combine(Store.Characters, id);
             Directory.CreateDirectory(Path.Combine(installed, "anim"));
             Directory.CreateDirectory(Path.Combine(local, "anim"));
-            const string character = "{\"animations\":{\"idle\":{\"sheets\":[\"待机\"]}}}";
+            const string character = "{\"animations\":{\"idle\":{\"sheets\":[\"待機\"]}}}";
             File.WriteAllText(Path.Combine(installed, "character.json"), character);
             File.WriteAllText(Path.Combine(local, "character.json"), character);
-            var video = Path.Combine(installed, "anim", "待机.webm");
-            var sheet = Path.Combine(local, "anim", "待机.webp");
+            var video = Path.Combine(installed, "anim", "待機.webm");
+            var sheet = Path.Combine(local, "anim", "待機.webp");
             File.WriteAllText(sheet, "released");
             var files = new Dictionary<string, object>();
             using (var hash = System.Security.Cryptography.SHA256.Create())
@@ -134,7 +134,7 @@ namespace Claudia
                     return new object[] { bytes.Length, BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-", "") };
                 }
                 files["character.json"] = Fingerprint(Path.Combine(local, "character.json"));
-                files["anim"] = new Dictionary<string, object> { ["待机.webp"] = Fingerprint(sheet) };
+                files["anim"] = new Dictionary<string, object> { ["待機.webp"] = Fingerprint(sheet) };
             }
             Store.WriteJson(Path.Combine(source, "legacy-mirrors.json"), new Dictionary<string, object>
             {
@@ -154,17 +154,17 @@ namespace Claudia
             Store.SyncResources(source);
             Store.SyncResources(source);
             var backups = Directory.GetDirectories(history, "retired-*");
-            if (backups.Length != 1 || File.ReadAllText(Path.Combine(backups[0], "anim", "待机.webp")) != "released" ||
+            if (backups.Length != 1 || File.ReadAllText(Path.Combine(backups[0], "anim", "待機.webp")) != "released" ||
                 Directory.Exists(local) || !Directory.Exists(previous)) throw new Exception("Legacy mirror was not safely backed up");
             Console.WriteLine("PASS: legacy mirrors are backed up, same-size edits are preserved, and a usable replacement is required");
         }
 
-        // 多开协调（PetHub，2026-11-27 起每只平级、负责人可以交接）：真的命名管道，一个进程里开几只；回调都排进队列，在测试线程上跑
+        // 多開協調（PetHub，2026-11-27 起每隻平級、負責人可以交接）：真的命名管道，一個程序裡開幾隻；回呼都排進佇列，在測試執行緒上跑
         sealed class FakeFamily
         {
             public string Owner; public string Pipe;
             public readonly Dictionary<string, FakeHubHost> Pets = new Dictionary<string, FakeHubHost>();
-            public readonly HashSet<string> Running = new HashSet<string>();   // 实例锁还被占着的编号
+            public readonly HashSet<string> Running = new HashSet<string>();   // 執行個體鎖還被佔著的編號
         }
 
         sealed class FakeHubHost : IPetHubHost
@@ -195,7 +195,7 @@ namespace Claudia
             public void HubCheckUpdate() => UpdateChecks++;
             public readonly List<List<string>> Sessions = new List<List<string>>();
             public void HubSessions(List<Dictionary<string, object>> states) => Sessions.Add(states.Select(x => (string)x["sid"]).ToList());
-            public readonly Dictionary<string, string> Tokens = new Dictionary<string, string>();   // 编号 → 最近一次叫出来带的标记
+            public readonly Dictionary<string, string> Tokens = new Dictionary<string, string>();   // 編號 → 最近一次叫出來帶的標記
             public bool HubLaunch(string id, string mode, string join) { Launched.Add(id + ":" + mode); Tokens[id] = join; return true; }
             public bool HubRunning(string id) => family.Running.Contains(id);
             public bool HubLeaving() => Left;
@@ -276,14 +276,14 @@ namespace Claudia
                 leader.ShareSessions(new List<Dictionary<string, object>> {
                     new Dictionary<string, object> { ["sid"] = "a", ["pose"] = "reading", ["ts"] = now },
                     new Dictionary<string, object> { ["sid"] = "old", ["pose"] = "thinking", ["ts"] = now - 900 },
-                    new Dictionary<string, object> { ["sid"] = new object[] { "x" }, ["ts"] = now },   // 坏记录：只跳过这一条
+                    new Dictionary<string, object> { ["sid"] = new object[] { "x" }, ["ts"] = now },   // 壞記錄：只跳過這一條
                     new Dictionary<string, object> { ["sid"] = "bad-ts", ["ts"] = "soon" },
                     new Dictionary<string, object> { ["sid"] = "nan", ["ts"] = double.NaN },
                     new Dictionary<string, object> { ["sid"] = "inf", ["ts"] = double.PositiveInfinity } });
                 if (!Pump(f, () => three.Sessions.Count == 1) || !three.Sessions[0].SequenceEqual(new[] { "a", "old" })) throw new Exception("Session changes did not reach the other pet");
                 if (!leader.SessionIds.SequenceEqual(new[] { "a" })) throw new Exception("Expired sessions were kept for newcomers");
                 Store.SaveRoster(Store.Roster().Concat(new[] { "5" }));
-                leader.LoadRoster();   // 负责人以自己内存里的为准，文件只是下次用的
+                leader.LoadRoster();   // 負責人以自己記憶體裡的為準，檔案只是下次用的
                 var newcomer = JoinLate(f, "5");
                 if (!Pump(f, () => newcomer.Sessions.Count >= 1) || !newcomer.Sessions[0].SequenceEqual(new[] { "a" })) throw new Exception("A pet reporting in did not get the full session list");
                 Console.WriteLine("PASS: multi-pet hub forwards commands in order with replies, signals reach everyone, leader handoff goes to the next pet and numbers shift");
@@ -377,7 +377,7 @@ namespace Claudia
                 f.Running.UnionWith(new[] { "5", "6" });
                 main.Launched.Clear();
                 two.Hub.Request("add", value: "claude", reply: (ok, e) => added.Add(ok + ":" + e));
-                if (!Pump(f, () => added.Count == 1) || !added[0].Contains("等它走了再试") || main.Launched.Count != 0)
+                if (!Pump(f, () => added.Count == 1) || !added[0].Contains("等它走了再試") || main.Launched.Count != 0)
                     throw new Exception("Add with no free number did not ask to wait: " + string.Join(",", added));
                 Console.WriteLine("PASS: adding waits for the new pet to report in, frees the slot when it never does, and asks to wait while numbers are still in use");
             }
@@ -387,7 +387,7 @@ namespace Claudia
             try
             {
                 FakeHubHost main = f.Pets["main"], two = f.Pets["2"];
-                ((PetHubServer)main.Hub).AddWaitMs = 5000;   // 刚取消的编号多久内不再用（跟着它走），留足余量
+                ((PetHubServer)main.Hub).AddWaitMs = 5000;   // 剛取消的編號多久內不再用（跟著它走），留足餘量
                 // Cancelled on its way, then added again: the old process reporting in late is not taken for the new add
                 var replies = new List<string>();
                 two.Hub.Request("add", value: "claude", reply: (ok, e) => replies.Add("first:" + ok));
@@ -415,8 +415,8 @@ namespace Claudia
             finally { CloseFamily(f); PetHubNames.ClearStopping(); }
         }
 
-        // 跟同一个 Claude 窗口的桌宠排成一组（ZOrderRule.InClaudeStack，2026-11-27）：只看从 Claude 往上的窗口序列，不碰真窗口
-        /// <summary>协调中心拆出来的两个小类，不连管道直接测</summary>
+        // 跟同一個 Claude 視窗的桌寵排成一組（ZOrderRule.InClaudeStack，2026-11-27）：只看從 Claude 往上的視窗序列，不碰真視窗
+        /// <summary>協調中心拆出來的兩個小類，不連管道直接測</summary>
         static void TestPetParts()
         {
             var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -444,7 +444,7 @@ namespace Claudia
             Console.WriteLine("PASS: session book keeps the newest valid state per session for 10 minutes; adds wait, confirm, end and hold numbers as they should");
         }
 
-        /// <summary>检查更新的两条规则：版本号怎么比、GitHub 的回答怎么认（不连网）</summary>
+        /// <summary>檢查更新的兩條規則：版本號怎麼比、GitHub 的回答怎麼認（不連網）</summary>
         static void TestUpdateCheck()
         {
             var newer = new[] { ("v0.5.2", "0.5.1", true), ("0.10.0", "0.9.9", true), ("1.0", "0.9.9", true), ("0.5.1", "0.5.1", false),
@@ -461,7 +461,7 @@ namespace Claudia
         static void TestZOrder()
         {
             IntPtr claude = (IntPtr)100, other = (IntPtr)200, a = (IntPtr)1, b = (IntPtr)2, hidden = (IntPtr)9, app = (IntPtr)50;
-            (IntPtr, bool, IntPtr) P(IntPtr h, IntPtr following) => (h, true, following);   // 一只看得见的桌宠，跟着 following
+            (IntPtr, bool, IntPtr) P(IntPtr h, IntPtr following) => (h, true, following);   // 一隻看得見的桌寵，跟著 following
             var checks = new (string what, (IntPtr, bool, IntPtr)[] above, IntPtr pet, bool expected)[]
             {
                 ("A right above Claude", new[] { P(a, claude) }, a, true),

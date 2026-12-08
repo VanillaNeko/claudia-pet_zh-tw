@@ -10,21 +10,21 @@ namespace Claudia
 {
     sealed partial class Pet
     {
-        // ---------------- 接入 Claude（设置页「接入 Claude」） ----------------
-        // 两项，Claudia 自己改配置，不跑任何脚本；改之前先备份（<文件>.bak-claudia-<时间>）：
-        //   plugin  Claude Code 插件：把安装目录里的 plugin 文件夹加进 ~/.claude/settings.json 的 env.CLAUDE_CODE_PLUGIN_DIRS
-        //           （多个目录用分号隔开，别人的照留）。新开的 Code 会话生效：传工作状态和额度，会话开始时叫她出来
-        //   mcp     桌面端 MCP：在 claude_desktop_config.json 的 mcpServers 里加 claudia-pet → claudia-pet.exe --mcp。
-        //           重开 Claude 生效：Claude 一打开就把她叫出来，只用对话时也在
-        // 0.1.0 叫 Claudia：装在 Programs\Claudia、MCP 配置项叫 claudia。接入 / 撤销时把这两个旧条目一起清掉
+        // ---------------- 接入 Claude（設定頁「接入 Claude」） ----------------
+        // 兩項，Claudia 自己改配置，不跑任何指令碼；改之前先備份（<檔案>.bak-claudia-<時間>）：
+        //   plugin  Claude Code 外掛：把安裝目錄裡的 plugin 資料夾加進 ~/.claude/settings.json 的 env.CLAUDE_CODE_PLUGIN_DIRS
+        //           （多個目錄用分號隔開，別人的照留）。新開的 Code 工作階段生效：傳工作狀態和額度，工作階段開始時叫她出來
+        //   mcp     桌面端 MCP：在 claude_desktop_config.json 的 mcpServers 裡加 claudia-pet → claudia-pet.exe --mcp。
+        //           重開 Claude 生效：Claude 一開啟就把她叫出來，只用對話時也在
+        // 0.1.0 叫 Claudia：裝在 Programs\Claudia、MCP 配置項叫 claudia。接入 / 撤銷時把這兩個舊條目一起清掉
         static string PluginDir => Path.Combine(Store.Install, "plugin");
         static string OldPluginDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Claudia", "plugin");
         const string OldMcpKey = "claudia";
         static string ClaudeSettings => Path.Combine(Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR") is string d && d != "" ? d
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude"), "settings.json");
 
-        /// <summary>桌面端的配置文件：商店版在 %LOCALAPPDATA%\Claude-Data\claude_*（或 Packages\Claude_*\LocalCache）下，安装版在 %APPDATA%\Claude。
-        /// 已经有的里面挑最近改过的；都没有就按商店版的位置新建</summary>
+        /// <summary>桌面端的配置檔案：商店版在 %LOCALAPPDATA%\Claude-Data\claude_*（或 Packages\Claude_*\LocalCache）下，安裝版在 %APPDATA%\Claude。
+        /// 已經有的裡面挑最近改過的；都沒有就按商店版的位置新建</summary>
         static string DesktopConfig
         {
             get
@@ -56,7 +56,7 @@ namespace Claudia
             var cfg = Store.ReadJson(DesktopConfig);
             return cfg != null && cfg.TryGetValue("mcpServers", out var m) && m is Dictionary<string, object> servers && servers.ContainsKey(Store.AppName);
         }
-        /// <summary>接入过 Claude 没有（插件或桌面端 MCP 任一个）：第一次运行选运行方式时用</summary>
+        /// <summary>接入過 Claude 沒有（外掛或桌面端 MCP 任一個）：第一次執行選執行方式時用</summary>
         public static bool ClaudeConnected() => PluginInstalled() || McpInstalled();
 
         static string SeenText()
@@ -64,9 +64,9 @@ namespace Claudia
             try
             {
                 var f = Path.Combine(Store.State, "seen-plugin");
-                if (!File.Exists(f) || !double.TryParse(File.ReadAllText(f).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var ts)) return "还没收到过消息：新开一个 Code 会话、让她干点活试试";
+                if (!File.Exists(f) || !double.TryParse(File.ReadAllText(f).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var ts)) return "還沒收到過訊息：新開一個 Code 工作階段、讓她乾點活試試";
                 var ago = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - ts;
-                return "上次收到消息：" + (ago < 60 ? "刚刚" : ago < 3600 ? $"{(int)(ago / 60)} 分钟前" : ago < 86400 ? $"{(int)(ago / 3600)} 小时前" : $"{(int)(ago / 86400)} 天前");
+                return "上次收到訊息：" + (ago < 60 ? "剛剛" : ago < 3600 ? $"{(int)(ago / 60)} 分鐘前" : ago < 86400 ? $"{(int)(ago / 3600)} 小時前" : $"{(int)(ago / 86400)} 天前");
             }
             catch { return null; }
         }
@@ -77,11 +77,11 @@ namespace Claudia
             var mcp = McpInstalled();
             return new List<Dictionary<string, object>>
             {
-                new Dictionary<string, object> { ["id"] = "plugin", ["label"] = "Claude Code 插件", ["installed"] = plugin,
-                    ["note"] = "Code 会话的工作状态和额度；会话开始时叫她出来。新开的会话生效",
+                new Dictionary<string, object> { ["id"] = "plugin", ["label"] = "Claude Code 外掛", ["installed"] = plugin,
+                    ["note"] = "Code 工作階段的工作狀態和額度；工作階段開始時叫她出來。新開的工作階段生效",
                     ["detail"] = plugin ? SeenText() : null },
                 new Dictionary<string, object> { ["id"] = "mcp", ["label"] = "Claude 桌面端（MCP）", ["installed"] = mcp,
-                    ["note"] = "Claude 一打开就叫她出来，只用对话时也在（对话里没有工作状态）。重开 Claude 生效" },
+                    ["note"] = "Claude 一開啟就叫她出來，只用對話時也在（對話裡沒有工作狀態）。重開 Claude 生效" },
             };
         }
 
@@ -94,7 +94,7 @@ namespace Claudia
                 else if (target == "mcp") message = SetMcp(install);
                 else return;
             }
-            catch (Exception e) { message = "没有完成：" + e.Message; Store.Log($"接入 {target} 失败: {e}"); }
+            catch (Exception e) { message = "沒有完成：" + e.Message; Store.Log($"接入 {target} 失敗: {e}"); }
             Store.Log($"接入 {target} {(install ? "install" : "uninstall")}：{message}");
             MessageBox.Show(message, Store.AppName + " · 接入 Claude", MessageBoxButton.OK, MessageBoxImage.Information);
             PushSettings();
@@ -103,10 +103,10 @@ namespace Claudia
         internal static string SetPlugin(bool install)
         {
             if (install && !File.Exists(Path.Combine(PluginDir, ".claude-plugin", "plugin.json")))
-                throw new InvalidOperationException("没找到插件文件夹：" + PluginDir + "\n请用完整的安装包重新安装 " + Store.AppName + "。");
+                throw new InvalidOperationException("沒找到外掛資料夾：" + PluginDir + "\n請用完整的安裝包重新安裝 " + Store.AppName + "。");
             var file = ClaudeSettings;
             var settings = Store.ReadJson(file);
-            if (settings == null && File.Exists(file)) throw new InvalidDataException("读不懂 " + file + "，这次没有改。");
+            if (settings == null && File.Exists(file)) throw new InvalidDataException("讀不懂 " + file + "，這次沒有改。");
             settings = settings ?? new Dictionary<string, object>();
             var dirs = PluginDirs(settings).Where(d => !SamePath(d, PluginDir) && !SamePath(d, OldPluginDir)).ToList();
             if (install) dirs.Add(PluginDir);
@@ -115,15 +115,15 @@ namespace Claudia
             if (env.Count == 0) settings.Remove("env");
             var backup = Backup(file);
             Store.WriteJson(file, settings);
-            return (install ? "已接入 Claude Code 插件。新开的 Code 会话生效。" : "已撤销 Claude Code 插件。")
-                + $"\n\n改了：{file}" + (backup != null ? $"\n备份：{backup}" : "");
+            return (install ? "已接入 Claude Code 外掛。新開的 Code 工作階段生效。" : "已撤銷 Claude Code 外掛。")
+                + $"\n\n改了：{file}" + (backup != null ? $"\n備份：{backup}" : "");
         }
 
         internal static string SetMcp(bool install)
         {
             var file = DesktopConfig;
             var cfg = Store.ReadJson(file);
-            if (cfg == null && File.Exists(file)) throw new InvalidDataException("读不懂 " + file + "，这次没有改。");
+            if (cfg == null && File.Exists(file)) throw new InvalidDataException("讀不懂 " + file + "，這次沒有改。");
             cfg = cfg ?? new Dictionary<string, object>();
             if (!(cfg.TryGetValue("mcpServers", out var m) && m is Dictionary<string, object> servers)) cfg["mcpServers"] = servers = new Dictionary<string, object>();
             servers.Remove(OldMcpKey);
@@ -132,11 +132,11 @@ namespace Claudia
             if (servers.Count == 0) cfg.Remove("mcpServers");
             var backup = Backup(file);
             Store.WriteJson(file, cfg);
-            return (install ? "已接入 Claude 桌面端。完全退出 Claude 再打开后生效。" : "已撤销 Claude 桌面端的接入。重开 Claude 后生效。")
-                + $"\n\n改了：{file}" + (backup != null ? $"\n备份：{backup}" : "");
+            return (install ? "已接入 Claude 桌面端。完全退出 Claude 再開啟後生效。" : "已撤銷 Claude 桌面端的接入。重開 Claude 後生效。")
+                + $"\n\n改了：{file}" + (backup != null ? $"\n備份：{backup}" : "");
         }
 
-        /// <summary>改之前留一份：&lt;文件&gt;.bak-claudia-时间；只留最近 3 份</summary>
+        /// <summary>改之前留一份：&lt;檔案&gt;.bak-claudia-時間；只留最近 3 份</summary>
         static string Backup(string file)
         {
             if (!File.Exists(file)) return null;

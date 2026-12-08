@@ -1,4 +1,4 @@
-"""任务通知的去重和节流（照搬 Windows 版 app/src/TaskNoticePolicy.cs）"""
+"""任務通知的去重和節流（照搬 Windows 版 app/src/TaskNoticePolicy.cs）"""
 
 import time
 
@@ -22,7 +22,7 @@ class TaskNoticePolicy:
             return False
         if not enabled or background_only and foreground:
             return False
-        # 一小段时间里来好几条（重复的信号）只弹一次，也不攒着补弹
+        # 一小段時間裡來好幾條（重複的訊號）只彈一次，也不攢著補彈
         if kind in self.shown and now - self.shown[kind] < 8:
             return False
         self.shown[kind] = now

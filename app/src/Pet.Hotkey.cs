@@ -21,33 +21,33 @@ namespace Claudia
 {
     sealed partial class Pet
     {
-        // ---------------- 快捷键隐藏 ----------------
-        // 全局快捷键（默认 Ctrl+Alt+P）：按一下藏起来，再按一下出来；双击托盘图标也能叫出来。藏着时 AI 干活也不出来，重开恢复显示
+        // ---------------- 快速鍵隱藏 ----------------
+        // 全域快速鍵（預設 Ctrl+Alt+P）：按一下藏起來，再按一下出來；按兩下系統匣圖示也能叫出來。藏著時 AI 工作也不出來，重開恢復顯示
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr hWnd, int id, uint mods, uint vk);
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr hWnd, int id);
         const int HotKeyId = 0x4350;
         static readonly (string id, string label, uint vk)[] HotkeyChoices = { ("p", "Ctrl+Alt+P", 0x50), ("h", "Ctrl+Alt+H", 0x48) };
-        static string HideHotkey => Store.App.TryGetValue("hideHotkey", out var v) && v is string s ? s : "p";   // 所有桌宠共用
+        static string HideHotkey => Store.App.TryGetValue("hideHotkey", out var v) && v is string s ? s : "p";   // 所有桌寵共用
         static string HotkeyLabel => HotkeyChoices.FirstOrDefault(h => h.id == HideHotkey).label;
         bool userHidden, hotkeyFailed;
         void RegisterHideHotKey()
         {
-            if (hwnd == IntPtr.Zero || !isLeader) return;   // 只有负责人注册：按了经 PetHub 叫大家一起藏 / 出来
+            if (hwnd == IntPtr.Zero || !isLeader) return;   // 只有負責人註冊：按了經 PetHub 叫大家一起藏 / 出來
             UnregisterHotKey(hwnd, HotKeyId);
             hotkeyFailed = false;
             var choice = HotkeyChoices.FirstOrDefault(h => h.id == HideHotkey);
             if (choice.id == null) return;
-            hotkeyFailed = !RegisterHotKey(hwnd, HotKeyId, 0x0001 | 0x0002 | 0x4000, choice.vk);   // Alt | Ctrl | 不连发
-            if (hotkeyFailed) Store.Log($"快捷键 {choice.label} 注册失败（被别的程序占用了）");
+            hotkeyFailed = !RegisterHotKey(hwnd, HotKeyId, 0x0001 | 0x0002 | 0x4000, choice.vk);   // Alt | Ctrl | 不連發
+            if (hotkeyFailed) Store.Log($"快速鍵 {choice.label} 註冊失敗（被別的程式佔用了）");
         }
-        /// <summary>窗口消息先过这里（DirectHost.MessageHook）：返回 true = 处理掉了</summary>
+        /// <summary>視窗訊息先過這裡（DirectHost.MessageHook）：返回 true = 處理掉了</summary>
         bool HotKeyHook(int msg, IntPtr wParam)
         {
             if (msg != 0x0312 || wParam.ToInt32() != HotKeyId) return false;   // WM_HOTKEY
             HubToggle();
             return true;
         }
-        /// <summary>藏起来 / 叫出来是大家一起的：请负责人发给每一只（负责人自己也收到，见 HubSignal）</summary>
+        /// <summary>藏起來 / 叫出來是大家一起的：請負責人發給每一隻（負責人自己也收到，見 HubSignal）</summary>
         void SetUserHidden(bool hidden)
         {
             if (hub != null) hub.Request(hidden ? "hide" : "show");
@@ -59,17 +59,17 @@ namespace Claudia
             SetConcealed(hidden);
         }
 
-        /// <summary>双击托盘：藏着就叫出来，位置不动</summary>
+        /// <summary>按兩下系統匣：藏著就叫出來，位置不動</summary>
         void ShowAgain()
         {
-            SetUserHidden(false);   // 多开的几只也一起叫出来
+            SetUserHidden(false);   // 多開的幾隻也一起叫出來
         }
 
         public void Recenter()
         {
             StopMotion(false);
-            ResetFollowOffsets();   // 回到 Claude 窗口右下角的默认位置
-            if (userHidden) SetUserHidden(false);   // 快捷键藏起来的：一起恢复（包括动画）
+            ResetFollowOffsets();   // 回到 Claude 視窗右下角的預設位置
+            if (userHidden) SetUserHidden(false);   // 快速鍵藏起來的：一起恢復（包括動畫）
             SetConcealed(false);
         }
     }

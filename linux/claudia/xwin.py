@@ -1,8 +1,8 @@
-"""别的窗口现在是什么样（X11，ctypes 调 libX11）：前台窗口是谁、是不是全屏、在屏幕上的范围。
+"""別的視窗現在是什麼樣（X11，ctypes 調 libX11）：前景視窗是誰、是不是全螢幕、在螢幕上的範圍。
 
-桌面模式「全屏时让开」用（2026-11-26）：窗口管理器给全屏窗口打 _NET_WM_STATE_FULLSCREEN（浏览器 F11 / 视频全屏、
-LibreOffice 放映、游戏都会打），前台窗口看 root 上的 _NET_ACTIVE_WINDOW。只看得到 X11 窗口：GNOME Wayland 下
-原生 Wayland 窗口这里看不到，那边由 GNOME 扩展报（state 里的 focusFullscreen）。
+桌面模式「全螢幕時讓開」用（2026-11-26）：視窗管理器給全螢幕視窗打 _NET_WM_STATE_FULLSCREEN（瀏覽器 F11 / 影片全螢幕、
+LibreOffice 放映、遊戲都會打），前景視窗看 root 上的 _NET_ACTIVE_WINDOW。只看得到 X11 視窗：GNOME Wayland 下
+原生 Wayland 視窗這裡看不到，那邊由 GNOME 擴充功能報（state 裡的 focusFullscreen）。
 """
 import ctypes
 import ctypes.util
@@ -36,7 +36,7 @@ def _init():
         _x11.XTranslateCoordinates.argtypes = [
             ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_int, ctypes.c_int,
             ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_ulong)]
-        # 窗口刚关掉时去读它会收到 BadWindow：默认的错误处理会让整个程序退出，换成只忽略
+        # 視窗剛關掉時去讀它會收到 BadWindow：預設的錯誤處理會讓整個程式退出，換成只忽略
         handler_t = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p)
         global _handler
         _handler = handler_t(lambda *_: 0)
@@ -45,7 +45,7 @@ def _init():
         _dpy = _x11.XOpenDisplay(None) or 0
         return bool(_dpy)
     except (OSError, AttributeError) as e:
-        store.log("没能加载 X11 库，看不到别的窗口是否全屏: " + str(e))
+        store.log("沒能載入 X11 庫，看不到別的視窗是否全螢幕: " + str(e))
         _dpy = 0
         return False
 
@@ -60,7 +60,7 @@ def _atom(name):
 
 
 def _longs(xid, prop, max_items=64):
-    """读一个 32 位（ATOM / WINDOW / CARDINAL）属性，返回整数列表；读不到返回 []"""
+    """讀一個 32 位（ATOM / WINDOW / CARDINAL）屬性，返回整數列表；讀不到返回 []"""
     typ, fmt, n, after, data = ctypes.c_ulong(), ctypes.c_int(), ctypes.c_ulong(), ctypes.c_ulong(), ctypes.c_void_p()
     ok = _x11.XGetWindowProperty(_dpy, xid, _atom(prop), 0, max_items, 0, 0,  # AnyPropertyType
                                  ctypes.byref(typ), ctypes.byref(fmt), ctypes.byref(n), ctypes.byref(after), ctypes.byref(data))
@@ -69,14 +69,14 @@ def _longs(xid, prop, max_items=64):
     try:
         if fmt.value != 32:
             return []
-        arr = ctypes.cast(data, ctypes.POINTER(ctypes.c_ulong))   # Xlib 把 32 位属性存成 long
+        arr = ctypes.cast(data, ctypes.POINTER(ctypes.c_ulong))   # Xlib 把 32 位屬性存成 long
         return [arr[i] for i in range(n.value)]
     finally:
         _x11.XFree(data)
 
 
 def active_window():
-    """前台窗口（_NET_ACTIVE_WINDOW）；窗口管理器不报或没有前台窗口时返回 0"""
+    """前景視窗（_NET_ACTIVE_WINDOW）；視窗管理器不報或沒有前景視窗時返回 0"""
     if not _init():
         return 0
     v = _longs(_x11.XDefaultRootWindow(_dpy), "_NET_ACTIVE_WINDOW", 1)
@@ -92,7 +92,7 @@ def is_hidden(xid):
 
 
 def rect(xid):
-    """窗口在屏幕上的范围 (左, 上, 右, 下)；读不到返回 None"""
+    """視窗在螢幕上的範圍 (左, 上, 右, 下)；讀不到返回 None"""
     if not xid or not _init():
         return None
     root, x, y, w, h, bw, depth = ctypes.c_ulong(), ctypes.c_int(), ctypes.c_int(), ctypes.c_uint(), ctypes.c_uint(), ctypes.c_uint(), ctypes.c_uint()
@@ -106,7 +106,7 @@ def rect(xid):
 
 
 def fullscreen_front():
-    """前台窗口是全屏的话返回它的范围 (左, 上, 右, 下)，否则 None"""
+    """前景視窗是全螢幕的話返回它的範圍 (左, 上, 右, 下)，否則 None"""
     w = active_window()
     if not w or not is_fullscreen(w) or is_hidden(w):
         return None
@@ -114,8 +114,8 @@ def fullscreen_front():
 
 
 def pointer():
-    """鼠标在屏幕上的位置和按键状态（直接问 X 服务器）：(x, y, 左键按着没有)。拿不到返回 None。
-    拖动时每帧用它判断左键松没松：鼠标甩出窗口后在外面松开，界面库不一定收得到松开的消息"""
+    """滑鼠在螢幕上的位置和按鍵狀態（直接問 X 伺服器）：(x, y, 左鍵按著沒有)。拿不到返回 None。
+    拖曳時每幀用它判斷左鍵松沒松：滑鼠甩出視窗後在外面鬆開，介面庫不一定收得到鬆開的訊息"""
     if not _init():
         return None
     root = _x11.XDefaultRootWindow(_dpy)

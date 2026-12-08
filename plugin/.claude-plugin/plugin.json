@@ -1,6 +1,6 @@
 {
   "name": "claudia-pet",
   "version": "0.5.2",
-  "description": "claudia-pet（Claude 娘桌宠 claudia）：把 Claude Code 的工作状态和额度交给桌宠，会话开始时把她叫出来",
+  "description": "claudia-pet（Claude 娘桌寵 claudia）：把 Claude Code 的工作狀態和額度交給桌寵，工作階段開始時把她叫出來",
   "license": "MIT"
 }

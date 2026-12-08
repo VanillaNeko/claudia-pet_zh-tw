@@ -28,7 +28,7 @@ assert.equal(idle.candidates(defaults, context).length, 4);
 for (const key of ['hidden','moving','working','multi','farewell','clicking'])
   assert.deepEqual(idle.candidates(defaults, { ...context, [key]: true }), [], `idle interrupted ${key}`);
 assert.deepEqual(idle.candidates(idle.normalize({ idleEnabled: false }), context), []);
-// 旧设置里存的 idleActions 不再生效：所有动作都参与
+// 舊設定裡存的 idleActions 不再生效：所有動作都參與
 assert.equal(idle.candidates(idle.normalize({ idleActions: [] }), context).length, 4);
 assert.ok(!idle.candidates(defaults, { ...context, quiet: 1000 }).includes('yawn'));
 assert.ok(idle.delay(idle.normalize({idleFrequency:'quiet'}), .5) > idle.delay(defaults, .5));
@@ -87,7 +87,7 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
     assert.equal(record.pose, 'listening');
   }
   assert.equal(files.get(prefix + 'claude-sessions.json'), legacy, 'new writers must leave legacy sessions intact');
-  // 心跳文件（设置页「上次收到消息」）最多 30 秒写一次：上面几十次状态写入只写了一次（2026-11-27）
+  // 心跳檔案（設定頁「上次收到訊息」）最多 30 秒寫一次：上面幾十次狀態寫入只寫了一次（2026-11-27）
   assert.equal(seenWrites, 1, `heartbeat written ${seenWrites} times`);
   console.log('PASS: idle controls, notification queues and retention, independent writes from concurrent sessions');
 })().catch(e=>{console.error(e); process.exitCode=1;});
