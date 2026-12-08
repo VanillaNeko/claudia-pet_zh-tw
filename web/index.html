@@ -763,7 +763,8 @@ function show(p, urgent) {
     setPose(p)
     holdUntil = userShowing ? 0 : Date.now() + holdMs(p); holdPose = p
     const lines = clipLines() || linesOf(p)
-    say(lines ? pick(lines) : '')
+    const doing = !NOT_WORKING.has(p) && activityLine()   // 剛說了 Claude 在做什麼：換工作動作時不蓋掉它
+    say(doing || (lines ? pick(lines) : ''))
   }
   const ms = transientMs(p)
   if (ms) revertTimer = characterTimeout(() => {
@@ -1387,6 +1388,36 @@ function endMulti() {
   motionMood.attempt()
 }
 
+// ---- 氣泡顯示 Claude 正在做什麼 ----
+// 外掛在 PreToolUse 狀態裡帶 detail（「讀 Pet.cs」、指令的 description……，設定「接入 Claude」頁可關）。
+// 每句至少停 1 秒，來得快的只留最新一句；說完停 4 秒收起；15 秒前的舊狀態不說。換到工作動作時這句不被預設台詞蓋掉，
+// 你發訊息、一輪結束、等你回答、壓縮上下文時收起，讓位給她自己的台詞
+const ACTIVITY_MIN = 1000, ACTIVITY_HOLD = 4000, ACTIVITY_STALE = 15
+let activity = null, activityNext = null, activityTimer = null, activityHide = null   // activity：{ text, at } 氣泡裡正在說的那句
+const activityLine = () => activity && Date.now() - activity.at < ACTIVITY_HOLD ? activity.text : null
+function setActivity(text) {
+  clearTimeout(activityTimer)
+  const wait = activity ? activity.at + ACTIVITY_MIN - Date.now() : 0
+  if (wait > 0) {
+    activityNext = text
+    activityTimer = characterTimeout(() => { const t = activityNext; activityNext = null; if (t) setActivity(t) }, wait)
+    return
+  }
+  activity = { text, at: Date.now() }
+  say(text)
+  clearTimeout(activityHide)
+  activityHide = characterTimeout(() => {
+    if (activity?.text !== text) return
+    if ($('bubble').textContent === text) say('')
+    activity = null
+  }, ACTIVITY_HOLD)
+}
+function clearActivity() {
+  clearTimeout(activityTimer); clearTimeout(activityHide)
+  if (activity && $('bubble').textContent === activity.text) say('')
+  activity = activityNext = null
+}
+
 function applyCharState(id, s) {
   charState[id] = s
   if (id !== charId || !s.pose) return
@@ -1398,6 +1429,9 @@ function applyCharState(id, s) {
   clearTimeout(thinkTimer)
   watchStuck()
   const ev = s.event || ''
+  if (ev === 'PreToolUse') {
+    if (typeof s.detail === 'string' && s.detail && Date.now() / 1000 - (s.ts || 0) < ACTIVITY_STALE) setActivity(s.detail)
+  } else if (ev !== 'PostToolUse' && ev !== 'SubagentStop') clearActivity()
   if (s.pose === 'oops' || (ev === 'Stop' && s.pose === 'surprised')) lastTrouble[id] = Date.now()
   else if (ev === 'Stop' && (s.pose === 'happy' || s.pose === 'proud')) lastTrouble[id] = 0  // 最後順利完成了，不算
   // 工具動作被緊跟著的「思考」蓋掉時，狀態裡會捎帶上它（after）：沒演過的話先演，停夠了再思考

@@ -27,7 +27,7 @@ async function write($: EngineInterface, file: string, data: unknown): Promise<v
   await $.fs.write(`${d}${sep}${file}`, typeof data === 'string' ? data : JSON.stringify(data))
 }
 
-type State = { pose: string; event: string; tool: string; ts: number; after?: string; afterTs?: number }
+type State = { pose: string; event: string; tool: string; ts: number; after?: string; afterTs?: number; detail?: string }
 // 心跳：設定頁顯示「上次收到訊息」（只分到「剛剛 / 幾分鐘前」）。原來每次寫狀態都先等它寫完，一次工具呼叫前後各一次；
 // 改成最多 30 秒寫一次、不等它（誰先寫誰後寫都不影響，2026-11-27 Codex 複審）。動作狀態照舊按順序寫完再繼續：先後決定她演哪個動作
 let seenAt = 0
@@ -78,6 +78,44 @@ async function ensurePet($: EngineInterface): Promise<void> {
     || (local ? `${local}\\Programs\\claudia-pet\\claudia-pet.exe` : home ? `${home}/.local/bin/claudia-pet` : '')
   if (!exe || !(await $.fs.exists(exe))) return
   await $.process.run([exe, '--ensure'], { timeoutMs: 10_000 })
+}
+
+// 記帳類工具：只是 Claude 自己整理待辦、找工具、跟子代理傳話，不算在幹活。不換動作、不顯示氣泡、不算進「一輪用了多少次工具」
+const BOOKKEEPING = new Set(['toolsearch', 'todowrite', 'sendmessage', 'subagenthandback', 'listagents', 'taskstop', 'schedulewakeup'])
+export const isBookkeeping = (tool: string) => BOOKKEEPING.has(tool.toLowerCase())
+
+// 氣泡顯示「正在做什麼」（設定「接入 Claude」頁的開關，桌寵開著時在狀態目錄放 activity-detail 這個檔案）。
+// 只寫一句短短的說明：檔案只留檔名、網址只留主機名，指令優先用 Claude 自己寫的 description；對話內容一律不寫
+const DETAIL_MAX = 60
+let detailOnAt = 0, detailOn = false
+async function detailEnabled($: EngineInterface): Promise<boolean> {
+  if (Date.now() - detailOnAt < 5000) return detailOn
+  detailOnAt = Date.now()
+  try { const d = await stateDir($); detailOn = !!d && await $.fs.exists(`${d}${sep}activity-detail`) } catch { detailOn = false }
+  return detailOn
+}
+const baseName = (p: unknown) => typeof p === 'string' ? p.split(/[\\/]/).filter(Boolean).pop() ?? '' : ''
+const firstLine = (s: unknown) => typeof s === 'string' ? s.trim().split(/\r?\n/)[0] : ''
+function hostOf(u: unknown): string { try { return new URL(String(u)).host } catch { return '' } }
+export function detailOf(tool: string, a: Record<string, unknown>): string {
+  const t = tool.toLowerCase()
+  const s = (v: unknown) => typeof v === 'string' ? v.trim() : ''
+  let text = ''
+  if (t === 'bash' || t === 'powershell') text = s(a.description) || firstLine(a.command)
+  else if (t === 'read') text = baseName(a.file_path) && `讀 ${baseName(a.file_path)}`
+  else if (t === 'edit' || t === 'notebookedit') text = baseName(a.file_path ?? a.notebook_path) && `改 ${baseName(a.file_path ?? a.notebook_path)}`
+  else if (t === 'write') text = baseName(a.file_path) && `寫 ${baseName(a.file_path)}`
+  else if (t === 'grep') text = s(a.pattern) && `搜「${s(a.pattern)}」`
+  else if (t === 'glob') text = s(a.pattern) && `找 ${s(a.pattern)}`
+  else if (t === 'websearch') text = s(a.query) && `上網查：${s(a.query)}`
+  else if (t === 'webfetch') text = hostOf(a.url) && `看 ${hostOf(a.url)}`
+  else if (t === 'agent' || t === 'task') { const job = [s(a.subagent_type), s(a.description)].filter(Boolean).join('：'); text = job && `派 ${job}` }
+  else if (t === 'skill') text = s(a.skill) && `用技能 ${s(a.skill)}`
+  else if (t === 'askuserquestion') text = ''   // 問你問題：用她自己「有事問你」的台詞
+  else if (t.startsWith('mcp__')) text = tool.split('__').slice(1).join(': ')
+  else text = tool
+  text = text.replace(/\s+/g, ' ').trim()
+  return text.length > DETAIL_MAX ? text.slice(0, DETAIL_MAX - 1) + '…' : text
 }
 
 function poseForTool(tool: string): string {
@@ -158,16 +196,21 @@ export const register: Register = on => {
   })
 
   on('tool.call', async ($, e, next) => {
+    const detail = async () => {
+      if (!(await detailEnabled($))) return {}
+      try { const d = detailOf(e.tool, e as unknown as Record<string, unknown>); return d ? { detail: d } : {} } catch { return {} }
+    }
     // 子代理自己的工具呼叫：主對話還在等它，她繼續派任務，不跟著它的每一步換成看書、工作（換來換去會閃），
     // 也不算進「一輪用了多少次工具」。子代理在背景跑時主對話的 Agent 呼叫馬上就返回，靠這裡把派任務續上（2026-11-24）
     if (e.agentId) {
       subagents.set(String(e.agentId), now())
-      if (!mainBusy) await setState($, { pose: 'delegating', event: 'PreToolUse', tool: e.tool, ts: now() })
+      if (!mainBusy && !isBookkeeping(e.tool)) await setState($, { pose: 'delegating', event: 'PreToolUse', tool: e.tool, ts: now(), ...(await detail()) })
       return next(e)
     }
+    if (isBookkeeping(e.tool)) return next(e)   // 記帳類工具：她照舊做手上的事
     tools += 1
     if (e.tool.toLowerCase() === 'askuserquestion') await notify($, 'waiting')
-    await setState($, { pose: poseForTool(e.tool), event: 'PreToolUse', tool: e.tool, ts: now() })
+    await setState($, { pose: poseForTool(e.tool), event: 'PreToolUse', tool: e.tool, ts: now(), ...(await detail()) })
     const r = await next(e)
     const failed = 'deny' in r && r.deny !== undefined ? true : r.isError === true
     await setState($, { pose: failed ? 'oops' : 'thinking', event: 'PostToolUse', tool: e.tool, ts: now() })

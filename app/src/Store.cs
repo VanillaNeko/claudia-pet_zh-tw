@@ -112,7 +112,7 @@ namespace Claudia
         // ---- 所有桌寵共用的設定（2026-11-27）----
         // 隱藏快速鍵、三項任務通知、滑鼠穿透、待在桌面上時的層級不跟著某一隻走：放在 app.json。第一次從原來第一隻的設定裡搬過來
         static string AppFile => Path.Combine(Data, "app.json");
-        static readonly string[] AppKeys = { "hideHotkey", "notifyResults", "notifyWaiting", "notifyBackgroundOnly", "clickThrough", "deskLayer", "checkUpdates" };
+        static readonly string[] AppKeys = { "hideHotkey", "notifyResults", "notifyWaiting", "notifyBackgroundOnly", "clickThrough", "deskLayer", "checkUpdates", "activityBubble" };
         public static Dictionary<string, object> App = new Dictionary<string, object>();
         public static void LoadApp()
         {
@@ -124,6 +124,19 @@ namespace Claudia
                 SaveApp(d);
             }
             App = d;
+            SyncActivityFlag();
+        }
+        /// <summary>氣泡顯示 Claude 正在做什麼（activityBubble，預設開）：開著時在狀態目錄放 activity-detail，
+        /// Claude Code 外掛看到它才把「讀 xxx.cs」這類一句話說明寫進狀態檔案；關掉就刪掉，外掛只寫工具名</summary>
+        static void SyncActivityFlag()
+        {
+            var flag = Path.Combine(State, "activity-detail");
+            try
+            {
+                if (AppOn("activityBubble")) { Directory.CreateDirectory(State); if (!File.Exists(flag)) File.WriteAllText(flag, ""); }
+                else if (File.Exists(flag)) File.Delete(flag);
+            }
+            catch (Exception e) { Log("更新 activity-detail 失敗: " + e.Message); }
         }
         public static bool SaveApp(Dictionary<string, object> d = null)
         {
@@ -135,7 +148,7 @@ namespace Claudia
         {
             object value;
             error = "這一項設定沒認出來";
-            if (key == "notifyResults" || key == "notifyWaiting" || key == "notifyBackgroundOnly" || key == "clickThrough" || key == "checkUpdates")
+            if (key == "notifyResults" || key == "notifyWaiting" || key == "notifyBackgroundOnly" || key == "clickThrough" || key == "checkUpdates" || key == "activityBubble")
             {
                 if (text != "true" && text != "false") return false;
                 value = text == "true";
