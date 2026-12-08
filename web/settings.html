@@ -174,12 +174,12 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 </div>
 
 <div class="card" data-tab="about">
-  <div class="item"><div class="label">自動檢查更新<small>一天最多一次，只向 GitHub 問最新版本號；不上傳任何資料，不自動下載</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="checkUpdates" aria-label="自動檢查更新"><span></span></label></div></div>
+  <div class="item" id="updateAuto"><div class="label">自動檢查更新<small>一天最多一次，只向 GitHub 問最新版本號；不上傳任何資料，不自動下載</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="checkUpdates" aria-label="自動檢查更新"><span></span></label></div></div>
   <div class="item"><div class="label">當前版本 <span id="currentVersion"></span><small id="updateNote">還沒檢查過</small></div>
-    <div class="ctl"><button id="openRelease" class="hidden" data-action="openRelease">開啟下載頁</button><button id="checkNow">現在檢查</button></div></div>
+    <div class="ctl"><button id="openRelease" class="hidden" data-action="openRelease">開啟下載頁</button><button id="checkNow" class="hidden">現在檢查</button></div></div>
 </div>
 <div class="card about" data-tab="about">
-  <p><b>claudia-pet</b> · Claude 娘桌寵<small>桌寵 claudia 貼著 Claude 視窗陪你寫程式碼、聊天。只認 Claude，只在檢查更新時訪問 GitHub（問最新版本號），不收集、不上傳任何資料。</small></p>
+  <p><b>claudia-pet</b> · Claude 娘桌寵<small>桌寵 claudia 貼著 Claude 視窗陪你寫程式碼、聊天。只認 Claude，不收集、不上傳任何資料。</small></p>
   <p>基於 CrossPet 修改<small>claudia-pet 基於 lokicorvus 的 CrossPet 開發，沿用其基礎程式碼與設計，遵循 MIT 協議。</small>
     <small><button class="srclink" data-action="openUpstream">github.com/lokicorvus/crosspet</button></small></p>
   <p>參考 dsh-pet<small>拖曳、拋擲的物理公式摘錄自 PC2005-cloud 的 dsh-pet，右鍵動作選單和選單樣式參照了 dsh-pet（MIT 協議）。</small>
@@ -221,6 +221,12 @@ let checkClickedAt = 0, checkSeenAt = 0   // 點了「現在檢查」：負責�
 function showUpdate(s) {
   const u = s.update || {}, note = $('updateNote')
   $('currentVersion').textContent = s.appVersion || ''
+  // 外殼關了檢查更新（zh-TW fork 沒有自己的 release）：只顯示當前版本
+  const on = u.enabled !== false
+  $('updateAuto').classList.toggle('hidden', !on)
+  $('checkNow').classList.toggle('hidden', !on)
+  note.classList.toggle('hidden', !on)
+  if (!on) { $('openRelease').classList.add('hidden'); return }
   if (u.checkedAt !== checkSeenAt) checkClickedAt = 0
   const checking = u.checking || (checkClickedAt && Date.now() - checkClickedAt < 20000)
   const when = u.checkedAt ? new Date(u.checkedAt * 1000).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''

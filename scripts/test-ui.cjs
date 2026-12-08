@@ -88,6 +88,10 @@ const root = path.resolve(__dirname, '..');
     assert.match(await page.locator('#updateNote').textContent(), /已是最新/);
     assert.equal(await page.locator('#openRelease').isVisible(), false);
     assert.equal(await page.locator('#checkNow').isDisabled(), false);
+    // 外殼關了檢查更新（zh-TW fork）：只剩當前版本，開關、現在檢查、下載頁都不顯示
+    await page.evaluate(s => setState({ ...s, appVersion: '0.5.2', update: { enabled: false, latest: '0.6.0', newer: true, checkedAt: 1764300100 } }), state);
+    assert.equal(await page.locator('#currentVersion').textContent(), '0.5.2');
+    for (const id of ['#updateAuto', '#checkNow', '#openRelease', '#updateNote']) assert.equal(await page.locator(id).isVisible(), false, id + ' hidden when disabled');
     await page.goto(pathToFileURL(path.join(root, 'web/index.html')).href);
     const squashTable = JSON.parse(fs.readFileSync(path.join(root, 'web/physics.json'), 'utf8')).elasticity   // 外殼隨 setBehavior 發的 Q 彈參考值、上限
     const squashRange = { squashBase: squashTable.default, squashMax: squashTable.max, squashAmount: squashTable.default }

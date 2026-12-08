@@ -467,6 +467,8 @@ class Pet:
 
     # ---- 檢查更新（規則見 update.py）：負責人一天最多問一次 GitHub，有新版本讓她說一次 ----
     def update_tick(self):
+        if not update.ENABLED:   # 先關掉（見 update.ENABLED）
+            return
         if self.update_to_say and self.ready and not self.concealed and not self.user_hidden:
             v, self.update_to_say = self.update_to_say, None
             self.js(f"say({store.dumps(f'有新版本 {v} 啦，去設定「關於」裡看看～')})")
@@ -483,7 +485,7 @@ class Pet:
 
     def check_update_now(self):
         """現在問一次（到點了、或者設定裡點了「現在檢查」）。在背景執行緒問，問完回主執行緒記下結果"""
-        if self.update_checking:
+        if self.update_checking or not update.ENABLED:
             return
         self.update_checking = True
         self.update_checked_at = time.time()   # 沒問成也算問過：一天後再試，不每 0.3 秒重試

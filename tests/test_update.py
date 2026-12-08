@@ -37,6 +37,11 @@ class UpdateTests(unittest.TestCase):
             update.save({"checkedAt": 200, "latest": "0.5.1", "error": None})
             self.assertFalse(update.for_page(False)["newer"])
 
+    def test_disabled_in_this_fork(self):
+        self.assertFalse(update.ENABLED, "the zh-TW fork has no releases of its own")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(store, "DATA", Path(tmp)):
+            self.assertIs(update.for_page(False)["enabled"], False)
+
 
 if __name__ == "__main__":
     unittest.main()

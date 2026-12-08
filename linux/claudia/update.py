@@ -11,6 +11,10 @@ import urllib.request
 
 from . import store
 
+# 總開關。這個 repo 是 claudia-pet 的 zh-TW fork，自己沒有發布 release；API 指的還是上游，
+# 上游一發新版就會叫使用者去下載上游（簡體）版本，所以先關掉：不問 GitHub、不說話、設定頁不顯示檢查更新。
+# 以後這個 fork 自己發 release 時，把 API / RELEASES_PAGE 改成這個 repo 再打開
+ENABLED = False
 API = "https://api.github.com/repos/kirito1207/claudia-pet/releases/latest"
 RELEASES_PAGE = "https://github.com/kirito1207/claudia-pet/releases/latest"
 INTERVAL_S, FIRST_DELAY_S = 24 * 3600, 60
@@ -85,7 +89,7 @@ def for_page(checking):
     """給設定頁的一份：最新版本、比現在的新不新、下載頁、上次什麼時候問的、上次沒問成的原因、正在問"""
     d = load()
     latest = d.get("latest") if isinstance(d.get("latest"), str) else None
-    return {"latest": latest, "newer": bool(latest and newer(latest, store.version())),
+    return {"enabled": ENABLED, "latest": latest, "newer": bool(latest and newer(latest, store.version())),
             "url": d.get("url") if isinstance(d.get("url"), str) else RELEASES_PAGE,
             "checkedAt": d.get("checkedAt") if isinstance(d.get("checkedAt"), (int, float)) else 0,
             "error": d.get("error") if isinstance(d.get("error"), str) else None, "checking": checking}

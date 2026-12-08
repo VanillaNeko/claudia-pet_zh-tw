@@ -82,6 +82,7 @@ namespace Claudia
         string updateToSay;       // 有新版本、還沒說：等她露著臉、網頁好了再說
         void UpdateTick()
         {
+            if (!UpdateCheck.Enabled) return;   // 先關掉（見 UpdateCheck.Enabled）
             if (updateToSay != null && ready && !concealed && !userHidden && !Paused)
             {
                 var v = updateToSay; updateToSay = null;
@@ -96,7 +97,7 @@ namespace Claudia
         /// <summary>現在問一次（到點了、或者設定裡點了「現在檢查」）。問的時候在背景，問完回介面執行緒記下結果</summary>
         void CheckUpdateNow()
         {
-            if (updateChecking) return;
+            if (updateChecking || !UpdateCheck.Enabled) return;
             updateChecking = true;
             updateCheckedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();   // 沒問成也算問過：一天後再試，不每 0.3 秒重試
             PushSettings();

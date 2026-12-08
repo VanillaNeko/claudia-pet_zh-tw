@@ -15,6 +15,10 @@ namespace Claudia
     /// 每隻的設定頁都讀這個檔案顯示；有新版本時負責人讓她在氣泡裡說一次（同一個版本只說一次）</summary>
     static class UpdateCheck
     {
+        /// <summary>總開關。這個 repo 是 claudia-pet 的 zh-TW fork，自己沒有發布 release；Api 指的還是上游，
+        /// 上游一發新版就會叫使用者去下載上游（簡體）版本，所以先關掉：不問 GitHub、不說話、設定頁不顯示檢查更新。
+        /// 以後這個 fork 自己發 release 時，把 Api / ReleasesPage 改成這個 repo 再打開</summary>
+        public static readonly bool Enabled = false;
         public const string Api = "https://api.github.com/repos/kirito1207/claudia-pet/releases/latest";
         public const string ReleasesPage = "https://github.com/kirito1207/claudia-pet/releases/latest";
         public const int IntervalS = 24 * 3600, FirstDelayS = 60;
@@ -89,7 +93,7 @@ namespace Claudia
             var latest = Str(d, "latest");
             return new Dictionary<string, object>
             {
-                ["latest"] = latest, ["newer"] = latest != null && Newer(latest, Store.Version),
+                ["enabled"] = Enabled, ["latest"] = latest, ["newer"] = latest != null && Newer(latest, Store.Version),
                 ["url"] = Str(d, "url") ?? ReleasesPage, ["checkedAt"] = Num(d, "checkedAt"),
                 ["error"] = Str(d, "error"), ["checking"] = checking,
             };
