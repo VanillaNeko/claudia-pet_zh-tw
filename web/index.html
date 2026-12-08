@@ -88,37 +88,38 @@ html.frozen *, html.frozen *::before, html.frozen *::after { animation-play-stat
 #stage.leaving { animation: leave 1s ease-in forwards; }   /* 退出時整層一起走開：光暈、腳下影子跟著人走，不留在原地（2026-11-25 使用者反饋） */
 @keyframes leave { 0% { transform: none; } 100% { transform: translateX(28%) rotate(4deg); opacity: 0; } }
 @keyframes dash { 0%, 55% { transform: none; } 100% { transform: translateX(28%) rotate(4deg); opacity: 0; } }
-/* 名牌和額度不墊白底：透明背景，字帶一圈白色描邊，落在 Claude 視窗淺色、深色背景上都看得清 */
-#caption, #quota { --halo: calc(1px * var(--k)); text-shadow: 0 0 var(--halo) #fff, 0 0 calc(var(--halo) * 2) #fff, 0 0 calc(var(--halo) * 3) rgba(255,255,255,.9), 0 0 calc(var(--halo) * 4) rgba(255,255,255,.7); }
+/* 名牌和額度不墊底、不描邊，用適合暗色背景的淺色字（2026-12-08）：原本深棕字加白色光暈，
+   光暈在深色桌面上散成一團白霧，字看起來很糊；改細描邊也不理想。淺色背景上會比較淡。 */
+#caption, #quota { --lt: #f5e9df; --lt-dim: #cdbbae; --lt-low: #ff8a7a; --lt-rule: rgba(245,233,223,.3); }
 #caption { margin-top: calc(-2px * var(--k)); padding: calc(2px * var(--k)) calc(9px * var(--k)); border-radius: calc(8px * var(--k)); background: transparent;
-  color: #6b4a3a; font-weight: 600; font-size: calc(11px * var(--k)); min-height: calc(14px * var(--k));
+  color: var(--lt); font-weight: 600; font-size: calc(11px * var(--k)); min-height: calc(14px * var(--k));
   max-width: calc(236px * var(--k)); box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #caption:empty { visibility: hidden; }
 html.no-name #caption { display: none; }
 #quota { max-width: calc(236px * var(--k)); text-align: center; line-height: 1.35; margin-top: calc(2px * var(--k)); padding: calc(1px * var(--k)) calc(8px * var(--k));
-  border-radius: calc(7px * var(--k)); background: transparent; color: #6b4a3a; font-weight: 600; font-size: calc(10px * var(--k)); }
+  border-radius: calc(7px * var(--k)); background: transparent; color: var(--lt); font-weight: 600; font-size: calc(10px * var(--k)); }
 #quota:empty { display: none; }
 #quota div { white-space: nowrap; }
-#quota.low { color: #c0392b; background: transparent; }
-#quota .notice { color: #6b4a3a; font-weight: 600; }   /* 重置提醒那一行：不跟著額度緊張變紅 */
+#quota.low { color: var(--lt-low); background: transparent; }
+#quota .notice { color: var(--lt); font-weight: 600; }   /* 重置提醒那一行：不跟著額度緊張變紅 */
 /* 額度條樣式（quota-bars.js）：每個額度一行——名字、條、已用百分比、重置時間（照 Claude 自己的樣子顯示用了多少）。
    條統一用 Claude 橙；已用 ≥ 90% 時百分比標紅（2026-11-07 使用者定，原來按剩餘分藍 / 橙 / 紅三檔） */
 #quota.bars:not(:empty) { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; text-align: left; min-width: calc(170px * var(--k)); }
 #quota .qbar { display: contents; white-space: nowrap; }   /* 一行四格：名字、條、百分比、時間，各行對齊成表 */
 #quota.bars > div:not(.qbar) { grid-column: 1 / -1; }   /* 文字行（餘額）、重置提醒、峰谷條、備註佔滿一行 */
 #quota .ql { padding-right: calc(4px * var(--k)); white-space: nowrap; }
-#quota .qtrack { min-width: calc(30px * var(--k)); height: calc(5px * var(--k)); border-radius: calc(3px * var(--k)); background: #e4dcd6; overflow: hidden; }
+#quota .qtrack { min-width: calc(30px * var(--k)); height: calc(5px * var(--k)); border-radius: calc(3px * var(--k)); background: rgba(245,233,223,.28); overflow: hidden; }
 #quota .qtrack i { display: block; height: 100%; border-radius: inherit; background: var(--bar); }
 #quota .qp { padding-left: calc(4px * var(--k)); font-weight: 700; color: var(--bar); text-align: right; white-space: nowrap; }
-#quota .qt { padding-left: calc(4px * var(--k)); font-size: calc(8.5px * var(--k)); color: #a8958a; white-space: nowrap; }
+#quota .qt { padding-left: calc(4px * var(--k)); font-size: calc(8.5px * var(--k)); color: var(--lt-dim); white-space: nowrap; }
 #quota .qc.qbarcell { display: flex; align-items: center; gap: calc(3px * var(--k)); }   /* 合併顯示裡的短條格子 */
 #quota .qc.qbarcell .ql { padding-right: 0; }
 #quota .qc.qbarcell .qtrack { width: calc(34px * var(--k)); min-width: 0; flex: none; }
 #quota.tight .qc.qbarcell .qtrack { width: calc(20px * var(--k)); }   /* 四家都開、併成三格時放不下：條短一點 */
 #quota .qc.qbarcell .qp { padding-left: 0; }
 #quota .ok, #quota .low { --bar: #d97757; }
-#quota .qbar.low .qp { color: #c0392b; }
-#quota .qnote { font-size: calc(8.5px * var(--k)); color: #a8958a; }
+#quota .qbar.low .qp { color: var(--lt-low); }
+#quota .qnote { font-size: calc(8.5px * var(--k)); color: var(--lt-dim); }
 /* 峰谷時段（設定裡選款式）。時間條：一天 24 小時，紅 = 高峰、綠 = 空閒，豎線 = 現在（北京時間）；顏色要夠深，淺色桌面上也看得清 */
 #quota .peak { padding: calc(2px * var(--k)) 0 0; }
 #quota .peakbar { position: relative; width: calc(150px * var(--k)); height: calc(6px * var(--k)); margin: 0 auto; border-radius: calc(3px * var(--k)); overflow: hidden; background: #7cc493; box-shadow: inset 0 0 0 calc(.5px * var(--k)) rgba(74,36,24,.35); }
@@ -128,7 +129,7 @@ html.no-name #caption { display: none; }
 #quota .peaknow { position: absolute; top: calc(-1px * var(--k)); width: calc(150px * var(--k)); left: 50%; margin-left: calc(-75px * var(--k)); height: calc(8px * var(--k)); pointer-events: none; }
 #quota .peaknow b { position: absolute; top: 0; bottom: 0; width: calc(2px * var(--k)); margin-left: calc(-1px * var(--k)); background: #3a2219; border-radius: 1px; box-shadow: 0 0 0 calc(1px * var(--k)) #fff; }
 #quota .peakwrap { position: relative; }
-#quota .peakticks { position: relative; width: calc(150px * var(--k)); height: calc(11px * var(--k)); margin: 0 auto; font-size: calc(8px * var(--k)); color: #6b4a3a; }
+#quota .peakticks { position: relative; width: calc(150px * var(--k)); height: calc(11px * var(--k)); margin: 0 auto; font-size: calc(8px * var(--k)); color: var(--lt); }
 #quota .peakticks span { position: absolute; top: 0; transform: translateX(-50%); }
 #quota .peakticks span:first-child { transform: none; }
 #quota .peakticks span:last-child { transform: translateX(-100%); }
@@ -142,8 +143,8 @@ html.no-name #caption { display: none; }
 #quota .qn { white-space: nowrap; padding-right: calc(7px * var(--k)); font-weight: 600; }
 #quota .qc { white-space: nowrap; padding: 0 calc(6px * var(--k)); }
 #quota .qn + .qc { padding-left: 0; }
-#quota .qc + .qc { border-left: 1px solid rgba(107,74,58,.25); }
-#quota .qc .low { color: #c0392b; font-weight: 700; }
+#quota .qc + .qc { border-left: 1px solid var(--lt-rule); }
+#quota .qc .low { color: var(--lt-low); font-weight: 700; }
 /* 四家都有時 4 行要塞進底欄（#foot 的 62px 預算裡額度小窗最多約 43px），人物才不會被頂上去；字放大時預算也按 k 放大 */
 #quota.tight { font-size: calc(9px * var(--k)); line-height: 1.1; }
 #quota.tight .qc { padding: 0 calc(4px * var(--k)); }
