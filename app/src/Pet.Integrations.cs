@@ -16,7 +16,7 @@ namespace Claudia
             return new Dictionary<string, object>
             {
                 ["version"] = Store.Version + " Windows", ["platform"] = "windows", ["appVersion"] = Store.Version,
-                ["size"] = Scale, ["textSize"] = TextScale, ["textLinked"] = TextLinked, ["showName"] = ShowName,
+                ["size"] = Scale, ["textSize"] = TextScale, ["textLinked"] = TextLinked, ["showName"] = ShowName, ["footPanel"] = FootPanel,
                 ["aura"] = AuraMode, ["quotaStyle"] = QuotaStyle, ["sysLoad"] = SysLoadShown, ["sysLoadReact"] = SysLoadReact,
                 ["clickBounce"] = SettingOn("clickBounce"), ["tumbleActions"] = SettingOn("tumbleActions"), ["idleEnabled"] = SettingOn("idleEnabled"), ["idleFrequency"] = IdleFrequency,
                 ["notifyResults"] = Store.AppOn("notifyResults"), ["notifyWaiting"] = Store.AppOn("notifyWaiting"), ["notifyBackgroundOnly"] = Store.AppOn("notifyBackgroundOnly"), ["activityBubble"] = Store.AppOn("activityBubble"),
@@ -76,6 +76,7 @@ namespace Claudia
                             return;   // 同上；解鎖狀態這一頁自己已經改了
                         case "textLinked": Store.Settings["textLinked"] = !(value is bool lb) || lb; Store.SaveSettings(); ApplySizes(); break;
                         case "showName": Store.Settings["showName"] = on; Store.SaveSettings(); Js($"setShowName({(on ? "true" : "false")})"); break;
+                        case "footPanel": Store.Settings["footPanel"] = on; Store.SaveSettings(); Js($"setFootPanel({(on ? "true" : "false")})"); break;
                         case "hideHotkey": if (value is string hk) SetApp("hideHotkey", hk); break;   // 共用設定：負責人重新註冊
                         case "quotaStyle":
                             if (value is string qs && (qs == "text" || qs == "bars")) { Store.Settings["quotaStyle"] = qs; Store.SaveSettings(); Js($"setQuotaStyle({Q(qs)})"); }

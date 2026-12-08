@@ -152,6 +152,21 @@ html.no-name #caption { display: none; }
 #sysload .slp { color: var(--bar); min-width: 3ch; text-align: right; }
 #sysload.text .slp { color: inherit; min-width: 0; }
 #sysload .sl.low .slp { color: var(--lt-low); }
+/* 額度 + 電腦負載的深色半透明底（設定「額度墊底」，2026-12-09）。12-08 拿掉的是淺色光暈，在深色桌面上散成白霧；
+   深底在淺色、深色桌面上都穩定。透明視窗裡 backdrop-filter 模糊不到桌面，只用純色半透明。沒內容時不畫底。
+   底色用實心、整塊用 opacity 變半透明：字直接畫在半透明底上時，透明視窗合成後字邊會多一圈白邊（2026-12-09 實測）；
+   先畫在實心底上再整塊淡出就沒有 */
+#panel { display: flex; flex-direction: column; align-items: center; }
+html.foot-panel #panel:has(> :not(:empty)) { margin-top: calc(2px * var(--k)); padding: calc(2px * var(--k)) calc(4px * var(--k));
+  border-radius: calc(8px * var(--k)); background: #2a1e18; opacity: .8; box-shadow: inset 0 0 0 1px #4a3d36; }
+html.foot-panel #panel #quota { margin-top: 0; }
+html.foot-panel #quota, html.foot-panel #sysload { --lt: #f3e3d6; --lt-dim: #c9b3a3; --lt-low: #ff7a66; --lt-rule: rgba(255,240,230,.25); }
+html.foot-panel #quota .qtrack, html.foot-panel #sysload .sltrack { background: rgba(255,255,255,.18); }
+html.foot-panel #quota .ok, html.foot-panel #quota .low { --bar: #ec8c6c; }
+html.foot-panel #sysload .sl.cpu { --bar: #a9bcd3; }
+html.foot-panel #sysload .sl.mem { --bar: #7fb0f0; }
+html.foot-panel #quota .peaktext.peak-on { color: #ff8a7c; }
+html.foot-panel #quota .peaktext.valley-on { color: #7fd69a; }
 /* 額度合併顯示：一家 AI 一行，名字一列、每個額度視窗一列（quota-aggregate.js），只有緊張的百分比變紅 */
 #quota.agg:not(:empty) { display: grid; justify-content: center; text-align: left; font-variant-numeric: tabular-nums; }
 #quota .qn { white-space: nowrap; padding-right: calc(7px * var(--k)); font-weight: 600; }
@@ -222,7 +237,7 @@ html.no-name #caption { display: none; }
     <div id="cards"><div id="more"></div></div>
     <div id="poof"><i style="--dx:-60px;--dy:-30px"></i><i style="--dx:55px;--dy:-35px"></i><i style="--dx:-45px;--dy:40px"></i><i style="--dx:50px;--dy:35px"></i><i style="--dx:0;--dy:-60px"></i></div>
   </div>
-  <div id="foot"><div id="caption"></div><div id="quota"></div><div id="sysload"></div></div>
+  <div id="foot"><div id="caption"></div><div id="panel"><div id="quota"></div><div id="sysload"></div></div></div>
 </div></div>
 <script>
 addEventListener('error', e => {
@@ -571,6 +586,8 @@ function quotaTier(q) {
 
 // 名牌上的名字：設定裡可以關掉（額度照常顯示）
 function setShowName(on) { document.documentElement.classList.toggle('no-name', !on) }
+// 額度和電腦負載墊一塊深色半透明底（設定頁開關，預設關）：換了底，字和條的顏色跟著換，高度變了重量一次底欄
+function setFootPanel(on) { document.documentElement.classList.toggle('foot-panel', !!on); renderQuota(); scheduleHitRects() }
 // 文字大小（設定裡和人物大小分開調）：外殼交來人物大小、文字大小、鎖沒鎖；這裡定好文字區域放大多少（--k），
 // 把畫布尺寸交回外殼去設視窗（視窗 = 畫布 × 人物大小）。規則在 text-size.js；鎖著時 k = 1，和以前一樣
 function setSizes(size, textSize, linked) {
@@ -649,7 +666,7 @@ function setAuraMode(mode) {
 }
 // 能點到的區域（畫布畫素，[x, y, 寬, 高]；畫面被等比縮放時換算回畫布座標，見 refit）：桌寵本體、氣泡、名牌、額度。視窗其餘透明的地方讓點選穿過去，
 // 點到後面的視窗（視窗比桌寵大，是給動作、氣泡留的空間）
-const hitElements = ['body', 'bubble', 'caption', 'quota', 'sysload'].map($)
+const hitElements = ['body', 'bubble', 'caption', 'panel'].map($)   // panel 包著額度和電腦負載
 const hitTransformElements = ['body', 'bubble', 'stage', 'impact'].map($)
 let lastHitRects = '', hitFrame = 0, hitAnimationTimer = 0
 function hitRects() {

@@ -25,6 +25,8 @@ namespace Claudia
         static double Scale => Store.Settings.TryGetValue("size", out var v) && (v is double || v is int || v is decimal) &&
                                Convert.ToDouble(v) >= 0.6 && Convert.ToDouble(v) <= 1.6 ? Convert.ToDouble(v) : 1;
         static bool ShowName => !(Store.Settings.TryGetValue("showName", out var v) && v is bool b && !b);
+        /// <summary>額度和電腦負載墊深色半透明底；沒存過 = 關</summary>
+        static bool FootPanel => Store.Settings.TryGetValue("footPanel", out var v) && v is bool b && b;
         /// <summary>文字大小（只在解鎖時用）和鎖：沒存過 = 鎖著，文字跟著人物，和以前一樣</summary>
         static double TextScale => Store.Settings.TryGetValue("textSize", out var v) && (v is double || v is int || v is decimal) &&
                                    Convert.ToDouble(v) >= 0.6 && Convert.ToDouble(v) <= 1.6 ? Convert.ToDouble(v) : 1;

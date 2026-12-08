@@ -239,6 +239,7 @@ class Pet:
         self.load_characters()
         self.js(f"init({self.manifest_json}); setCharacter({store.dumps(self.current)}, true); "
                 f"setAuraMode({store.dumps(self.aura_mode())}); setShowName({'true' if self.show_name() else 'false'}); "
+                f"setFootPanel({'true' if self.foot_panel() else 'false'}); "
                 f"setQuotaStyle({store.dumps(self.quota_style())}); "
                 f"setBehavior({store.dumps(self.behavior_state())})")
         last = store.settings.get("lastVersion")
@@ -1534,6 +1535,9 @@ class Pet:
     def show_name(self):
         return store.settings.get("showName") is not False
 
+    def foot_panel(self):
+        return store.settings.get("footPanel") is True
+
     def aura_mode(self):
         v = store.settings.get("auraMode")
         return v if v in ("on", "off") else "auto"
@@ -1578,7 +1582,7 @@ class Pet:
         return {
             "version": store.version() + " Linux", "platform": "linux", "appVersion": store.version(),
             "claudeWindow": bool(self.claude_watch and self.claude_watch.available),
-            "size": self.scale(), "textSize": self.text_scale(), "textLinked": self.text_linked(), "showName": self.show_name(),
+            "size": self.scale(), "textSize": self.text_scale(), "textLinked": self.text_linked(), "showName": self.show_name(), "footPanel": self.foot_panel(),
             "aura": self.aura_mode(), "quotaStyle": self.quota_style(),
             "clickBounce": store.setting_on("clickBounce"), "tumbleActions": store.setting_on("tumbleActions"),
             "idleEnabled": store.setting_on("idleEnabled"), "idleFrequency": self.idle_frequency(),
@@ -1631,6 +1635,10 @@ class Pet:
                 store.settings["showName"] = on
                 store.save_settings()
                 self.js(f"setShowName({'true' if on else 'false'})")
+            elif key == "footPanel":
+                store.settings["footPanel"] = on
+                store.save_settings()
+                self.js(f"setFootPanel({'true' if on else 'false'})")
             elif key == "hideHotkey":
                 if value in ("p", "h", "off"):   # 共用設定：負責人重新註冊
                     self.set_app("hideHotkey", value)
