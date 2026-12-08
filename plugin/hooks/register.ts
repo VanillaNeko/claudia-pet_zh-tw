@@ -70,9 +70,29 @@ async function writeState($: EngineInterface, state: State): Promise<void> {
     const { pose, event, ts } = state
     await Promise.allSettled([
       write($, 'claude-state.json', { ...state, sid, noticeV: 1 }),
-      sid && write($, `claude-session-${encodeURIComponent(sid)}.json`, { sid, pose, event, ts }),
+      sid && write($, `claude-session-${encodeURIComponent(sid)}.json`, { sid, pose, event, ts, ...who }),
     ])
   } catch {}   // 寫不了就算了：不能影響 Claude
+}
+
+// 工作階段小卡片上寫的專案名（工作目錄的資料夾名，不寫完整路徑），和按卡片要切過去的視窗：
+// claudia-pet.exe --whoami 從自己往上找到第一個有視窗的祖先程序（VS Code、Windows Terminal……），印出它的程序編號和程式名（見 app/src/SessionWindow.cs）。
+// 每個程序只問一次，不等它：問到以後下一次寫工作階段狀態才帶上。只有 Windows 版有（2026-12-09）
+const who: { project?: string; host?: number; hostExe?: string } = {}
+let whoAsked = false
+async function identify($: EngineInterface): Promise<void> {
+  if (!who.project) {
+    try { const p = baseName(await $.session.cwd()); if (p) who.project = p.slice(0, 40) } catch {}
+  }
+  if (whoAsked) return
+  whoAsked = true
+  const local = await $.env.get('LOCALAPPDATA')
+  if (!local) return
+  const exe = (await $.env.get('CLAUDIA_EXE')) || `${local}\\Programs\\claudia-pet\\claudia-pet.exe`
+  if (!(await $.fs.exists(exe))) return
+  const r = await $.process.run([exe, '--whoami'], { timeoutMs: 10_000 })
+  const j = JSON.parse(String(r.stdout ?? '').trim() || '{}')
+  if (Number.isInteger(j.host) && j.host > 0) { who.host = j.host; who.hostExe = String(j.exe ?? '').slice(0, 60) }
 }
 
 // Durable per-session notifications avoid losing a short-lived state between pet polls.
@@ -245,6 +265,24 @@ export function mergeDay(a: Day, b: Partial<Day> | null | undefined): Day {
   return { day: a.day, turns: a.turns + n(b.turns), tools: a.tools + n(b.tools), work: a.work + n(b.work), longest: Math.max(a.longest, n(b.longest)),
     commits: a.commits + n(b.commits), testPass: a.testPass + n(b.testPass), testFail: a.testFail + n(b.testFail), files }
 }
+// 一個工作階段的帳本：今天的數，和檔案裡原有的數加回來了沒有。寫檔的函式必須寫在檔案頂層：
+// Claude Code 載入前掃原始碼，$ 只准傳給頂層宣告的函式，傳給 register 裡的閉包整個模組不載入（2026-12-09）
+type DayBook = { day: Day; loaded: boolean }
+const newBook = (): DayBook => ({ day: emptyDay(today()), loaded: false })
+function bookDay(book: DayBook): Day { const d = today(); if (book.day.day !== d) book.day = emptyDay(d); return book.day }   // 過了午夜從頭算
+function saveDay($: EngineInterface, book: DayBook): Promise<void> {
+  return post(async () => writeDay($, book))
+}
+async function writeDay($: EngineInterface, book: DayBook): Promise<void> {
+  try {
+    const dir = await stateDir($); if (!dir) return
+    let sid = ''; try { sid = await $.session.id() } catch {}
+    if (!sid) return
+    const file = `${dir}${sep}claude-day-${encodeURIComponent(sid).slice(0, 100)}.json`
+    if (!book.loaded) { book.loaded = true; try { book.day = mergeDay(bookDay(book), JSON.parse(await $.fs.read(file))) } catch {} }
+    await $.fs.write(file, JSON.stringify(bookDay(book)))
+  } catch {}   // 記不了就算了：不能影響 Claude
+}
 
 export const register: Register = on => {
   let tools = 0
@@ -262,8 +300,8 @@ export const register: Register = on => {
   }
 
   // 今天的成績：記在記憶體裡，一輪結束時寫一次（見上面 Day）
-  let day = emptyDay(today()), dayLoaded = false
-  const dayNow = () => { const d = today(); if (day.day !== d) day = emptyDay(d); return day }   // 過了午夜從頭算
+  let book = newBook()
+  const dayNow = () => bookDay(book)
   const countTool = (tool: string, input: Record<string, unknown>, failed: boolean, flavor: string) => {
     const d = dayNow()
     d.tools += 1
@@ -276,21 +314,11 @@ export const register: Register = on => {
       if (!d.files.includes(h)) { d.files.push(h); if (d.files.length > DAY_FILES_MAX) d.files.shift() }
     }
   }
-  const saveDay = ($: EngineInterface) => post(async () => {
-    try {
-      const dir = await stateDir($); if (!dir) return
-      let sid = ''; try { sid = await $.session.id() } catch {}
-      if (!sid) return
-      const file = `${dir}${sep}claude-day-${encodeURIComponent(sid).slice(0, 100)}.json`
-      if (!dayLoaded) { dayLoaded = true; try { day = mergeDay(dayNow(), JSON.parse(await $.fs.read(file))) } catch {} }
-      await $.fs.write(file, JSON.stringify(dayNow()))
-    } catch {}   // 記不了就算了：不能影響 Claude
-  })
-
   on('session.start', async ($, e, next) => {
     mainBusy = false; subagents.clear()
-    day = emptyDay(today()); dayLoaded = false   // 換了工作階段（/clear）：另起一份，上一份在它的最後一輪結束時寫過了
+    book = newBook()   // 換了工作階段（/clear）：另起一份，上一份在它的最後一輪結束時寫過了
     void ensurePet($).catch(() => {})
+    void identify($).catch(() => {})
     await setState($, { pose: 'idle', event: 'SessionStart', tool: '', ts: now() })
     // usage() 有認得的額度就寫上。一個都沒報時分兩種：
     //   - 走別家介面（Bedrock / Vertex / Foundry / 自訂 ANTHROPIC_BASE_URL）：寫空額度把舊數字清掉，
@@ -308,6 +336,7 @@ export const register: Register = on => {
 
   on('prompt.submit', async ($, e, next) => {
     void ensurePet($).catch(() => {})
+    void identify($).catch(() => {})   // 外掛在工作階段中途才載入（沒收到 session.start）時在這裡補問
     tools = 0
     mainBusy = true
     await setState($, { pose: 'listening', event: 'UserPromptSubmit', tool: '', ts: now() })
@@ -354,7 +383,7 @@ export const register: Register = on => {
     if (e.agentId) {   // 子代理做完：不慶祝、不發「完成」通知，主對話接著幹；最後一個做完、主對話也閒著，回待機
       subagents.delete(String(e.agentId))
       if (!mainBusy && liveSubagents() === 0) await setState($, { pose: 'idle', event: 'SubagentsDone', tool: '', ts: now() })
-      void saveDay($)
+      void saveDay($, book)
       return next(e)
     }
     const r = await next(e)
@@ -365,7 +394,7 @@ export const register: Register = on => {
     mainBusy = false
     const d = dayNow()
     d.turns += 1; d.work += secs; d.longest = Math.max(d.longest, secs)
-    void saveDay($)
+    void saveDay($, book)
     if (liveSubagents() > 0) {   // 主對話這一輪完了、子代理還在跑：先演完成（after），再重新派任務
       const ts = now()
       await setState($, { pose: 'delegating', event: 'Stop', tool: '', ts, after: pose, afterTs: ts, ...long })

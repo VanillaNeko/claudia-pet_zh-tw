@@ -70,6 +70,12 @@ html.frozen *, html.frozen *::before, html.frozen *::after { animation-play-stat
 .scard.error svg { filter: drop-shadow(0 0 3px #ff5a5a); }
 .scard.error { animation: cardShake .45s ease 2; }
 .scard.ask { animation: cardBounce .9s ease-in-out infinite; }
+/* 卡片下面寫專案名（外掛記的工作目錄資料夾名）；按卡片切到那個工作階段的視窗 */
+.scard .label { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); max-width: 92px; margin-top: 1px; padding: 0 5px;
+  border-radius: 7px; background: rgba(255,255,255,.88); color: #4a2418; font: 10px/14px sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scard .label:empty { display: none; }
+.scard.picked { animation: cardPick .3s ease; }
+@keyframes cardPick { 50% { transform: scale(1.18); } }
 @keyframes cardShake { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
 @keyframes cardBounce { 50% { translate: 0 -5px; } }
 #more { position: absolute; right: 2px; bottom: 6px; padding: 1px 7px; border-radius: 9px; background: rgba(255,255,255,.9); color: #4a2418;
@@ -683,7 +689,27 @@ function hitRects() {
     if (r.width < 1 || r.height < 1) continue
     out.push([r.left - 4, r.top - 4, r.width + 8, r.height + 8].map(Math.round))
   }
+  // 工作階段小卡片（含下面的專案名）也能點：按了切到那個工作階段的視窗（cardAt）。卡片比人物小，外殼量人物本體時取最大的一塊，不受影響
+  for (const r of sessionCardRects()) out.push([r.left - 2, r.top - 2, r.width + 4, r.height + 4].map(Math.round))
   return out
+}
+function sessionCardRects() {
+  if (!multi) return []
+  const out = []
+  for (const c of multi.cards.values()) {
+    if (!c.sid || !c.el.classList.contains('on')) continue
+    const a = c.el.getBoundingClientRect(), l = c.el.querySelector('.label')
+    const b = l && l.textContent ? l.getBoundingClientRect() : a
+    const box = { left: Math.min(a.left, b.left), top: a.top, right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) }
+    const r = toCanvas({ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top })
+    if (r.width >= 1 && r.height >= 1) out.push({ ...r, sid: c.sid, el: c.el })
+  }
+  return out
+}
+// 畫布座標 (x, y) 落在哪張工作階段卡片上：返回那張卡片的 sid 和元素
+function cardAt(x, y) {
+  if (typeof x !== 'number' || typeof y !== 'number') return null
+  return sessionCardRects().find(r => x >= r.left - 2 && x <= r.left + r.width + 2 && y >= r.top - 2 && y <= r.top + r.height + 2) || null
 }
 function scheduleHitRects() {
   if (hitFrame || !window.chrome?.webview) return
@@ -1333,11 +1359,14 @@ function refreshMulti() {
     let c = multi.cards.get(sid)
     if (!c) {
       c = { el: document.createElement('div'), pose: null, shownAt: 0 }
-      c.el.className = 'scard'; c.el.innerHTML = '<svg></svg><div class="badge">✓</div>'
+      c.el.className = 'scard'; c.el.innerHTML = '<svg></svg><div class="badge">✓</div><div class="label"></div>'
       $('cards').appendChild(c.el); multi.cards.set(sid, c)
       requestAnimationFrame(() => c.el.classList.add('on'))
     }
     c.el.style.left = slots[i][0] + 'px'; c.el.style.top = slots[i][1] + 'px'
+    c.sid = sid
+    const label = c.el.querySelector('.label'), name = typeof e.project === 'string' ? e.project : ''
+    if (label && label.textContent !== name) label.textContent = name
     c.side = i % 2 ? 'right' : 'left'
     flipCard(c)
     c.el.classList.toggle('done', kind === 'done')
@@ -1355,6 +1384,7 @@ function refreshMulti() {
   multiPose()
   // 幹完的卡片過幾秒自己消失：到時候再看一遍
   clearTimeout(multi.recheck); multi.recheck = setTimeout(refreshMulti, 1000)
+  scheduleHitRects(); characterTimeout(scheduleHitRects, 450)   // 卡片能點：位置有 .35 秒的過渡，停穩了再報一次
 }
 // 卡片換內容：同一張卡片至少停 1.2 秒，快的工具不會閃
 function setCardPose(c, p) {
@@ -1478,6 +1508,7 @@ function endMulti() {
   $('more').classList.remove('on')
   multi = null
   shownAt = 0
+  scheduleHitRects()
   // 回到只剩的那一個對話的樣子（沒有就是待機）
   const left = Object.values(currentSessions()).filter(e => sessionKind(e, Date.now() / 1000) === 'work' || sessionKind(e, Date.now() / 1000) === 'ask')
   show(left.length ? left[0].pose : 'idle', true)
@@ -1621,9 +1652,16 @@ function applyQuota(id) {
   if (tier) quotaTierSeen = tier
 }
 
-// x、y：外殼交來的點選位置（網頁座標）；Claudia 用不到，保留引數是為了和外殼的呼叫方式一致
+// x、y：外殼交來的點選位置（畫布座標）：用來看點的是不是工作階段小卡片（cardAt）
 function handleClick(kind, x, y) {
   lastActive = Date.now()
+  // 點的是工作階段小卡片：不摸頭，請外殼切到那個工作階段的視窗（app/src/SessionWindow.cs）
+  const card = kind === 'pat' && cardAt(x, y)
+  if (card) {
+    card.el.classList.remove('picked'); void card.el.offsetWidth; card.el.classList.add('picked')
+    try { window.chrome?.webview?.postMessage({ focusSession: card.sid }) } catch {}
+    return
+  }
   // Q 彈不看系統的「減少動畫」（2026-11-25：Linux 的 cage / VNC 桌面預設關動畫，WebKit 就報減少動畫，Q 彈整個沒了）；要關用設定裡的點選 Q 彈開關
   // 碰邊期間的點選不 Q 彈：扶起來有自己的「站起來」伸展，疊一層 Q 彈兩個搶同一個動畫（2026-11-27 使用者定）
   clickSequence.play(() => performClick(kind, x, y), squashOn() && !tumble)

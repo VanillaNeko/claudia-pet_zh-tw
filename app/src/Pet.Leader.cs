@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using Forms = System.Windows.Forms;
 
@@ -156,6 +157,19 @@ namespace Claudia
         readonly SessionBook sessionBook = new SessionBook();
         /// <summary>工作階段狀態（負責人自己掃到的，或者負責人發來的）：記下來，網頁好了就交給它。壞記錄只跳過那一條</summary>
         void ReceiveSessions(List<Dictionary<string, object>> states) => ShowSessions(sessionBook.Merge(states));
+        /// <summary>按了工作階段小卡片：切到那個工作階段的視窗（外掛記下的 host、hostExe、project，見 SessionWindow）。找不到就說一聲</summary>
+        void FocusSession(string sid)
+        {
+            var st = sessionBook.Values.FirstOrDefault(s => s.TryGetValue("sid", out var v) && v as string == sid);
+            string Text(string key) => st != null && st.TryGetValue(key, out var v) ? v as string : null;
+            var host = 0;
+            try { if (st != null && st.TryGetValue("host", out var h) && h != null) host = Convert.ToInt32(h); } catch { }
+            var ok = false;
+            try { ok = SessionWindow.Focus(host, Text("hostExe"), Text("project")); }
+            catch (Exception e) { Store.Log("切到工作階段視窗出錯: " + e.Message); }
+            if (!ok) Js($"say({Q(host > 0 ? "找不到那個視窗了…" : "不知道它開在哪個視窗耶（新開的工作階段才知道）")})");
+        }
+
         void ShowSessions(List<Dictionary<string, object>> good)
         {
             if (good.Count != 0 && ready) Js($"setSessionStates('claude', {Store.Json.Serialize(good)})");

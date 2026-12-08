@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -496,6 +496,17 @@ namespace Claudia
             Console.WriteLine("PASS: day stats add up today's sessions only and dedupe edited files");
         }
 
+        /// <summary>按工作階段卡片時挑哪個視窗：標題裡有專案資料夾名的優先，否則最上面那個</summary>
+        static void TestSessionWindowPick()
+        {
+            SessionWindow.Win W(int h, string title) => new SessionWindow.Win { Handle = (IntPtr)h, Pid = 1, Title = title };
+            var wins = new List<SessionWindow.Win> { W(1, "Pet.cs - other-repo - Visual Studio Code"), W(2, "README.md - Claudia-Pet_zh-TW - Visual Studio Code") };
+            if (SessionWindow.Pick(wins, "claudia-pet_zh-tw") != (IntPtr)2) throw new Exception("Window with the project name not picked");
+            if (SessionWindow.Pick(wins, "nowhere") != (IntPtr)1 || SessionWindow.Pick(wins, null) != (IntPtr)1) throw new Exception("Topmost window not picked");
+            if (SessionWindow.Pick(new List<SessionWindow.Win>(), "x") != IntPtr.Zero) throw new Exception("Picked a window from nothing");
+            Console.WriteLine("PASS: session card picks the window titled with its project, else the topmost one");
+        }
+
         [STAThread]
         static int Main()
         {
@@ -503,7 +514,7 @@ namespace Claudia
             var data = Path.Combine(Path.GetTempPath(), "claudia-" + id);
             Environment.SetEnvironmentVariable("CLAUDIA_DATA_DIR", data);
             Environment.SetEnvironmentVariable("CLAUDIA_STATE_DIR", Path.Combine(data, "state"));
-            try { Pet.TestHandoff(); TestCharacterMigration(id); TestLegacyMirrorMigration(id + "-legacy"); TestZOrder(); TestPetParts(); TestUpdateCheck(); TestDayStats(); TestPetHub(); return 0; }
+            try { Pet.TestHandoff(); TestCharacterMigration(id); TestLegacyMirrorMigration(id + "-legacy"); TestZOrder(); TestPetParts(); TestUpdateCheck(); TestDayStats(); TestSessionWindowPick(); TestPetHub(); return 0; }
             catch (Exception e) { Console.Error.WriteLine(e); return 1; }
             finally { if (Directory.Exists(data)) Directory.Delete(data, true); }
         }

@@ -73,6 +73,7 @@ namespace Claudia
             // 兩個給 Claude 用的入口：不開視窗，做完就走（--mcp 一直到 Claude 關掉連線）
             if (Array.IndexOf(args, "--ensure") >= 0) { Store.Log("--ensure：" + Ensure.Run()); return; }
             if (Array.IndexOf(args, "--mcp") >= 0) { Mcp.Run(); return; }
+            if (Array.IndexOf(args, "--whoami") >= 0) { SessionWindow.WhoAmI(); return; }   // 外掛問：這個工作階段開在哪個視窗裡（見 SessionWindow）
             // 接入 / 撤銷（安裝、解除安裝指令碼用；設定頁裡點按鈕走的是同一套）：--connect plugin|mcp|all、--disconnect plugin|mcp|all
             foreach (var (flag, install) in new[] { ("--connect", true), ("--disconnect", false) })
             {

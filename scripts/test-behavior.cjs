@@ -170,6 +170,15 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
     // 別天的檔案不加
     assert.equal(mergeDay({ day: '2026-12-10', turns: 1, tools: 0, work: 0, longest: 0, commits: 0, testPass: 0, testFail: 0, files: [] }, d).turns, 1)
   }
+  // 工作階段卡片上的專案名：只寫工作目錄的資料夾名，不寫完整路徑
+  {
+    const withCwd = { ...engine, session: { ...engine.session, id: async () => 'proj-a', cwd: async () => 'C:\\work\\secret\\my-proj' } }
+    await handlers['prompt.submit'](withCwd, {}, async e => e)
+    await handlers['tool.call'](withCwd, { tool: 'Read', file_path: 'x' }, async e => ({ ...e, isError: false }))
+    const rec = JSON.parse(files.get(prefix + 'claude-session-proj-a.json'))
+    assert.equal(rec.project, 'my-proj')
+    assert.ok(!JSON.stringify(rec).includes('secret'), 'the full working directory leaked into the session file')
+  }
   // 寫檔卡住（防毒、網路磁碟）時 hook 不能跟著卡：最多等一下就放行
   {
     const hung = { ...engine, fs: { ...engine.fs, write: () => new Promise(() => {}) } };
@@ -177,6 +186,25 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
     await handlers['tool.call'](hung, { tool: 'Read', file_path: 'a.cs' }, async e => ({ ...e, isError: false }));
     const spent = Date.now() - t0;
     assert.ok(spent < 2000, `tool.call waited ${spent} ms on a hung write`);
+  }
+  // Claude Code 載入外掛前先掃原始碼（$ 只能傳給頂層函式、$.env.get 只收字面字串……），不合規矩整個模組不載入、所有 hook 都不跑，
+  // 上面的測試看不出來（2026-12-09 就這樣壞過一次）。找得到 Claude Code（PATH 裡的 claude，或 VS Code 擴充套件自帶的）就跑一次它的檢查
+  {
+    const { spawnSync } = require('child_process'), path = require('path'), os = require('os');
+    const candidates = [process.env.CLAUDE_CLI, 'claude'];
+    try {
+      const ext = path.join(os.homedir(), '.vscode', 'extensions');
+      for (const d of fs.readdirSync(ext).filter(d => d.startsWith('anthropic.claude-code-')).sort().reverse())
+        candidates.push(path.join(ext, d, 'resources', 'native-binary', process.platform === 'win32' ? 'claude.exe' : 'claude'));
+    } catch {}
+    let checked = false;
+    for (const cli of candidates.filter(Boolean)) {
+      const r = spawnSync(cli, ['plugin', 'validate', path.join(__dirname, '..', 'plugin')], { encoding: 'utf8', timeout: 120000 });
+      if (r.error) continue;
+      assert.equal(r.status, 0, 'claude plugin validate failed:\n' + (r.stdout || '') + (r.stderr || ''));
+      checked = true; break;
+    }
+    console.log(checked ? 'PASS: claude plugin validate' : 'SKIP: claude plugin validate (no Claude Code CLI found)');
   }
   process.exitCode = 0
   console.log('PASS: idle controls, notification queues and retention, independent writes from concurrent sessions');
