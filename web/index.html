@@ -152,6 +152,10 @@ html.no-name #caption { display: none; }
 #sysload .slp { color: var(--bar); min-width: 3ch; text-align: right; }
 #sysload.text .slp { color: inherit; min-width: 0; }
 #sysload .sl.low .slp { color: var(--lt-low); }
+/* 額度條樣式下負載這一行撐滿到額度那麼寬、左右留和額度一樣的邊，兩條平分剩下的寬度：頭尾和上面的額度條對齊（2026-12-09） */
+#panel > #sysload.bars { align-self: stretch; padding: 0 calc(8px * var(--k)); }
+#sysload.bars .sl { flex: 1; }
+#sysload.bars .sltrack { flex: 1; width: auto; min-width: calc(28px * var(--k)); }
 /* 額度 + 電腦負載的深色半透明底（設定「額度墊底」，2026-12-09）。12-08 拿掉的是淺色光暈，在深色桌面上散成白霧；
    深底在淺色、深色桌面上都穩定。透明視窗裡 backdrop-filter 模糊不到桌面，只用純色半透明。沒內容時不畫底。
    底色用實心、整塊用 opacity 變半透明：字直接畫在半透明底上時，透明視窗合成後字邊會多一圈白邊（2026-12-09 實測）；
