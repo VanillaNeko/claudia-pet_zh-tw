@@ -162,7 +162,7 @@ namespace Claudia
         }
 
         // 外掛每個工作階段寫一個 claude-session-<sid>.json、一個 claude-notify-<sid>.json，自己從不刪：工作階段多了 state 目錄一直攢小檔案。
-        // 這兩種只認最近 10 分鐘 / 2 分鐘的，超過一天的由負責人刪掉（當上負責人時一次、之後每小時一次；幾隻一起刪會搶）
+        // 這兩種只認最近 10 分鐘 / 2 分鐘的（claude-day-<sid>.json 只認今天的），超過一天的由負責人刪掉（當上負責人時一次、之後每小時一次；幾隻一起刪會搶）
         DateTime stateCleanedAt = DateTime.MinValue;
         void CleanStaleState()
         {
@@ -172,7 +172,7 @@ namespace Claudia
             try
             {
                 var cutoff = DateTime.UtcNow.AddDays(-1);
-                foreach (var pattern in new[] { "claude-session-*.json", "claude-notify-*.json" })
+                foreach (var pattern in new[] { "claude-session-*.json", "claude-notify-*.json", "claude-day-*.json" })   // 今天的成績只看今天的，一天前的沒用了
                     foreach (var file in new DirectoryInfo(Store.State).EnumerateFiles(pattern))
                         try { if (file.LastWriteTimeUtc < cutoff) { file.Delete(); n++; } } catch { }
             }

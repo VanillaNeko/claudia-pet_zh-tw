@@ -728,6 +728,19 @@ function farewell(line, ms = 2000) {
   farewellLine = line || pick(linesOf('bye') || ['']) || ''
   say(farewellLine)
 }
+// 右鍵「今天的成績」：一句一句說，每句停 4.5 秒；中途氣泡被別的話換掉（Claude 開工了、你點了她）就不接著說
+let linesTimer = null
+function sayLines(list) {
+  clearTimeout(linesTimer)
+  if (!Array.isArray(list) || !list.length) return
+  const step = i => {
+    if (i > 0 && $('bubble').textContent !== list[i - 1]) return
+    if (i >= list.length) { say(''); return }
+    say(list[i])
+    linesTimer = characterTimeout(() => step(i + 1), 4500)
+  }
+  step(0)
+}
 function say(line) {
   if (farewellLine !== null && line !== farewellLine) return
   const b = $('bubble')
@@ -846,7 +859,9 @@ function show(p, urgent) {
     holdUntil = userShowing ? 0 : Date.now() + holdMs(p); holdPose = p
     const lines = clipLines() || linesOf(p)
     const doing = !NOT_WORKING.has(p) && activityLine()   // 剛說了 Claude 在做什麼：換工作動作時不蓋掉它
-    say(doing || (lines ? pick(lines) : ''))
+    say(takeLine(p) || doing || (lines ? pick(lines) : ''))
+  } else {
+    const l = takeLine(p); if (l) say(l)   // 已經是這個樣子（連著兩次哎呀）：只換台詞
   }
   const ms = transientMs(p)
   if (ms) revertTimer = characterTimeout(() => {
@@ -1500,6 +1515,33 @@ function clearActivity() {
   activity = activityNext = null
 }
 
+// ---- 看工作內容說話（外掛帶來的 flavor、secs）----
+// flavor：剛跑完的指令是測試、建置、commit 還是 push，成功沒有（lines.testPass、testFail、buildPass、buildFail、commit、push）；
+// secs：這一輪跑了多久，3 分鐘以上才有（lines.doneLong，{time} 換成「7 分鐘」這樣的字）。
+// 指定給某個姿態的台詞（lineFor）在她下一次換到那個姿態時說，蓋過預設台詞；8 秒內沒換到就作廢
+let lineNext = null
+function lineFor(p, text) { lineNext = text ? { p, text, until: Date.now() + 8000 } : null }
+function takeLine(p) {
+  const l = lineNext
+  if (!l || l.p !== p) return null
+  lineNext = null
+  return Date.now() <= l.until ? l.text : null
+}
+function spokenDuration(secs) {
+  const m = Math.round(secs / 60)
+  if (m < 60) return `${m} 分鐘`
+  const h = Math.floor(m / 60), r = m % 60
+  return r ? `${h} 小時 ${r} 分` : `${h} 小時`
+}
+function flavorLine(s) {
+  const list = linesOf(s.flavor)
+  return Array.isArray(list) && list.length ? pick(list) : null
+}
+function longLine(secs) {
+  const list = linesOf('doneLong')
+  return secs > 0 && Array.isArray(list) && list.length ? pick(list).replace('{time}', spokenDuration(secs)) : null
+}
+
 function applyCharState(id, s) {
   charState[id] = s
   if (id !== charId || !s.pose) return
@@ -1518,15 +1560,22 @@ function applyCharState(id, s) {
   else if (ev === 'Stop' && (s.pose === 'happy' || s.pose === 'proud')) lastTrouble[id] = 0  // 最後順利完成了，不算
   // 工具動作被緊跟著的「思考」蓋掉時，狀態裡會捎帶上它（after）：沒演過的話先演，停夠了再思考
   if (ev === 'PreToolUse') seenTool[id] = s.ts
+  const fresh = Date.now() / 1000 - (s.ts || 0) < ACTIVITY_STALE
+  const said = ev === 'PostToolUse' && fresh && FLAVORS.has(s.flavor) ? flavorLine(s) : null
+  const done = ev === 'Stop' && fresh && typeof s.secs === 'number' ? longLine(s.secs) : null
   if (s.after && s.afterTs !== seenTool[id]) {
     seenTool[id] = s.afterTs
+    if (done && (s.after === 'happy' || s.after === 'proud')) lineFor(s.after, done)
     show(s.after, true)
     show(s.pose)
     return
   }
   if (ev === 'PostToolUse' || ev === 'SubagentStop') {
-    if (s.pose === 'oops') show('oops')
-    else thinkTimer = characterTimeout(() => show('thinking'), BACK_TO_THINKING)
+    if (s.pose === 'oops') { if (said) lineFor('oops', said); show('oops') }
+    else {
+      if (said) setActivity(said)   // 測試過了、commit 了：像「讀 Pet.cs」那樣說一句，轉回思考時不被蓋掉
+      thinkTimer = characterTimeout(() => show('thinking'), BACK_TO_THINKING)
+    }
   } else if (ev === 'UserPromptSubmit') {
     // 剛出錯 / 被打斷後你又發了訊息（多半是在糾正她）：有 correctedPose 的角色先認個錯
     // （Claude 的「You're absolutely right!」）
@@ -1547,9 +1596,11 @@ function applyCharState(id, s) {
     clearTimeout(shakeEndTimer)
     react('work')
   } else {
+    if (done && (s.pose === 'happy' || s.pose === 'proud')) lineFor(s.pose, done)
     show(s.pose)
   }
 }
+const FLAVORS = new Set(['testPass', 'testFail', 'buildPass', 'buildFail', 'commit', 'push'])
 
 // q：外掛寫的原樣（外殼還會傳檔案修改時間 at，現在不用：舊資料不另標，2026-12-09）。顯示和判斷都用 QuotaBars.fresh 按當前時間算過的那份，
 // 每分鐘再算一次：過了重置時間算滿（只在 Code 工作階段裡有回覆時才有新資料）

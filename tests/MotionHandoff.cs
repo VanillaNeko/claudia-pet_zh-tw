@@ -478,6 +478,24 @@ namespace Claudia
             Console.WriteLine("PASS: pets following the same Claude window form one group and stay put once stacked; a pet that fell out goes back");
         }
 
+        /// <summary>今天的成績：只加今天的，改過的檔案跨工作階段去重，說法按有沒有那一項增減</summary>
+        static void TestDayStats()
+        {
+            Dictionary<string, object> R(string day, int turns, int tools, int work, int longest, int commits, int pass, int fail, params string[] files) =>
+                new Dictionary<string, object> { ["day"] = day, ["turns"] = turns, ["tools"] = tools, ["work"] = work, ["longest"] = longest,
+                    ["commits"] = commits, ["testPass"] = pass, ["testFail"] = fail, ["files"] = new System.Collections.ArrayList(files) };
+            var said = DayStats.Summary(new[] { R("2026-12-09", 3, 40, 1500, 900, 1, 2, 1, "a", "b"), R("2026-12-09", 2, 10, 3300, 600, 0, 0, 0, "b", "c"),
+                R("2026-12-08", 99, 99, 99, 99, 99, 99, 99, "z") }, "2026-12-09");
+            var want = new[] { "今天陪你跑了 5 輪、共 1 小時 20 分，用了 50 次工具", "改了 3 個檔案，commit 1 次", "測試綠了 2 次、紅了 1 次，最長一輪 15 分鐘" };
+            if (string.Join("|", said) != string.Join("|", want)) throw new Exception("Day stats: " + string.Join("|", said));
+            said = DayStats.Summary(new[] { R("2026-12-09", 1, 4, 50, 50, 0, 3, 0) }, "2026-12-09");
+            if (string.Join("|", said) != "今天陪你跑了 1 輪、共 不到 1 分鐘，用了 4 次工具|測試跑了 3 次，全都綠燈") throw new Exception("Day stats (small): " + string.Join("|", said));
+            said = DayStats.Summary(new[] { R("2026-12-08", 1, 1, 1, 1, 0, 0, 0) }, "2026-12-09");
+            if (said.Length != 1 || said[0] != "今天還沒一起工作過喔") throw new Exception("Day stats counted another day");
+            if (DayStats.Duration(3600) != "1 小時" || DayStats.Duration(89) != "1 分鐘") throw new Exception("Day stats duration");
+            Console.WriteLine("PASS: day stats add up today's sessions only and dedupe edited files");
+        }
+
         [STAThread]
         static int Main()
         {
@@ -485,7 +503,7 @@ namespace Claudia
             var data = Path.Combine(Path.GetTempPath(), "claudia-" + id);
             Environment.SetEnvironmentVariable("CLAUDIA_DATA_DIR", data);
             Environment.SetEnvironmentVariable("CLAUDIA_STATE_DIR", Path.Combine(data, "state"));
-            try { Pet.TestHandoff(); TestCharacterMigration(id); TestLegacyMirrorMigration(id + "-legacy"); TestZOrder(); TestPetParts(); TestUpdateCheck(); TestPetHub(); return 0; }
+            try { Pet.TestHandoff(); TestCharacterMigration(id); TestLegacyMirrorMigration(id + "-legacy"); TestZOrder(); TestPetParts(); TestUpdateCheck(); TestDayStats(); TestPetHub(); return 0; }
             catch (Exception e) { Console.Error.WriteLine(e); return 1; }
             finally { if (Directory.Exists(data)) Directory.Delete(data, true); }
         }

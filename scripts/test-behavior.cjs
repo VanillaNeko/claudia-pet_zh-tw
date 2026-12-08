@@ -115,6 +115,61 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
   assert.equal(detailOf('WebFetch', { url: 'not a url' }), '');
   assert.equal(detailOf('mcp__srv__do_thing', {}), 'srv: do_thing');
   assert.ok(!detailOf('Bash', { command: 'curl -H "Authorization: Bearer sk-secret"' }).includes('sk-secret'));
+  // 看工作內容換台詞：只按指令文字分類，指令本身不寫進狀態（2026-12-09）
+  const { workFlavor, mergeDay } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+  assert.equal(workFlavor('Bash', { command: 'npm test' }, false), 'testPass');
+  assert.equal(workFlavor('Bash', { command: 'npm run test -- --watch=false' }, true), 'testFail');
+  assert.equal(workFlavor('Bash', { command: 'cd x && python -m pytest -q' }, false), 'testPass');
+  assert.equal(workFlavor('Bash', { command: 'node scripts/test-behavior.cjs' }, true), 'testFail');
+  assert.equal(workFlavor('PowerShell', { command: 'pwsh -NoProfile -File scripts/build.ps1' }, false), 'buildPass');
+  assert.equal(workFlavor('Bash', { command: 'dotnet build -c Release' }, true), 'buildFail');
+  assert.equal(workFlavor('Bash', { command: 'git commit -m "add tests for build"' }, false), 'commit');
+  assert.equal(workFlavor('Bash', { command: 'git -C repo commit -am x && git push' }, false), 'push');
+  assert.equal(workFlavor('Bash', { command: 'git commit -m x' }, true), '', 'a failed commit gets its own line');
+  assert.equal(workFlavor('Bash', { command: 'git status' }, false), '');
+  assert.equal(workFlavor('Bash', { command: 'cat makefile.txt' }, false), '');
+  assert.equal(workFlavor('Read', { command: 'npm test' }, false), '');
+  {
+    sid = 'stats-a'   // 新的一份 register：上面的測試在同一份裡換過工作階段，數已經攢了
+    const H = {}; register((name, fn) => { H[name] = fn })
+    const go = (name, e, next = async e => ({ ...e, isError: false })) => H[name](engine, e, next)
+    const prefix = 'TEST-HOME\\.claudia\\state\\'
+    const state = () => JSON.parse(files.get(prefix + 'claude-state.json'))
+    const day = () => JSON.parse(files.get(prefix + 'claude-day-stats-a.json'))
+    const fail = async e => ({ ...e, isError: true })
+    await go('prompt.submit', {})
+    await go('tool.call', { tool: 'Bash', command: 'npm test' }, fail)
+    assert.equal(state().flavor, 'testFail'); assert.equal(state().pose, 'oops')
+    assert.ok(!files.get(prefix + 'claude-state.json').includes('npm'), 'command text leaked into the state file')
+    await go('tool.call', { tool: 'Edit', file_path: 'C:\\r\\a.cs' })
+    await go('tool.call', { tool: 'Edit', file_path: 'c:/r/A.cs' })     // 同一個檔案
+    await go('tool.call', { tool: 'Write', file_path: 'C:\\r\\b.cs' })
+    await go('tool.call', { tool: 'Edit', file_path: 'C:\\r\\c.cs' }, fail)   // 沒改成：不算
+    await go('tool.call', { tool: 'Bash', command: 'git commit -m "x"' })
+    assert.equal(state().flavor, 'commit')
+    await go('tool.call', { tool: 'Read', file_path: 'C:\\r\\a.cs' })
+    assert.equal(state().flavor, undefined)
+    await go('tool.call', { tool: 'Glob', pattern: '*', agentId: 'sub1' })   // 子代理的工具也算
+    await go('turn.complete', { reason: 'answer', agentId: 'sub1' })
+    await go('turn.complete', { reason: 'answer', durationMs: 200_000 })
+    assert.equal(state().secs, 200); assert.equal(state().pose, 'happy')
+    let d = day()
+    assert.deepEqual([d.turns, d.tools, d.files.length, d.commits, d.testFail, d.work, d.longest], [1, 8, 2, 1, 1, 200, 200])
+    assert.ok(!JSON.stringify(d).includes('a.cs'), 'file names leaked into the day file')
+    await go('prompt.submit', {})
+    await go('turn.complete', { reason: 'answer', durationMs: 400_000 })
+    assert.equal(state().pose, 'proud', 'a 5-minute turn is a big job')
+    await go('turn.complete', { reason: 'answer', durationMs: 20_000 })
+    assert.equal(state().secs, undefined, 'short turns carry no duration')
+    // 同一個工作階段換了程序接著用：檔案裡今天的數加回來，改過的檔案去重
+    const again = {}; register((name, fn) => { again[name] = fn })
+    await again['tool.call'](engine, { tool: 'Edit', file_path: 'C:\\r\\a.cs' }, async e => ({ ...e, isError: false }))
+    await again['turn.complete'](engine, { reason: 'answer', durationMs: 60_000 }, async e => e)
+    d = day()
+    assert.deepEqual([d.turns, d.tools, d.files.length, d.work, d.longest], [4, 9, 2, 680, 400])
+    // 別天的檔案不加
+    assert.equal(mergeDay({ day: '2026-12-10', turns: 1, tools: 0, work: 0, longest: 0, commits: 0, testPass: 0, testFail: 0, files: [] }, d).turns, 1)
+  }
   // 寫檔卡住（防毒、網路磁碟）時 hook 不能跟著卡：最多等一下就放行
   {
     const hung = { ...engine, fs: { ...engine.fs, write: () => new Promise(() => {}) } };

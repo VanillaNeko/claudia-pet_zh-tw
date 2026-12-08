@@ -38,6 +38,7 @@ namespace Claudia
             menu.Items.Add(Item("戳一下", () => Js("handleClick('poke')")));
             var actions = BuildActionMenu(Item);
             if (actions != null) menu.Items.Add(actions);
+            menu.Items.Add(Item("今天的成績", SayDayStats));
             Sep();
             // 待在哪（Claude 視窗裡 / 桌面上）、再來一隻、改名、送走都在設定的「多開」頁裡一次管（2026-11-10 使用者定）
             menu.Items.Add(Item("多開和位置…", () => OpenSettings("pets")));
@@ -50,6 +51,9 @@ namespace Claudia
             menu.Items.Add(Item("退出", QuitSelf));   // 只走這一隻（2026-11-27 使用者定：每隻平級，選單一樣）
             SoftMenu.Apply(menu);
         }
+
+        /// <summary>右鍵「今天的成績」：把各工作階段今天的統計加起來（DayStats），她用氣泡一句一句說</summary>
+        void SayDayStats() => Js($"sayLines({Store.Json.Serialize(DayStats.Summary(Store.State, DateTime.Now))})");
 
         /// <summary>系統匣（負責人才有）是整個程式的入口：管的是所有桌寵</summary>
         void FillTrayMenu(Forms.ContextMenuStrip menu)

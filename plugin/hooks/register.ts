@@ -46,7 +46,9 @@ function post(job: () => Promise<void>): Promise<void> {
   return within(done, WAIT_MS)
 }
 
-type State = { pose: string; event: string; tool: string; ts: number; after?: string; afterTs?: number; detail?: string }
+// flavor：剛跑完的指令是什麼（測試、建置、commit、push）、成功沒有，她換一句專用台詞（見 workFlavor）；
+// secs：一輪結束時這一輪跑了幾秒，跑得久她會說出來（只在 LONG_TURN_S 以上才帶）
+type State = { pose: string; event: string; tool: string; ts: number; after?: string; afterTs?: number; detail?: string; flavor?: string; secs?: number }
 // 心跳：設定頁顯示「上次收到訊息」（只分到「剛剛 / 幾分鐘前」）。原來每次寫狀態都先等它寫完，一次工具呼叫前後各一次；
 // 改成最多 30 秒寫一次、不等它（誰先寫誰後寫都不影響，2026-11-27 Codex 複審）。動作狀態照舊按順序寫（見上面的佇列）：先後決定她演哪個動作
 let seenAt = 0
@@ -203,6 +205,46 @@ async function thirdPartyProvider($: EngineInterface): Promise<boolean> {
 }
 
 const BIG_JOB_TOOLS = 8   // 一輪裡用了這麼多次工具，完成時「得意」一下
+const LONG_TURN_S = 180   // 一輪跑了這麼多秒以上：完成時說出跑了多久（2026-12-09）
+const PROUD_TURN_S = 300  // 跑了這麼多秒以上：工具用得少也算大工程，「得意」一下
+
+// 剛跑完的指令是哪一種：只在外掛裡看指令文字分類，指令本身不寫進任何檔案（裡面可能有 token、路徑）。
+// 一行裡有好幾個時按 push → commit → 測試 → 建置的順序認一個。commit / push 失敗不另說，照舊「哎呀」
+const TEST_CMD = /\b(pytest|jest|vitest|mocha|rspec|phpunit|ctest|invoke-pester)\b|\b(npm|pnpm|yarn|bun)\s+(run\s+)?test\b|\b(go|cargo|dotnet|deno|mix)\s+test\b|\bpython[\d.]*\s+(-\S+\s+)*-m\s+(pytest|unittest)\b|\bnode\s+\S*test[\w.-]*\.[cm]?[jt]s\b/
+const BUILD_CMD = /\b(npm|pnpm|yarn|bun)\s+(run\s+)?build\b|\b(dotnet|cargo|go)\s+build\b|\b(msbuild|cmake|ninja|gradlew?|mvn|tsc)\b|(^|[\s;&|(])make\b|\bbuild\.(ps1|sh|cmd|bat)\b/
+const GIT_SUB = (sub: string) => new RegExp(`\\bgit(\\s+-[cC]\\s+\\S+)*\\s+${sub}\\b`)
+export function workFlavor(tool: string, input: Record<string, unknown>, failed: boolean): string {
+  const t = tool.toLowerCase()
+  if (t !== 'bash' && t !== 'powershell') return ''
+  const c = typeof input.command === 'string' ? input.command.toLowerCase() : ''
+  if (!c) return ''
+  if (GIT_SUB('push').test(c)) return failed ? '' : 'push'
+  if (GIT_SUB('commit').test(c)) return failed ? '' : 'commit'
+  if (TEST_CMD.test(c)) return failed ? 'testFail' : 'testPass'
+  if (BUILD_CMD.test(c)) return failed ? 'buildFail' : 'buildPass'
+  return ''
+}
+
+// ---- 今天的成績（右鍵選單「今天的成績」）----
+// 每個工作階段寫自己的 claude-day-<sid>.json，只有這個工作階段寫它，不會跟別的工作階段搶；桌寵把今天的各份加起來。
+// 只記次數和秒數；改過哪些檔案只留路徑的短雜湊（算有幾個不同的檔案），不留檔名和路徑。
+// 同一個工作階段換了程序接著用（--resume）：第一次寫之前先把檔案裡今天的數加回來
+type Day = { day: string; turns: number; tools: number; work: number; longest: number; commits: number; testPass: number; testFail: number; files: string[] }
+const DAY_FILES_MAX = 2000
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const emptyDay = (day: string): Day => ({ day, turns: 0, tools: 0, work: 0, longest: 0, commits: 0, testPass: 0, testFail: 0, files: [] })
+export function pathHash(p: string): string {   // FNV-1a 32 位：只用來數有幾個不同的檔案
+  let h = 0x811c9dc5
+  for (const ch of p.replace(/\\/g, '/').toLowerCase()) { h ^= ch.codePointAt(0)!; h = Math.imul(h, 0x01000193) >>> 0 }
+  return h.toString(36)
+}
+export function mergeDay(a: Day, b: Partial<Day> | null | undefined): Day {
+  if (!b || b.day !== a.day) return a
+  const n = (v: unknown) => typeof v === 'number' && isFinite(v) && v > 0 ? v : 0
+  const files = [...new Set([...(Array.isArray(b.files) ? b.files.filter(f => typeof f === 'string') : []), ...a.files])].slice(-DAY_FILES_MAX)
+  return { day: a.day, turns: a.turns + n(b.turns), tools: a.tools + n(b.tools), work: a.work + n(b.work), longest: Math.max(a.longest, n(b.longest)),
+    commits: a.commits + n(b.commits), testPass: a.testPass + n(b.testPass), testFail: a.testFail + n(b.testFail), files }
+}
 
 export const register: Register = on => {
   let tools = 0
@@ -219,8 +261,35 @@ export const register: Register = on => {
     return subagents.size
   }
 
+  // 今天的成績：記在記憶體裡，一輪結束時寫一次（見上面 Day）
+  let day = emptyDay(today()), dayLoaded = false
+  const dayNow = () => { const d = today(); if (day.day !== d) day = emptyDay(d); return day }   // 過了午夜從頭算
+  const countTool = (tool: string, input: Record<string, unknown>, failed: boolean, flavor: string) => {
+    const d = dayNow()
+    d.tools += 1
+    if (flavor === 'commit') d.commits += 1
+    else if (flavor === 'testPass') d.testPass += 1
+    else if (flavor === 'testFail') d.testFail += 1
+    const t = tool.toLowerCase(), p = input.file_path ?? input.notebook_path
+    if (!failed && (t === 'edit' || t === 'write' || t === 'notebookedit') && typeof p === 'string' && p) {
+      const h = pathHash(p)
+      if (!d.files.includes(h)) { d.files.push(h); if (d.files.length > DAY_FILES_MAX) d.files.shift() }
+    }
+  }
+  const saveDay = ($: EngineInterface) => post(async () => {
+    try {
+      const dir = await stateDir($); if (!dir) return
+      let sid = ''; try { sid = await $.session.id() } catch {}
+      if (!sid) return
+      const file = `${dir}${sep}claude-day-${encodeURIComponent(sid).slice(0, 100)}.json`
+      if (!dayLoaded) { dayLoaded = true; try { day = mergeDay(dayNow(), JSON.parse(await $.fs.read(file))) } catch {} }
+      await $.fs.write(file, JSON.stringify(dayNow()))
+    } catch {}   // 記不了就算了：不能影響 Claude
+  })
+
   on('session.start', async ($, e, next) => {
     mainBusy = false; subagents.clear()
+    day = emptyDay(today()); dayLoaded = false   // 換了工作階段（/clear）：另起一份，上一份在它的最後一輪結束時寫過了
     void ensurePet($).catch(() => {})
     await setState($, { pose: 'idle', event: 'SessionStart', tool: '', ts: now() })
     // usage() 有認得的額度就寫上。一個都沒報時分兩種：
@@ -252,18 +321,32 @@ export const register: Register = on => {
     }
     // 子代理自己的工具呼叫：主對話還在等它，她繼續派任務，不跟著它的每一步換成看書、工作（換來換去會閃），
     // 也不算進「一輪用了多少次工具」。子代理在背景跑時主對話的 Agent 呼叫馬上就返回，靠這裡把派任務續上（2026-11-24）
+    const input = e as unknown as Record<string, unknown>
+    // 工具做完：成沒成功、是哪一種指令（背景跑的指令這時還沒結果，不算）
+    const outcome = (r: Awaited<ReturnType<typeof next>>) => {
+      const failed = 'deny' in r && r.deny !== undefined ? true : r.isError === true
+      const res = (r as { result?: unknown }).result as Record<string, unknown> | undefined
+      const background = !failed && !!res && typeof res === 'object' && (!!res.backgroundTaskId || res.interrupted === true)
+      let flavor = ''
+      try { flavor = background ? '' : workFlavor(e.tool, input, failed) } catch {}
+      return { failed, flavor }
+    }
     if (e.agentId) {
       subagents.set(String(e.agentId), now())
-      if (!mainBusy && !isBookkeeping(e.tool)) await setState($, { pose: 'delegating', event: 'PreToolUse', tool: e.tool, ts: now() }, detail)
-      return next(e)
+      if (isBookkeeping(e.tool)) return next(e)
+      if (!mainBusy) await setState($, { pose: 'delegating', event: 'PreToolUse', tool: e.tool, ts: now() }, detail)
+      const r = await next(e)
+      try { const o = outcome(r); countTool(e.tool, input, o.failed, o.flavor) } catch {}   // 子代理的工具也算進今天的成績，但她不換台詞
+      return r
     }
     if (isBookkeeping(e.tool)) return next(e)   // 記帳類工具：她照舊做手上的事
     tools += 1
     if (e.tool.toLowerCase() === 'askuserquestion') await notify($, 'waiting')
     await setState($, { pose: poseForTool(e.tool), event: 'PreToolUse', tool: e.tool, ts: now() }, detail)
     const r = await next(e)
-    const failed = 'deny' in r && r.deny !== undefined ? true : r.isError === true
-    await setState($, { pose: failed ? 'oops' : 'thinking', event: 'PostToolUse', tool: e.tool, ts: now() })
+    const { failed, flavor } = outcome(r)
+    try { countTool(e.tool, input, failed, flavor) } catch {}
+    await setState($, { pose: failed ? 'oops' : 'thinking', event: 'PostToolUse', tool: e.tool, ts: now(), ...(flavor ? { flavor } : {}) })
     return r
   })
 
@@ -271,16 +354,22 @@ export const register: Register = on => {
     if (e.agentId) {   // 子代理做完：不慶祝、不發「完成」通知，主對話接著幹；最後一個做完、主對話也閒著，回待機
       subagents.delete(String(e.agentId))
       if (!mainBusy && liveSubagents() === 0) await setState($, { pose: 'idle', event: 'SubagentsDone', tool: '', ts: now() })
+      void saveDay($)
       return next(e)
     }
     const r = await next(e)
-    const pose = e.reason === 'answer' ? (tools >= BIG_JOB_TOOLS ? 'proud' : 'happy') : e.reason === 'aborted' ? 'surprised' : 'oops'
+    const secs = typeof e.durationMs === 'number' && e.durationMs > 0 ? Math.round(e.durationMs / 1000) : 0
+    const pose = e.reason === 'answer' ? (tools >= BIG_JOB_TOOLS || secs >= PROUD_TURN_S ? 'proud' : 'happy') : e.reason === 'aborted' ? 'surprised' : 'oops'
+    const long = e.reason === 'answer' && secs >= LONG_TURN_S ? { secs } : {}
     tools = 0
     mainBusy = false
+    const d = dayNow()
+    d.turns += 1; d.work += secs; d.longest = Math.max(d.longest, secs)
+    void saveDay($)
     if (liveSubagents() > 0) {   // 主對話這一輪完了、子代理還在跑：先演完成（after），再重新派任務
       const ts = now()
-      await setState($, { pose: 'delegating', event: 'Stop', tool: '', ts, after: pose, afterTs: ts })
-    } else await setState($, { pose, event: 'Stop', tool: '', ts: now() })
+      await setState($, { pose: 'delegating', event: 'Stop', tool: '', ts, after: pose, afterTs: ts, ...long })
+    } else await setState($, { pose, event: 'Stop', tool: '', ts: now(), ...long })
     if (e.reason === 'answer') await notify($, 'complete')
     else if (e.reason !== 'aborted') await notify($, 'error')
     return r
