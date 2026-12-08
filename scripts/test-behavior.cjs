@@ -52,6 +52,7 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
   assert.deepEqual(Tumble.STEPS.stagger.map(s => s[0]), ['stagger', 'faceplant']);
 }
 (async () => {
+  process.exitCode = 1   // 沒跑到最後（例如 hook 一直沒返回、程序提早結束）就算失敗
   const source = stripTypeScriptTypes(fs.readFileSync(require('path').join(__dirname,'../plugin/hooks/register.ts'),'utf8'));
   const { register } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
   const handlers = {}; register((name, fn) => { handlers[name] = fn; });
@@ -98,5 +99,27 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
   assert.equal(files.get(prefix + 'claude-sessions.json'), legacy, 'new writers must leave legacy sessions intact');
   // 心跳檔案（設定頁「上次收到訊息」）最多 30 秒寫一次：上面幾十次狀態寫入只寫了一次（2026-11-27）
   assert.equal(seenWrites, 1, `heartbeat written ${seenWrites} times`);
+  // 氣泡說明不寫指令參數、搜尋字串和關鍵字（2026-12-09）
+  const { detailOf } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+  assert.equal(detailOf('Bash', { command: 'curl -H "Authorization: Bearer sk-secret" https://x' }), '跑 curl');
+  assert.equal(detailOf('Bash', { command: 'TOKEN=abc /usr/bin/git push\nsecond line' }), '跑 git');
+  assert.equal(detailOf('PowerShell', { command: '& "C:\\Tools\\x.exe" --key=1' }), '跑 x.exe');
+  assert.equal(detailOf('Bash', { command: 'npm test', description: 'Run tests' }), 'Run tests');
+  assert.equal(detailOf('Grep', { pattern: 'password=hunter2' }), '搜尋檔案內容');
+  assert.equal(detailOf('WebSearch', { query: 'my private question' }), '上網查資料');
+  assert.equal(detailOf('Read', { file_path: 'C:\\a\\b\\Pet.cs' }), '讀 Pet.cs');
+  assert.equal(detailOf('Read', { file_path: '\\\\server\\share\\x.txt' }), '讀 x.txt');
+  assert.equal(detailOf('WebFetch', { url: 'not a url' }), '');
+  assert.equal(detailOf('mcp__srv__do_thing', {}), 'srv: do_thing');
+  assert.ok(!detailOf('Bash', { command: 'curl -H "Authorization: Bearer sk-secret"' }).includes('sk-secret'));
+  // 寫檔卡住（防毒、網路磁碟）時 hook 不能跟著卡：最多等一下就放行
+  {
+    const hung = { ...engine, fs: { ...engine.fs, write: () => new Promise(() => {}) } };
+    const t0 = Date.now();
+    await handlers['tool.call'](hung, { tool: 'Read', file_path: 'a.cs' }, async e => ({ ...e, isError: false }));
+    const spent = Date.now() - t0;
+    assert.ok(spent < 2000, `tool.call waited ${spent} ms on a hung write`);
+  }
+  process.exitCode = 0
   console.log('PASS: idle controls, notification queues and retention, independent writes from concurrent sessions');
 })().catch(e=>{console.error(e); process.exitCode=1;});

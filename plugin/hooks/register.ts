@@ -27,9 +27,28 @@ async function write($: EngineInterface, file: string, data: unknown): Promise<v
   await $.fs.write(`${d}${sep}${file}`, typeof data === 'string' ? data : JSON.stringify(data))
 }
 
+// 寫檔排成一列：先後不亂（她演哪個動作看最後寫進去的那一筆，notify 的讀改寫也不會互相蓋掉），
+// 但 hook 最多等 WAIT_MS 就放行：防毒軟體、網路磁碟讓寫入卡住時，不能拖慢 Claude 的每一次工具呼叫（2026-12-09）。
+// 一筆寫入卡超過 JOB_MS 就不等它，讓後面的接著寫
+const WAIT_MS = 300, JOB_MS = 5000
+let queue: Promise<void> = Promise.resolve()
+function within(p: Promise<void>, ms: number, unref = false): Promise<void> {
+  if (typeof setTimeout !== 'function') return p
+  return new Promise<void>(resolve => {
+    const t: any = setTimeout(resolve, ms)
+    if (unref) t?.unref?.()   // 卡住的那筆不要撐著程序不讓它結束
+    p.then(() => { clearTimeout(t); resolve() }, () => { clearTimeout(t); resolve() })
+  })
+}
+function post(job: () => Promise<void>): Promise<void> {
+  const done = queue.then(() => within(job().catch(() => {}), JOB_MS, true))
+  queue = done
+  return within(done, WAIT_MS)
+}
+
 type State = { pose: string; event: string; tool: string; ts: number; after?: string; afterTs?: number; detail?: string }
 // 心跳：設定頁顯示「上次收到訊息」（只分到「剛剛 / 幾分鐘前」）。原來每次寫狀態都先等它寫完，一次工具呼叫前後各一次；
-// 改成最多 30 秒寫一次、不等它（誰先寫誰後寫都不影響，2026-11-27 Codex 複審）。動作狀態照舊按順序寫完再繼續：先後決定她演哪個動作
+// 改成最多 30 秒寫一次、不等它（誰先寫誰後寫都不影響，2026-11-27 Codex 複審）。動作狀態照舊按順序寫（見上面的佇列）：先後決定她演哪個動作
 let seenAt = 0
 function heartbeat($: EngineInterface): void {
   const now = Date.now()
@@ -37,7 +56,11 @@ function heartbeat($: EngineInterface): void {
   seenAt = now
   write($, 'seen-plugin', String(Math.floor(now / 1000))).catch(() => {})
 }
-async function setState($: EngineInterface, state: State): Promise<void> {
+// extra：寫入前才算的欄位（氣泡說明要查開關檔，也放進佇列，不讓 hook 等）
+function setState($: EngineInterface, state: State, extra?: () => Promise<Partial<State>>): Promise<void> {
+  return post(async () => writeState($, extra ? { ...state, ...(await extra()) } : state))
+}
+async function writeState($: EngineInterface, state: State): Promise<void> {
   try {
     heartbeat($)
     let sid = ''
@@ -52,7 +75,10 @@ async function setState($: EngineInterface, state: State): Promise<void> {
 
 // Durable per-session notifications avoid losing a short-lived state between pet polls.
 let noticeSequence = 0
-async function notify($: EngineInterface, kind: 'complete' | 'error' | 'waiting'): Promise<void> {
+function notify($: EngineInterface, kind: 'complete' | 'error' | 'waiting'): Promise<void> {
+  return post(() => writeNotice($, kind))
+}
+async function writeNotice($: EngineInterface, kind: 'complete' | 'error' | 'waiting'): Promise<void> {
   try {
     const d = await stateDir($); if (!d) return
     let sid = 'default'; try { sid = await $.session.id() } catch {}
@@ -95,19 +121,26 @@ async function detailEnabled($: EngineInterface): Promise<boolean> {
   return detailOn
 }
 const baseName = (p: unknown) => typeof p === 'string' ? p.split(/[\\/]/).filter(Boolean).pop() ?? '' : ''
-const firstLine = (s: unknown) => typeof s === 'string' ? s.trim().split(/\r?\n/)[0] : ''
+// 指令只留程式名（第一個字、去掉路徑和引號）：指令後面的參數可能帶 token、密碼這類東西，不寫進狀態檔案（2026-12-09）
+function commandName(c: unknown): string {
+  if (typeof c !== 'string') return ''
+  const words = c.trim().split(/\r?\n/)[0].split(/\s+/).map(w => w.replace(/^['"&(]+|['")]+$/g, ''))
+  const word = words.find(w => w && !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w)) ?? ''   // 跳過開頭的 FOO=bar
+  return baseName(word)
+}
 function hostOf(u: unknown): string { try { return new URL(String(u)).host } catch { return '' } }
 export function detailOf(tool: string, a: Record<string, unknown>): string {
   const t = tool.toLowerCase()
   const s = (v: unknown) => typeof v === 'string' ? v.trim() : ''
   let text = ''
-  if (t === 'bash' || t === 'powershell') text = s(a.description) || firstLine(a.command)
+  if (t === 'bash' || t === 'powershell') text = s(a.description) || (commandName(a.command) && `跑 ${commandName(a.command)}`)
   else if (t === 'read') text = baseName(a.file_path) && `讀 ${baseName(a.file_path)}`
   else if (t === 'edit' || t === 'notebookedit') text = baseName(a.file_path ?? a.notebook_path) && `改 ${baseName(a.file_path ?? a.notebook_path)}`
   else if (t === 'write') text = baseName(a.file_path) && `寫 ${baseName(a.file_path)}`
-  else if (t === 'grep') text = s(a.pattern) && `搜「${s(a.pattern)}」`
+  // 搜尋的字串和上網查的關鍵字可能是私人內容，只說在做什麼
+  else if (t === 'grep') text = '搜尋檔案內容'
   else if (t === 'glob') text = s(a.pattern) && `找 ${s(a.pattern)}`
-  else if (t === 'websearch') text = s(a.query) && `上網查：${s(a.query)}`
+  else if (t === 'websearch') text = '上網查資料'
   else if (t === 'webfetch') text = hostOf(a.url) && `看 ${hostOf(a.url)}`
   else if (t === 'agent' || t === 'task') { const job = [s(a.subagent_type), s(a.description)].filter(Boolean).join('：'); text = job && `派 ${job}` }
   else if (t === 'skill') text = s(a.skill) && `用技能 ${s(a.skill)}`
@@ -197,8 +230,8 @@ export const register: Register = on => {
     // 讀不到（拋錯）就不動
     try {
       const q = quotaOf((await $.session.usage()).rateLimits ?? [])
-      if (q) await write($, 'claude-quota.json', q)
-      else if (await thirdPartyProvider($)) await write($, 'claude-quota.json', NO_QUOTA)
+      if (q) await post(() => write($, 'claude-quota.json', q))
+      else if (await thirdPartyProvider($)) await post(() => write($, 'claude-quota.json', NO_QUOTA))
     } catch {}
     return next(e)
   })
@@ -212,7 +245,7 @@ export const register: Register = on => {
   })
 
   on('tool.call', async ($, e, next) => {
-    const detail = async () => {
+    const detail = async (): Promise<Partial<State>> => {
       if (!(await detailEnabled($))) return {}
       try { const d = detailOf(e.tool, e as unknown as Record<string, unknown>); return d ? { detail: d } : {} } catch { return {} }
     }
@@ -220,13 +253,13 @@ export const register: Register = on => {
     // 也不算進「一輪用了多少次工具」。子代理在背景跑時主對話的 Agent 呼叫馬上就返回，靠這裡把派任務續上（2026-11-24）
     if (e.agentId) {
       subagents.set(String(e.agentId), now())
-      if (!mainBusy && !isBookkeeping(e.tool)) await setState($, { pose: 'delegating', event: 'PreToolUse', tool: e.tool, ts: now(), ...(await detail()) })
+      if (!mainBusy && !isBookkeeping(e.tool)) await setState($, { pose: 'delegating', event: 'PreToolUse', tool: e.tool, ts: now() }, detail)
       return next(e)
     }
     if (isBookkeeping(e.tool)) return next(e)   // 記帳類工具：她照舊做手上的事
     tools += 1
     if (e.tool.toLowerCase() === 'askuserquestion') await notify($, 'waiting')
-    await setState($, { pose: poseForTool(e.tool), event: 'PreToolUse', tool: e.tool, ts: now(), ...(await detail()) })
+    await setState($, { pose: poseForTool(e.tool), event: 'PreToolUse', tool: e.tool, ts: now() }, detail)
     const r = await next(e)
     const failed = 'deny' in r && r.deny !== undefined ? true : r.isError === true
     await setState($, { pose: failed ? 'oops' : 'thinking', event: 'PostToolUse', tool: e.tool, ts: now() })
@@ -276,7 +309,7 @@ export const register: Register = on => {
   on('session.measure', async ($, e, next) => {
     try {
       const q = quotaOf(e.rateLimits.map(l => ({ kind: l.kind, percentUsed: l.percentUsed, resetsAt: l.resetsAt })))
-      if (q) await write($, 'claude-quota.json', q)
+      if (q) await post(() => write($, 'claude-quota.json', q))
     } catch {}
     return next(e)
   })
