@@ -191,10 +191,11 @@ export function quotaOf(limits: Limit[]) {
 export const NO_QUOTA = { text: '', low: false, bars: [] as never[] }
 
 // 這個工作階段是不是走別家介面（不會報官方額度）：看 Claude Code 切換 provider 用的環境變數
-const THIRD_PARTY_ENV = ['CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY']
+// $.env.get 只收字面字串（Claude Code 要能列出模組讀哪些變數），傳變數的話整個模組載入失敗、所有 hook 都不跑（2026-12-09）
 async function thirdPartyProvider($: EngineInterface): Promise<boolean> {
-  for (const k of THIRD_PARTY_ENV) {
-    const v = (await $.env.get(k))?.trim().toLowerCase()
+  const flags = [await $.env.get('CLAUDE_CODE_USE_BEDROCK'), await $.env.get('CLAUDE_CODE_USE_VERTEX'), await $.env.get('CLAUDE_CODE_USE_FOUNDRY')]
+  for (const f of flags) {
+    const v = f?.trim().toLowerCase()
     if (v && v !== '0' && v !== 'false') return true
   }
   const base = (await $.env.get('ANTHROPIC_BASE_URL'))?.trim()

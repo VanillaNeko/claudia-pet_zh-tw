@@ -54,6 +54,9 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
 (async () => {
   process.exitCode = 1   // 沒跑到最後（例如 hook 一直沒返回、程序提早結束）就算失敗
   const source = stripTypeScriptTypes(fs.readFileSync(require('path').join(__dirname,'../plugin/hooks/register.ts'),'utf8'));
+  // Claude Code 只收字面字串的 $.env.get / $.env.set，不然整個模組載入失敗、所有 hook 都不跑（2026-12-09）
+  for (const m of source.matchAll(/\$\.env\.(get|set)\(\s*([^)]*)/g))
+    assert.ok(/^(['"`])[^'"`$]*\1/.test(m[2]), `$.env.${m[1]} needs a literal name: ${m[0]}`);
   const { register } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
   const handlers = {}; register((name, fn) => { handlers[name] = fn; });
   const files = new Map(); let sid = 'session-a', seenWrites = 0;
