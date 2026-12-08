@@ -88,9 +88,9 @@ html.frozen *, html.frozen *::before, html.frozen *::after { animation-play-stat
 #stage.leaving { animation: leave 1s ease-in forwards; }   /* 退出時整層一起走開：光暈、腳下影子跟著人走，不留在原地（2026-11-25 使用者反饋） */
 @keyframes leave { 0% { transform: none; } 100% { transform: translateX(28%) rotate(4deg); opacity: 0; } }
 @keyframes dash { 0%, 55% { transform: none; } 100% { transform: translateX(28%) rotate(4deg); opacity: 0; } }
-/* 名牌和額度不墊底、不描邊，用適合暗色背景的淺色字（2026-12-08）：原本深棕字加白色光暈，
-   光暈在深色桌面上散成一團白霧，字看起來很糊；改細描邊也不理想。淺色背景上會比較淡。 */
-#caption, #quota { --lt: #f5e9df; --lt-dim: #cdbbae; --lt-low: #ff8a7a; --lt-rule: rgba(245,233,223,.3); }
+/* 名牌和額度不墊底、不描邊，用中間色調的棕橘字（2026-12-08）：原本深棕字加白色光暈，光暈在深色桌面上散成一團白霧；
+   改米白字後在白色背景上又淡得像只剩輪廓。中間色調在淺色、深色背景上都還看得清。 */
+#caption, #quota { --lt: #a0705a; --lt-dim: #a8907f; --lt-low: #e0533f; --lt-rule: rgba(160,112,90,.35); }
 #caption { margin-top: calc(-2px * var(--k)); padding: calc(2px * var(--k)) calc(9px * var(--k)); border-radius: calc(8px * var(--k)); background: transparent;
   color: var(--lt); font-weight: 600; font-size: calc(11px * var(--k)); min-height: calc(14px * var(--k));
   max-width: calc(236px * var(--k)); box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -108,7 +108,7 @@ html.no-name #caption { display: none; }
 #quota .qbar { display: contents; white-space: nowrap; }   /* 一行四格：名字、條、百分比、時間，各行對齊成表 */
 #quota.bars > div:not(.qbar) { grid-column: 1 / -1; }   /* 文字行（餘額）、重置提醒、峰谷條、備註佔滿一行 */
 #quota .ql { padding-right: calc(4px * var(--k)); white-space: nowrap; }
-#quota .qtrack { min-width: calc(30px * var(--k)); height: calc(5px * var(--k)); border-radius: calc(3px * var(--k)); background: rgba(245,233,223,.28); overflow: hidden; }
+#quota .qtrack { min-width: calc(30px * var(--k)); height: calc(5px * var(--k)); border-radius: calc(3px * var(--k)); background: rgba(160,112,90,.25); overflow: hidden; }
 #quota .qtrack i { display: block; height: 100%; border-radius: inherit; background: var(--bar); }
 #quota .qp { padding-left: calc(4px * var(--k)); font-weight: 700; color: var(--bar); text-align: right; white-space: nowrap; }
 #quota .qt { padding-left: calc(4px * var(--k)); font-size: calc(8.5px * var(--k)); color: var(--lt-dim); white-space: nowrap; }
