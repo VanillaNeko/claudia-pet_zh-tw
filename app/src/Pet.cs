@@ -97,6 +97,7 @@ namespace Claudia
             else { hub = new PetHubClient(this); hub.Start(); }
 
             Every(TimeSpan.FromMilliseconds(300), Poll);
+            StartSysLoad();
             StartFollow();
             // 鎖定螢幕時動畫全停（看不見還在畫，白白耗電）
             SystemEvents.SessionSwitch += (_, e) =>
@@ -140,12 +141,13 @@ namespace Claudia
                     ready = false;
                     if (!a.IsSuccess) { Store.Log("桌寵頁面載入失敗: " + a.WebErrorStatus); return; }
                     LoadCharacters();
-                    await core.ExecuteScriptAsync($"init({ManifestJson}); setCharacter({Q(current)}, true); setAuraMode({Q(AuraMode)}); setShowName({(ShowName ? "true" : "false")}); setQuotaStyle({Q(QuotaStyle)}); setBehavior({Store.Json.Serialize(BehaviorState())}); setPointerBridge(true)");   // 滑鼠由網頁交給外殼（見 HandlePointer）
+                    await core.ExecuteScriptAsync($"init({ManifestJson}); setCharacter({Q(current)}, true); setAuraMode({Q(AuraMode)}); setShowName({(ShowName ? "true" : "false")}); setQuotaStyle({Q(QuotaStyle)}); {SysLoadModeJs}; setBehavior({Store.Json.Serialize(BehaviorState())}); setPointerBridge(true)");   // 滑鼠由網頁交給外殼（見 HandlePointer）
                     // 剛更新完（上次開啟的是別的版本）：讓她說一聲
                     var last = Store.Settings.TryGetValue("lastVersion", out var lv) ? lv as string : null;
                     // 「新功能」頁看到哪一版了（設定裡的小紅點用）：沒記過時，老使用者按上次的版本算（有沒看過的就亮），新安裝按當前版本（不亮）。要在下面改掉 lastVersion 之前記
                     if (!(Store.Settings.TryGetValue("whatsNewSeen", out var wn) && wn is string)) { Store.Settings["whatsNewSeen"] = last ?? Store.Version; Store.SaveSettings(); }
                     if (last != Store.Version) { Store.Settings["lastVersion"] = Store.Version; Store.SaveSettings(); }
+                    sentCpu = sentMem = -2;   // 新頁面還沒有電腦負載數字
                     ready = true;
                     UpdateHitRects();
                     UpdatePageHidden();

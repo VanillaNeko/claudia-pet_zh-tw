@@ -112,6 +112,10 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
     <div class="ctl name-ctl"><input type="text" id="customName" maxlength="20" placeholder="claudia" autocomplete="off"><button id="saveName" disabled>儲存</button><button id="resetName" disabled>還原</button></div></div>
   <div class="item"><div class="label">額度顯示<small>名字下面 Claude 的 5 小時 / 每週額度；快用完時變紅</small></div>
     <div class="ctl"><div class="seg" id="quotaStyle"><button data-v="text">文字</button><button data-v="bars">額度條</button></div></div></div>
+  <div class="item hidden" data-only="sysLoad"><div class="label">電腦負載<small>額度下面一行 CPU / 記憶體使用量，樣式跟著額度顯示；90% 以上變紅</small></div>
+    <div class="ctl"><label class="switch"><input type="checkbox" data-key="sysLoad" aria-label="電腦負載"><span></span></label></div></div>
+  <div class="item hidden" data-only="sysLoadReact"><div class="label">電腦很忙時說一聲<small>CPU 持續 90% 以上超過 10 秒，閒著的她會說一句；10 分鐘最多一次</small></div>
+    <div class="ctl"><label class="switch"><input type="checkbox" data-key="sysLoadReact" aria-label="電腦很忙時說一聲"><span></span></label></div></div>
   <div class="item"><div class="label">背景光暈<small>「自動」在深色模式下不顯示</small></div>
     <div class="ctl"><div class="seg" id="aura"><button data-v="auto">自動</button><button data-v="on">始終顯示</button><button data-v="off">關閉</button></div></div></div>
 </div>

@@ -38,15 +38,10 @@ assert.equal(QuotaBars.fresh(tight, now, now).low, true);
 assert.equal(QuotaBars.fresh(tight, now + 700, now).low, false);
 assert.match(QuotaBars.fresh(tight, now + 700, now).text, /本週 已用 50% · \d+\/\d+ 重置$/);
 
-// 多久前的資料
-assert.equal(QuotaBars.ageText(now - 19 * 60, now), null);
-assert.equal(QuotaBars.ageText(now - 25 * 60, now), '25 分鐘前的資料');
-assert.equal(QuotaBars.ageText(now - 3 * 3600 - 5, now), '3 小時前的資料');
-assert.match(QuotaBars.ageText(now - 3 * 86400, now), /^\d+\/\d+ 的資料$/);
-assert.equal(QuotaBars.ageText(undefined, now), null);   // 舊外殼不傳時間：不標
-assert.equal(QuotaBars.fresh(sample, now, now - 3600).note, '1 小時前的資料');
-// 沒有 bars 的舊資料：文字原樣，只加備註
-assert.deepEqual(QuotaBars.fresh({ text: 'a' }, now, now - 3600), { text: 'a', note: '1 小時前的資料' });
+// 資料舊了不另標「多久前的資料」（2026-12-09 拿掉）
+assert.equal(QuotaBars.fresh(sample, now, now - 3600).note, undefined);
+// 沒有 bars 的舊資料：原樣
+assert.deepEqual(QuotaBars.fresh({ text: 'a' }, now, now - 3600), { text: 'a' });
 assert.equal(QuotaBars.fresh(null, now, now), null);
 // 額度條按已用填充：剩餘 93% → 條 7%，緊張（已用 ≥ 90%）的那一行標 low；過了重置算 0%
 const usedRows = QuotaBars.of({ text: 'x', bars: [{ label: '5小時', left: .93, reset: now + 600 }, { label: '本週', left: .08 }] }, now).rows;
@@ -54,7 +49,7 @@ assert.deepEqual(usedRows.map(r => [r.pct, r.level]), [[7, 'ok'], [92, 'low']]);
 assert.equal(QuotaBars.of({ text: 'x', bars: [{ label: '5小時', left: .2, reset: now - 1 }] }, now).rows[0].pct, 0);
 // 舊外掛寫的「剩餘」文字也換算成已用，新的「已用」原樣
 assert.deepEqual(QuotaBars.of({ text: '5小時 剩餘 71% · 00:20 重置 ｜ 本週 已用 4%' }, now).rows.map(r => r.pct), [29, 4]);
-console.log('PASS: quota fresh (reset passed, low recompute, stale note, used-percent bars)');
+console.log('PASS: quota fresh (reset passed, low recompute, no stale note, used-percent bars)');
 
 (async () => {
   let chromium;
@@ -95,12 +90,12 @@ console.log('PASS: quota fresh (reset passed, low recompute, stale note, used-pe
       const freshView = await show(style, 1, 7200);
       assert.doesNotMatch(freshView.text, /前的資料/, style);
       const stale = await show(style, 90, 7200);
-      assert.match(stale.text, /1 小時前的資料/, style);
-      assert.equal(stale.bodyTop, freshView.bodyTop, `${style}: stale note must not push the character`);
+      assert.doesNotMatch(stale.text, /前的資料/, style);   // 舊資料也不標
+      assert.equal(stale.bodyTop, freshView.bodyTop, `${style}: old data must not push the character`);
       const reset = await show(style, 90, -10);
       assert.match(reset.text, /已重置/, style);
       assert.doesNotMatch(reset.text, /36%/, style);
-      console.log(`  ${style}: foot ${freshView.foot}px → ${stale.foot}px with note`);
+      console.log(`  ${style}: foot ${freshView.foot}px`);
     }
 
     // 每分鐘重算：資料不變，時間一過就自動變成已重置
@@ -130,7 +125,7 @@ console.log('PASS: quota fresh (reset passed, low recompute, stale note, used-pe
       assert.equal(cleared.tier, null, style);
     }
     assert.deepEqual(errors, []);
-    console.log('PASS: quota page (text/bars stale note, reset passed, re-evaluate)');
+    console.log('PASS: quota page (text/bars no stale note, reset passed, re-evaluate)');
   } finally {
     await browser.close();
   }

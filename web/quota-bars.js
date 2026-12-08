@@ -66,25 +66,14 @@
 
   // 額度只在 Code 工作階段收到回覆時更新（Chat 裡的對話外掛收不到），所以網頁按當前時間再算一遍：
   // 過了重置時間的視窗算沒用、標「已重置」；用得最多的那個才帶重置時間（同外掛 quotaOf）；
-  // 資料超過 STALE_MIN 分鐘沒更新，加一行「多久前的資料」。at 是 claude-quota.json 的修改時間（秒）。
-  const STALE_MIN = 20
+  // 資料舊了不另標「多久前的資料」（2026-12-09 使用者定：那一行拿掉）。
   const pad = n => String(n).padStart(2, '0')
   function resetText(sec, nowSec) {
     const d = new Date(sec * 1000)
     return sec - nowSec < 86400 ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : `${d.getMonth() + 1}/${d.getDate()}`
   }
-  function ageText(at, nowSec) {
-    const min = Math.floor((nowSec - at) / 60)
-    if (!(at > 0) || min < STALE_MIN) return null
-    if (min < 60) return `${min} 分鐘前的資料`
-    if (min < 24 * 60) return `${Math.floor(min / 60)} 小時前的資料`
-    const d = new Date(at * 1000)
-    return `${d.getMonth() + 1}/${d.getDate()} 的資料`
-  }
-  function fresh(q, nowSec, at) {
-    if (!q) return q
-    const note = ageText(at, nowSec)
-    if (!Array.isArray(q.bars) || !q.bars.length) return note ? { ...q, note } : q
+  function fresh(q, nowSec) {
+    if (!q || !Array.isArray(q.bars) || !q.bars.length) return q
     const bars = q.bars.map(b => (b.reset && b.reset <= nowSec ? { label: b.label, left: 1, resetDone: true } : b))
     const live = bars.filter(b => !b.resetDone)
     const top = live.length ? live.reduce((a, b) => (b.left < a.left ? b : a)) : null
@@ -94,12 +83,10 @@
       if (b === top && b.reset) piece += ` · ${resetText(b.reset, nowSec)} 重置`
       return piece
     }).join(' ｜ ')
-    const out = { ...q, text, bars, low: !!top && pctOf(top.left) <= LOW_LEFT }
-    if (note) out.note = note
-    return out
+    return { ...q, text, bars, low: !!top && pctOf(top.left) <= LOW_LEFT }
   }
 
-  const api = { level, shortWhen, of, render, fresh, ageText, STALE_MIN }
+  const api = { level, shortWhen, of, render, fresh }
   root.QuotaBars = api
   if (typeof module !== 'undefined') module.exports = api
 })(typeof window !== 'undefined' ? window : globalThis)
