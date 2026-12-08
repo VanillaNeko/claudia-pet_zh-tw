@@ -44,12 +44,15 @@ namespace Claudia
                 if (lead != null)
                 {
                     PetHubNames.ClearStopping();   // 開啟了：「全部退出」的記號作廢
-                    var ids = Store.Roster();
+                    // 名單讀不到（正被換上去、壞了）不能當成空的：不然會只用自己的編號蓋掉整份名單（2026-12-09）。放開鎖，等一下再看
+                    var readable = Store.TryRoster(out var ids);
                     var free = ids.Where(x => !Pet.PetRunning(x)).ToList();
-                    if (free.Count > 0 || ids.Count == 0)
+                    if (readable && (free.Count > 0 || ids.Count == 0))
                     {
                         var id = free.Count > 0 ? free[0] : Store.FreePetId(x => !ids.Contains(x));
-                        if (!ids.Contains(id)) Store.SaveRoster(ids.Concat(new[] { id }));
+                        if (!ids.Contains(id))
+                            try { Store.SaveRoster(ids.Concat(new[] { id })); }
+                            catch (Exception e) { Store.Log("沒能記下名單（照樣開啟）: " + e.Message); }
                         return (id, lead);
                     }
                     try { lead.ReleaseMutex(); } catch { }   // 名單上的幾隻都在跑、只是在換負責人：等新負責人
@@ -65,6 +68,8 @@ namespace Claudia
         [STAThread]
         static void Main(string[] args)
         {
+            // 最先掛上：選編號、寫名單這些在開視窗之前的步驟出錯也要留下記錄（2026-12-09）
+            AppDomain.CurrentDomain.UnhandledException += (_, e) => Store.Log("崩潰: " + e.ExceptionObject);
             // 兩個給 Claude 用的入口：不開視窗，做完就走（--mcp 一直到 Claude 關掉連線）
             if (Array.IndexOf(args, "--ensure") >= 0) { Store.Log("--ensure：" + Ensure.Run()); return; }
             if (Array.IndexOf(args, "--mcp") >= 0) { Mcp.Run(); return; }
@@ -125,7 +130,6 @@ namespace Claudia
                 if (isLeader) Store.MigrateOldData();
                 RenderRecovery.Started();
                 if (isLeader) try { File.Delete(Pet.UserQuitFlag); } catch { }   // 開啟了：恢復跟著 Claude 出現
-                AppDomain.CurrentDomain.UnhandledException += (_, e) => Store.Log("崩潰: " + e.ExceptionObject);
                 Store.Log($"啟動 {Store.Version}，{Environment.OSVersion}，64 位程序 = {Environment.Is64BitProcess}");
                 System.Windows.Forms.Application.EnableVisualStyles();
 

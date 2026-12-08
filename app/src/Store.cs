@@ -46,7 +46,18 @@ namespace Claudia
         public static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
 
         static string Env(string name) { var v = Environment.GetEnvironmentVariable(name); return string.IsNullOrWhiteSpace(v) ? null : v; }
-        public static string ReadText(string path) { try { return File.ReadAllText(path); } catch { return null; } }
+        /// <summary>讀檔時允許別的程序同時寫、Replace 或刪掉這個檔案：File.ReadAllText 只給 FileShare.Read，
+        /// 另一隻桌寵剛好在讀時換檔會因為共用衝突而失敗（2026-12-09）</summary>
+        public static string ReadText(string path)
+        {
+            try
+            {
+                using (var s = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (var r = new StreamReader(s, System.Text.Encoding.UTF8, true))
+                    return r.ReadToEnd();
+            }
+            catch { return null; }
+        }
 
         public static Dictionary<string, object> ReadJson(string path)
         {
@@ -55,12 +66,34 @@ namespace Claudia
             try { return Json.DeserializeObject(text.TrimStart('﻿')) as Dictionary<string, object>; } catch { return null; }
         }
 
+        /// <summary>先寫暫存檔再一次 rename 蓋上去（MoveFileEx，見 Native）。暫存檔名每次不同：幾隻桌寵同時寫同一個檔案時，
+        /// 固定的 .tmp 會被互相截斷（2026-12-09）。目標檔正被別的程序開著、或另一隻同時在換時可能暫時失敗：退避重試幾次，還不行才拋出</summary>
         public static void WriteJson(string path, object data)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            var tmp = path + ".tmp";
+            var tmp = $"{path}.{Guid.NewGuid():N}.tmp";
             File.WriteAllText(tmp, Json.Serialize(data));
-            if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path);
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    if (!Native.MoveFileEx(tmp, path, Native.MOVEFILE_REPLACE_EXISTING | Native.MOVEFILE_WRITE_THROUGH))
+                    {
+                        var err = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
+                        throw new IOException(new System.ComponentModel.Win32Exception(err).Message, err);
+                    }
+                    return;
+                }
+                catch (Exception e) when ((e is IOException || e is UnauthorizedAccessException) && attempt < 4)
+                {
+                    System.Threading.Thread.Sleep(20 << attempt);   // 20、40、80、160 ms
+                }
+                catch
+                {
+                    try { File.Delete(tmp); } catch { }
+                    throw;
+                }
+            }
         }
 
         public static void Log(string text)
@@ -117,6 +150,19 @@ namespace Claudia
         public static void LoadApp()
         {
             var d = ReadJson(AppFile);
+            // 檔案在、只是讀不到（正被換上去、被防毒軟體開著）：重試幾次，還不行就沿用記憶體裡的，不寫回。
+            // 只有負責人寫 app.json；這裡要是當成「沒有檔案」重建一份寫回去，會把負責人剛存的共用設定蓋掉（2026-12-09）
+            for (var i = 0; d == null && i < 3 && File.Exists(AppFile); i++)
+            {
+                System.Threading.Thread.Sleep(50);
+                d = ReadJson(AppFile);
+            }
+            if (d == null && File.Exists(AppFile))
+            {
+                Log("讀不到共用設定，先沿用目前的");
+                SyncActivityFlag();
+                return;
+            }
             if (d == null)
             {
                 var old = ReadJson(Path.Combine(Data, "settings.json")) ?? new Dictionary<string, object>();

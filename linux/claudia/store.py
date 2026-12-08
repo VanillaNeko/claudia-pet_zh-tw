@@ -71,11 +71,22 @@ def read_json(path):
 
 
 def write_json(path, data):
+    """先寫暫存檔再換上去。暫存檔名每次不同：幾隻桌寵同時寫同一個檔案時，固定的 .tmp 會被互相截斷（2026-12-09）"""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, path)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+    try:
+        with open(tmp, "x", encoding="utf-8") as f:
+            f.write(json.dumps(data, ensure_ascii=False))
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise
 
 
 def dumps(v):
@@ -212,6 +223,16 @@ app = {}
 def load_app():
     global app
     d = read_json(APP_FILE)
+    # 檔案在、只是讀不到（寫到一半、壞了）：重試幾次，還不行就沿用記憶體裡的，不寫回。
+    # 只有負責人寫 app.json；這裡要是當成「沒有檔案」重建一份寫回去，會把負責人剛存的共用設定蓋掉（2026-12-09）
+    for _ in range(3):
+        if d is not None or not APP_FILE.exists():
+            break
+        time.sleep(0.05)
+        d = read_json(APP_FILE)
+    if d is None and APP_FILE.exists():
+        log("讀不到共用設定，先沿用目前的")
+        return
     if d is None:
         old = read_json(DATA / "settings.json") or {}
         d = {k: old[k] for k in APP_KEYS if k in old}
