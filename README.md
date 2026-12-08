@@ -1,10 +1,12 @@
-# claudia-pet
+# claudia-pet_zh-tw
 
 <img src="icon/AppIcon.png" width="144" alt="claudia 抱著 Clawd 的圖示">
 
 claudia-pet 是一個 Claude 的桌寵，Windows 和 Linux 都能用（Linux 版見 [linux/README.md](linux/README.md)；macOS 有社群維護的版本，見下方[其他平台](#其他平台)）。桌寵的名字叫 claudia：按兩下就出來，平時待在桌面上，不裝 Claude 桌面端也能用；開著 Claude 桌面端的話，也可以讓她貼在視窗裡、跟著視窗走。接上 Claude Code，她會跟著 Claude 的工作狀態做動作，陪你聊天、寫程式碼。
 
-本專案基於 [CrossPet](https://github.com/lokicorvus/crosspet)（lokicorvus）修改而來，並參考了 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet)（PC2005-cloud）。程式碼、立繪、圖示各自的來源和授權寫在本文末尾的「來源與授權」和 [NOTICE.md](NOTICE.md) 裡。這是非官方同人專案，與 Anthropic 無關。
+claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/claudia-pet) fork 出來的繁體中文（台灣）版：台詞、選單、設定頁、說明文件和程式碼註解都改成台灣用語的繁體中文，功能與上游相同。程式本身仍叫 claudia-pet，執行檔、安裝目錄和資料目錄的名稱都沒有改。功能更新和問題回報請以上游倉庫為準，翻譯相關的問題再到本倉庫反饋。
+
+上游 claudia-pet 基於 [CrossPet](https://github.com/lokicorvus/crosspet)（lokicorvus）修改而來，並參考了 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet)（PC2005-cloud）。程式碼、立繪、圖示各自的來源和授權寫在本文末尾的「來源與授權」和 [NOTICE.md](NOTICE.md) 裡。這是非官方同人專案，與 Anthropic 無關。
 
 ## 她會做什麼
 
@@ -148,7 +150,7 @@ Windows 和 Linux 都從安裝目錄讀取內建角色。資料目錄裡與當�
 
 目標平台為 Windows 10/11，目前只在 Windows 11 上實際驗證過。執行需要 .NET Framework 4.8（Windows 自帶）和 Microsoft Edge WebView2 執行時（Windows 11 自帶）。
 
-**直接下載**：在 [Releases](https://github.com/kirito1207/claudia-pet/releases) 下載 `claudia-pet-版本號-win.zip`，解壓到一個以後不會挪動的資料夾（比如 `%LOCALAPPDATA%\Programs\claudia-pet`），按兩下裡面的 `claudia-pet.exe`：第一次開啟、還沒接入 Claude 時，她以「獨立執行」待在桌面上。想讓她跟著 Claude 出現、待在 Claude 視窗裡，按下面「接入 Claude」接入，再在「設定…」→「接入 Claude」把執行方式改成「跟著 Claude」、在「位置與多開」裡把待在哪改成「Claude 視窗裡」。Claude 的接入配置裡記著程式所在的位置，以後挪了資料夾，要重新接入一次。
+**直接下載**：在上游的 [Releases](https://github.com/kirito1207/claudia-pet/releases) 下載（上游釋出包是簡體中文版，要繁體中文版請用下面「自己構建」從本倉庫構建） `claudia-pet-版本號-win.zip`，解壓到一個以後不會挪動的資料夾（比如 `%LOCALAPPDATA%\Programs\claudia-pet`），按兩下裡面的 `claudia-pet.exe`：第一次開啟、還沒接入 Claude 時，她以「獨立執行」待在桌面上。想讓她跟著 Claude 出現、待在 Claude 視窗裡，按下面「接入 Claude」接入，再在「設定…」→「接入 Claude」把執行方式改成「跟著 Claude」、在「位置與多開」裡把待在哪改成「Claude 視窗裡」。Claude 的接入配置裡記著程式所在的位置，以後挪了資料夾，要重新接入一次。
 
 **自己構建**：構建只需要 PowerShell 7，不用裝 .NET SDK 或 Visual Studio。第一次構建會從 nuget.org 下載 WebView2 SDK。在專案根目錄執行：
 
@@ -161,7 +163,7 @@ pwsh -NoProfile -File scripts/install.ps1
 
 ### 其他平台
 
-本倉庫只維護 Windows 和 Linux 版。下面兩個 macOS 版由社群成員基於本專案製作，主倉庫沒有在 Mac 上測試過，使用問題請到對應倉庫反饋：
+上游和本倉庫只維護 Windows 和 Linux 版。下面兩個 macOS 版由社群成員基於上游專案製作（簡體中文），上游沒有在 Mac 上測試過，使用問題請到對應倉庫反饋：
 
 - [FLynn1213/claudia-pet-mac](https://github.com/FLynn1213/claudia-pet-mac)：Swift + AppKit，能待在 Claude 視窗裡，Chat 模式下也有回覆動畫；不支援多開。
 - [Skrrrrry/claudia-pet（macos-port 分支）](https://github.com/Skrrrrry/claudia-pet/tree/macos-port/macos)：Python + PyObjC，結構和 Linux 版一致，支援多開；只能待在桌面上。
