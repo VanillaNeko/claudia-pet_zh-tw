@@ -22,12 +22,14 @@ namespace Claudia
         {
             if (!ready || (!SysLoadShown && !SysLoadReact) || concealed || sessionLocked || !shownInClaude) return;
             cpuLoad.Sample();
-            int cpu = cpuLoad.Average is float c ? (int)Math.Round(c * 100) : -1;
-            int mem = MemoryLoad.Read() is float m ? (int)Math.Round(m * 100) : -1;
+            int cpu = Pct(cpuLoad.Average), mem = Pct(MemoryLoad.Read());
             if (cpu == sentCpu && mem == sentMem) return;
             sentCpu = cpu; sentMem = mem;
-            Js($"setSysLoad({(cpu < 0 ? "null" : cpu.ToString())}, {(mem < 0 ? "null" : mem.ToString())})");
+            Js($"setSysLoad({PctJs(cpu)}, {PctJs(mem)})");
         }
+
+        static int Pct(float? v) => v is float f ? (int)Math.Round(f * 100) : -1;
+        static string PctJs(int pct) => pct < 0 ? "null" : pct.ToString();
 
         void SetSysLoad(string key, object value)
         {

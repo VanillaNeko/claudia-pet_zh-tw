@@ -1,5 +1,5 @@
 // 電腦負載：名牌下面一行 CPU / 記憶體（外殼每秒取樣、數字變了才調 setSysLoad，見 app/src/Pet.SysLoad.cs），
-// 以及 CPU 持續很忙時讓她偶爾說一聲（HotWatch）。取樣方法照 DeskShardling：CPU 是整機和最忙核心 x 0.75 的較大者、5 秒平均
+// 以及 CPU 持續很忙時讓她偶爾說一聲（HotWatch）。CPU 是整機負載、2 秒平均，跟工作管理員對得上
 ;(function (root) {
   const HIGH = 90   // 已用 ≥ 90% 算緊張：百分比標紅（同額度條）
 
