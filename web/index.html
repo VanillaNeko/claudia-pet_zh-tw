@@ -113,8 +113,9 @@ html.no-name #caption { display: none; }
 /* 額度條樣式（quota-bars.js）：每個額度一行——名字、條、已用百分比、重置時間（照 Claude 自己的樣子顯示用了多少）。
    條統一用 Claude 橙；已用 ≥ 90% 時百分比標紅（2026-11-07 使用者定，原來按剩餘分藍 / 橙 / 紅三檔） */
 #quota.bars:not(:empty) { text-align: left; min-width: calc(170px * var(--k)); }
-#quota .qline { display: flex; gap: calc(8px * var(--k)); }   /* 5 小時、本週併成一行，兩格平分寬度（2026-12-09） */
-#quota .qline .qbar { flex: 1 1 auto; display: flex; align-items: center; white-space: nowrap; }   /* 按內容寬度分，剩下的給條 */
+/* 5 小時、本週併成一行，跟下面電腦負載一樣排成兩欄等寬的格子（間距、左右留白相同）：本週對齊 RAM（2026-12-09） */
+#quota .qline { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: calc(8px * var(--k)); }
+#quota .qline .qbar { display: flex; align-items: center; white-space: nowrap; min-width: 0; }
 #quota .ql { padding-right: calc(4px * var(--k)); white-space: nowrap; }
 #quota .qtrack { flex: 1; min-width: calc(20px * var(--k)); height: calc(5px * var(--k)); border-radius: calc(3px * var(--k)); background: rgba(160,112,90,.25); overflow: hidden; }
 #quota .qtrack i { display: block; height: 100%; border-radius: inherit; background: var(--bar); }

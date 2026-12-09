@@ -15,7 +15,11 @@
 
   const pctOf = left => Math.max(0, Math.min(100, Math.round((+left || 0) * 100)))   // 剩餘百分比
   const usedOf = left => 100 - pctOf(left)
+  // 額度條樣式裡的短名字：「5小時」寫成「5hr」，省寬度（2026-12-09 使用者定）；文字樣式照舊
+  const SHORT = { '5小時': '5hr' }
+  const short = label => SHORT[label] || label
   function barRow(b, label, nowSec) {
+    label = short(label)
     if (b.resetDone || (b.reset && b.reset <= nowSec)) return { kind: 'bar', label, pct: 0, level: 'ok', when: '已重置' }   // 過了重置時間、還沒新資料：算沒用
     const pct = usedOf(b.left)
     return { kind: 'bar', label, pct, level: level(pct), when: b.reset ? shortWhen(b.reset, nowSec) : null }
@@ -31,7 +35,7 @@
       const t = tail.trim().replace(/^·\s*/, '')
       if (t) note = t   // 保留文本資料附帶的說明
       const pct = kind === '剩餘' ? 100 - Math.min(100, +p) : Math.min(100, +p)
-      return { kind: 'bar', label, pct, level: level(pct), when: when || null }
+      return { kind: 'bar', label: short(label), pct, level: level(pct), when: when || null }
     })
     return { rows, note }
   }
