@@ -112,11 +112,11 @@ html.no-name #caption { display: none; }
 #quota .notice { color: var(--lt); font-weight: 600; }   /* 重置提醒那一行：不跟著額度緊張變紅 */
 /* 額度條樣式（quota-bars.js）：每個額度一行——名字、條、已用百分比、重置時間（照 Claude 自己的樣子顯示用了多少）。
    條統一用 Claude 橙；已用 ≥ 90% 時百分比標紅（2026-11-07 使用者定，原來按剩餘分藍 / 橙 / 紅三檔） */
-#quota.bars:not(:empty) { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; text-align: left; min-width: calc(170px * var(--k)); }
-#quota .qbar { display: contents; white-space: nowrap; }   /* 一行四格：名字、條、百分比、時間，各行對齊成表 */
-#quota.bars > div:not(.qbar) { grid-column: 1 / -1; }   /* 文字行（餘額）、重置提醒、峰谷條、備註佔滿一行 */
+#quota.bars:not(:empty) { text-align: left; min-width: calc(170px * var(--k)); }
+#quota .qline { display: flex; gap: calc(8px * var(--k)); }   /* 5 小時、本週併成一行，兩格平分寬度（2026-12-09） */
+#quota .qline .qbar { flex: 1 1 auto; display: flex; align-items: center; white-space: nowrap; }   /* 按內容寬度分，剩下的給條 */
 #quota .ql { padding-right: calc(4px * var(--k)); white-space: nowrap; }
-#quota .qtrack { min-width: calc(30px * var(--k)); height: calc(5px * var(--k)); border-radius: calc(3px * var(--k)); background: rgba(160,112,90,.25); overflow: hidden; }
+#quota .qtrack { flex: 1; min-width: calc(20px * var(--k)); height: calc(5px * var(--k)); border-radius: calc(3px * var(--k)); background: rgba(160,112,90,.25); overflow: hidden; }
 #quota .qtrack i { display: block; height: 100%; border-radius: inherit; background: var(--bar); }
 #quota .qp { padding-left: calc(4px * var(--k)); font-weight: 700; color: var(--bar); text-align: right; white-space: nowrap; }
 #quota .qt { padding-left: calc(4px * var(--k)); font-size: calc(8.5px * var(--k)); color: var(--lt-dim); white-space: nowrap; }
@@ -127,6 +127,7 @@ html.no-name #caption { display: none; }
 #quota .qc.qbarcell .qp { padding-left: 0; }
 #quota .ok, #quota .low { --bar: #d97757; }
 #quota .qbar.low .qp { color: var(--lt-low); }
+#quota .qbar .qt { padding-left: calc(3px * var(--k)); }
 #quota .qnote { font-size: calc(8.5px * var(--k)); color: var(--lt-dim); }
 /* 峰谷時段（設定裡選款式）。時間條：一天 24 小時，紅 = 高峰、綠 = 空閒，豎線 = 現在（北京時間）；顏色要夠深，淺色桌面上也看得清 */
 #quota .peak { padding: calc(2px * var(--k)) 0 0; }
@@ -146,24 +147,36 @@ html.no-name #caption { display: none; }
 #quota .peaktext.peak-on { color: #dc5f51; }
 #quota .peaktext.valley-on { color: #4aa265; }
 #quota .peaktext::before { content: ''; display: inline-block; width: calc(7px * var(--k)); height: calc(7px * var(--k)); margin-right: calc(4px * var(--k)); border-radius: 50%; background: currentColor; vertical-align: calc(.5px * var(--k)); }
-/* 電腦負載（sys-load.js）：額度下面一行 CPU、記憶體兩格，字比額度小一號，省底欄高度；條的顏色和 Claude 橙分開（CPU 灰藍、記憶體藍） */
-#sysload { display: flex; justify-content: center; gap: calc(8px * var(--k)); white-space: nowrap; color: var(--lt); font-weight: 600;
+/* 電腦負載（sys-load.js）：額度下面兩行，CPU / 記憶體、系統碟 / 網路，字比額度小一號；條的顏色和 Claude 橙分開（CPU 灰藍、記憶體藍、系統碟綠）。
+   網路只寫收 / 送速度不畫條（2026-12-09） */
+#sysload { display: flex; flex-direction: column; align-items: center; white-space: nowrap; color: var(--lt); font-weight: 600;
   font-size: calc(8.5px * var(--k)); line-height: 1.3; font-variant-numeric: tabular-nums; }
 #sysload:empty { display: none; }
+#sysload .slline { display: flex; justify-content: center; gap: calc(8px * var(--k)); }
 #foot.squeeze #quota { line-height: 1.12; }   /* 放不下時收緊行距（見 footFits） */
 #foot.squeeze #sysload { line-height: 1.1; }
 #sysload .sl { display: flex; align-items: center; gap: calc(3px * var(--k)); }
 #sysload .sl.cpu { --bar: #7a8fa8; }
 #sysload .sl.mem { --bar: #5b8fd6; }
+#sysload .sl.disk { --bar: #5f9e72; }
+#sysload .sl.net { --bar: #b0855a; }
 #sysload .sltrack { width: calc(28px * var(--k)); height: calc(4px * var(--k)); border-radius: calc(2px * var(--k)); background: rgba(160,112,90,.25); overflow: hidden; }
 #sysload .sltrack i { display: block; height: 100%; border-radius: inherit; background: var(--bar); }
 #sysload .slp { color: var(--bar); min-width: 3ch; text-align: right; }
-#sysload.text .slp { color: inherit; min-width: 0; }
+#sysload .sld, #sysload .slu { color: var(--bar); }
+#sysload.text .slp, #sysload.text .sld, #sysload.text .slu { color: inherit; min-width: 0; text-align: left; }
+#sysload.text .slu { margin-left: .4em; }
 #sysload .sl.low .slp { color: var(--lt-low); }
-/* 額度條樣式下負載這一行撐滿到額度那麼寬、左右留和額度一樣的邊，兩條平分剩下的寬度：頭尾和上面的額度條對齊（2026-12-09） */
-#panel > #sysload.bars { align-self: stretch; padding: 0 calc(8px * var(--k)); }
-#sysload.bars .sl { flex: 1; }
-#sysload.bars .sltrack { flex: 1; width: auto; min-width: calc(28px * var(--k)); }
+/* 額度條樣式下負載兩行排成兩欄等寬的格子（.slline 不佔格），上下兩行對齊；每欄至少容得下網路那格（「Net」+ 兩個 4.1em 的速度）。
+   數字格固定寬、靠右：字數變了（9% → 100%、85KB → 1.2MB）條長不跟著變（2026-12-09 使用者要求）。額度那行也撐到同寬，頭尾對齊 */
+#panel > #sysload.bars, #panel > #quota.bars { align-self: stretch; }
+#panel > #sysload.bars { display: grid; grid-template-columns: repeat(2, minmax(10.8em, 1fr)); column-gap: calc(8px * var(--k)); padding: 0 calc(8px * var(--k)); }
+#sysload.bars .slline { display: contents; }
+#sysload.bars .sl { min-width: 0; }
+#sysload.bars .sltrack { flex: 1; width: auto; min-width: calc(14px * var(--k)); }
+#sysload.bars .slp { width: 2.7em; min-width: 0; flex: none; }   /* 「100%」最寬 */
+#sysload.bars .sld, #sysload.bars .slu { display: inline-block; width: 4.1em; text-align: right; }   /* 「↓999KB」「↓9.9MB」 */
+#sysload.bars .sl.net .sll { margin-right: auto; }
 /* 額度 + 電腦負載的深色半透明底（設定「額度墊底」，2026-12-09）。12-08 拿掉的是淺色光暈，在深色桌面上散成白霧；
    深底在淺色、深色桌面上都穩定。透明視窗裡 backdrop-filter 模糊不到桌面，只用純色半透明。沒內容時不畫底。
    底色用實心、整塊用 opacity 變半透明：字直接畫在半透明底上時，透明視窗合成後字邊會多一圈白邊（2026-12-09 實測）；
@@ -177,6 +190,8 @@ html.foot-panel #quota .qtrack, html.foot-panel #sysload .sltrack { background: 
 html.foot-panel #quota .ok, html.foot-panel #quota .low { --bar: #ec8c6c; }
 html.foot-panel #sysload .sl.cpu { --bar: #a9bcd3; }
 html.foot-panel #sysload .sl.mem { --bar: #7fb0f0; }
+html.foot-panel #sysload .sl.disk { --bar: #8fd0a0; }
+html.foot-panel #sysload .sl.net { --bar: #e0b88a; }
 html.foot-panel #quota .peaktext.peak-on { color: #ff8a7c; }
 html.foot-panel #quota .peaktext.valley-on { color: #7fd69a; }
 /* 額度合併顯示：一家 AI 一行，名字一列、每個額度視窗一列（quota-aggregate.js），只有緊張的百分比變紅 */
@@ -281,8 +296,8 @@ addEventListener('unhandledrejection', e => window.chrome?.webview?.postMessage(
 //   applyCharState(id, s)   Claude 的工作狀態（外掛寫的 claude-state.json）
 //   setQuota(id, q, at)     Claude 的額度（外掛寫的 claude-quota.json；at 是它的修改時間，秒，現在不用）
 //   setQuotaStyle(s)        額度怎麼顯示：'text' 文字（預設）/ 'bars' 額度條（quota-bars.js）
-//   setSysLoadMode(show, react)  電腦負載：名牌下面顯示 CPU / 記憶體、CPU 持續很忙時說一聲（設定頁兩個開關）
-//   setSysLoad(cpu, mem)    電腦負載百分比（0..100 或 null），外殼每秒取樣、變了才送（sys-load.js）
+//   setSysLoadMode(show, react)  電腦負載：名牌下面顯示 CPU / 記憶體、系統碟 / 網路、CPU 持續很忙時說一聲（設定頁兩個開關）
+//   setSysLoad(cpu, mem, disk, down, up)  電腦負載：前三個百分比（0..100 或 null，系統碟是 I/O 使用時間），網路收 / 送 KB/s（或 null）；外殼每秒取樣、變了才送（sys-load.js）
 //   handleClick(kind)       按一下 = pat（摸摸頭），右鍵選單「戳一下」= poke
 
 const MOTION = {
@@ -790,8 +805,10 @@ function renderQuota() {
     // 底欄（#foot）有高度預算，超了人物會被頂上去：額度條放不下就這一次按文字畫
     if (footFits()) return
   }
-  // 多個額度視窗用「｜」隔開，每個佔一行，不在半中間折行
-  el.replaceChildren(...(q?.text || '').split(/\s*｜\s*/).filter(Boolean).map(t => {
+  // 有額度視窗（bars）時 5 小時、本週併成一行（QuotaBars.fresh 的 line，2026-12-09）；
+  // 只有外掛文字的舊資料照舊：多段用「｜」隔開，每段佔一行，不在半中間折行
+  const lines = q?.line ? [q.line] : (q?.text || '').split(/\s*｜\s*/).filter(Boolean)
+  el.replaceChildren(...lines.map(t => {
     const line = document.createElement('div'); line.textContent = t; return line
   }))
   if (q?.text && q.note) { const n = document.createElement('div'); n.className = 'qnote'; n.textContent = q.note; el.append(n) }   // 外掛文字附帶的說明
@@ -807,27 +824,27 @@ function footFits() {
   foot.classList.add('squeeze')
   return foot.offsetHeight <= budget
 }
-// ---- 電腦負載（sys-load.js）：名牌下面一行 CPU / 記憶體；CPU 持續很忙時閒著的她偶爾說一聲 ----
-let sysLoadShow = false, sysLoadReact = false, sysCpu = null, sysMem = null
+// ---- 電腦負載（sys-load.js）：名牌下面兩行 CPU / 記憶體、系統碟 / 網路；CPU 持續很忙時閒著的她偶爾說一聲 ----
+let sysLoadShow = false, sysLoadReact = false, sysCpu = null, sysMem = null, sysDisk = null, sysDown = null, sysUp = null
 const sysHot = new SysLoad.HotWatch()
 function setSysLoadMode(show, react) {
   sysLoadShow = !!show; sysLoadReact = !!react
-  if (!sysLoadShow && !sysLoadReact) { sysCpu = sysMem = null; sysHot.reset() }   // 外殼不再取樣：舊數字別留著
+  if (!sysLoadShow && !sysLoadReact) { sysCpu = sysMem = sysDisk = sysDown = sysUp = null; sysHot.reset() }   // 外殼不再取樣：舊數字別留著
   renderSysLoad()
 }
-function setSysLoad(cpu, mem) {
-  sysCpu = cpu; sysMem = mem
+function setSysLoad(cpu, mem, disk, down, up) {
+  sysCpu = cpu; sysMem = mem; sysDisk = disk; sysDown = down ?? null; sysUp = up ?? null
   sysHot.update(cpu, Date.now())
   renderSysLoad()
 }
 let sysLoadShape = ''
 function renderSysLoad() {
   const el = $('sysload')
-  const list = sysLoadShow ? SysLoad.rows(sysCpu, sysMem) : []
+  const list = sysLoadShow ? SysLoad.lines(sysCpu, sysMem, sysDisk, sysDown, sysUp) : []
   if (list.length) SysLoad.render(el, list, quotaStyle); else el.replaceChildren()
   el.className = !list.length ? '' : quotaStyle === 'bars' ? 'bars' : 'text'
-  // 每秒只是數字變了：行高不變，不用重排額度；多了 / 少了這一行（或換了樣式）才重排，看額度條還放不放得下
-  const shape = list.map(r => r.key).join() + '|' + quotaStyle
+  // 每秒只是數字變了：行高不變，不用重排額度；多了 / 少了一行一格（或換了樣式）才重排，看額度條還放不放得下
+  const shape = list.map(l => l.map(r => r.key).join()).join('/') + '|' + quotaStyle
   if (shape !== sysLoadShape) { sysLoadShape = shape; renderQuota() }
   scheduleHitRects()
 }

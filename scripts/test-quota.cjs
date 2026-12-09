@@ -16,6 +16,7 @@ const sample = {
 // 剛寫的：數字照舊，不加備註
 let q = QuotaBars.fresh(sample, now, now - 60);
 assert.match(q.text, /^5小時 已用 7% ｜ 本週 已用 64% · \d\d:\d\d 重置$/);   // 照 Claude 的樣子顯示用了多少
+assert.match(q.line, /^5小時 7% ｜ 本週 64% · \d\d:\d\d 重置$/);   // 併成一行的短寫
 assert.equal(q.note, undefined);
 assert.equal(q.low, false);
 
@@ -30,6 +31,7 @@ assert.deepEqual(rows.map(r => [r.pct, r.when]).at(-1), [0, '已重置']);   // 
 // 全部過了重置時間
 q = QuotaBars.fresh(sample, now + 15000, now);
 assert.equal(q.text, '5小時 已重置 ｜ 本週 已重置');
+assert.equal(q.line, '5小時 已重置 ｜ 本週 已重置');
 assert.equal(q.low, false);
 
 // 快用完：剩餘 ≤ 10% 算緊張；那個視窗一重置就不再緊張
@@ -104,7 +106,7 @@ console.log('PASS: quota fresh (reset passed, low recompute, no stale note, used
       setQuotaStyle('text');
       setQuota('claude', { text: 'x', bars: [{ label: '本週', left: .36, reset: t + 1 }] }, t);
     });
-    assert.match(await page.locator('#quota').innerText(), /本週 已用 64%/);
+    assert.match(await page.locator('#quota').innerText(), /本週 64%/);
     await page.waitForTimeout(1500);
     await page.evaluate(() => applyQuota('claude'));   // 等同定時器那一下
     assert.match(await page.locator('#quota').innerText(), /本週 已重置/);

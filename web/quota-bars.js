@@ -44,23 +44,23 @@
     return r
   }
 
-  // 畫進名牌下面的小窗（只在瀏覽器裡用）
+  // 畫進名牌下面的小窗（只在瀏覽器裡用）。幾個額度視窗（5 小時、本週）併成一行（2026-12-09 使用者定，省底欄高度）：
+  // 每格名字、短條、已用百分比、重置時間（每格都標，2026-12-09 使用者要求補回 5 小時的）
   function render(el, result) {
     const div = (cls, text) => { const d = document.createElement('div'); if (cls) d.className = cls; if (text != null) d.textContent = text; return d }
     const span = (cls, text) => { const s = document.createElement('span'); s.className = cls; if (text != null) s.textContent = text; return s }
-    const timed = result.rows.some(r => r.when)   // 有一行帶重置時間就每行都留出那一格，幾根條才對得齊
-    // 都沒有重置時間時每行只有三格：網格也只給三列，不然下一行的名字會擠到這一行末尾（CSS 預設是四列）
-    if (!timed) el.style.gridTemplateColumns = 'auto 1fr auto'
-    el.replaceChildren(...result.rows.map(r => {
-      if (r.kind === 'text') return div(r.low ? 'low' : '', r.text)
-      const row = div('qbar ' + r.level)
+    const bars = result.rows.filter(r => r.kind === 'bar')
+    const line = div('qline')
+    for (const r of bars) {
+      const cell = span('qbar ' + r.level)
       const track = span('qtrack'), fill = document.createElement('i')
       fill.style.width = r.pct + '%'
       track.append(fill)
-      row.append(span('ql', r.label), track, span('qp', r.pct + '%'))
-      if (timed) row.append(span('qt', r.when || ''))
-      return row
-    }))
+      cell.append(span('ql', r.label), track, span('qp', r.pct + '%'))
+      if (r.when) cell.append(span('qt', r.when))
+      line.append(cell)
+    }
+    el.replaceChildren(...result.rows.map(r => (r.kind === 'text' ? div(r.low ? 'low' : '', r.text) : r === bars[0] ? line : null)).filter(Boolean))
     if (result.note) el.append(div('qnote', result.note))
   }
 
@@ -83,7 +83,14 @@
       if (b === top && b.reset) piece += ` · ${resetText(b.reset, nowSec)} 重置`
       return piece
     }).join(' ｜ ')
-    return { ...q, text, bars, low: !!top && pctOf(top.left) <= LOW_LEFT }
+    // 文字樣式併成一行用的短寫：不寫「已用」，不然 5 小時、本週放一行太寬（2026-12-09）
+    const line = bars.map(b => {
+      if (b.resetDone) return `${b.label} 已重置`
+      let piece = `${b.label} ${usedOf(b.left)}%`
+      if (b === top && b.reset) piece += ` · ${resetText(b.reset, nowSec)} 重置`
+      return piece
+    }).join(' ｜ ')
+    return { ...q, text, line, bars, low: !!top && pctOf(top.left) <= LOW_LEFT }
   }
 
   const api = { level, shortWhen, of, render, fresh }

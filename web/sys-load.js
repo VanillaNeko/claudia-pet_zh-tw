@@ -1,31 +1,56 @@
-// 電腦負載：名牌下面一行 CPU / 記憶體（外殼每秒取樣、數字變了才調 setSysLoad，見 app/src/Pet.SysLoad.cs），
-// 以及 CPU 持續很忙時讓她偶爾說一聲（HotWatch）。CPU 是整機負載、2 秒平均，跟工作管理員對得上
+// 電腦負載：名牌下面兩行，第一行 CPU / 記憶體，第二行系統碟 / 網路（外殼每秒取樣、數字變了才調 setSysLoad，見 app/src/Pet.SysLoad.cs），
+// 以及 CPU 持續很忙時讓她偶爾說一聲（HotWatch）。CPU 是整機負載、2 秒平均，跟工作管理員對得上；
+// 系統碟是 I/O 使用時間（同工作管理員「磁碟」那欄，不是容量）；網路是實體網卡收 / 送速度加總，只顯示數字不畫條（2026-12-09）
 ;(function (root) {
   const HIGH = 90   // 已用 ≥ 90% 算緊張：百分比標紅（同額度條）
 
   const clampPct = v => (v == null || !isFinite(v) ? null : Math.max(0, Math.min(100, Math.round(+v))))
-  // 兩格：CPU、記憶體；沒數字的那格不畫，兩格都沒有返回空陣列
-  function rows(cpu, mem) {
-    return [['cpu', 'CPU', clampPct(cpu)], ['mem', '記憶體', clampPct(mem)]]
-      .filter(([, , pct]) => pct !== null)
-      .map(([key, label, pct]) => ({ key, label, pct, level: pct >= HIGH ? 'low' : 'ok' }))
+  const pctRow = (key, label, v) => {
+    const pct = clampPct(v)
+    return pct === null ? null : { key, label, pct, level: pct >= HIGH ? 'low' : 'ok' }
   }
-  // 文字樣式：「CPU 42% ｜ 記憶體 71%」
-  const text = list => list.map(r => `${r.label} ${r.pct}%`).join(' ｜ ')
+  // 三格百分比：CPU、記憶體（標 RAM）、系統碟（標 Disk，同工作管理員英文版的叫法）；標籤用英文短寫省寬度（2026-12-09）；沒數字的那格不畫，都沒有返回空陣列
+  const rows = (cpu, mem, disk) => [pctRow('cpu', 'CPU', cpu), pctRow('mem', 'RAM', mem), pctRow('disk', 'Disk', disk)].filter(Boolean)
 
-  // 畫進名牌下面那一行（只在瀏覽器裡用）。style 跟著額度顯示走：'bars' 短條 / 'text' 文字
-  function render(el, list, style) {
+  // 速度短寫（輸入 KB/s）：不到 1000 寫整數 KB，再上去 MB（10 以下一位小數），再上去 GB；不寫「/s」，省底欄寬度（2026-12-09）
+  function speed(kb) {
+    kb = Math.max(0, +kb || 0)
+    if (kb < 1000) return `${Math.round(kb)}KB`
+    const mb = kb / 1024
+    if (mb < 10) return `${mb.toFixed(1)}MB`
+    if (mb < 1000) return `${Math.round(mb)}MB`
+    return `${(mb / 1024).toFixed(1)}GB`
+  }
+  const netRow = (down, up) => (down == null || up == null || !isFinite(down) || !isFinite(up) ? null
+    : { key: 'net', label: 'Net', down: speed(down), up: speed(up) })
+
+  // 兩行：[CPU, 記憶體]、[系統碟, 網路]；空的行拿掉
+  const lines = (cpu, mem, disk, down, up) =>
+    [rows(cpu, mem), [pctRow('disk', 'Disk', disk), netRow(down, up)].filter(Boolean)].filter(l => l.length)
+
+  // 文字樣式：「CPU 42% ｜ RAM 71%」「Net ↓1.2MB ↑85KB」
+  const cellText = r => (r.key === 'net' ? `${r.label} ↓${r.down} ↑${r.up}` : `${r.label} ${r.pct}%`)
+  const text = list => list.map(cellText).join(' ｜ ')
+
+  // 畫進名牌下面（只在瀏覽器裡用）：每行一個 .slline。style 跟著額度顯示走：'bars' 短條 / 'text' 文字；網路兩種樣式都只寫數字
+  function render(el, lineList, style) {
     const span = (cls, t) => { const s = document.createElement('span'); s.className = cls; if (t != null) s.textContent = t; return s }
-    el.replaceChildren(...list.map(r => {
-      const cell = span(`sl ${r.key} ${r.level}`)
+    const cell = r => {
+      if (r.key === 'net') {
+        const c = span('sl net')
+        c.append(span('sll', r.label + (style === 'bars' ? '' : ' ')), span('sld', '↓' + r.down), span('slu', '↑' + r.up))
+        return c
+      }
+      const c = span(`sl ${r.key} ${r.level}`)
       if (style === 'bars') {
         const track = span('sltrack'), fill = document.createElement('i')
         fill.style.width = r.pct + '%'
         track.append(fill)
-        cell.append(span('sll', r.label), track, span('slp', r.pct + '%'))
-      } else cell.append(span('sll', r.label + ' '), span('slp', r.pct + '%'))
-      return cell
-    }))
+        c.append(span('sll', r.label), track, span('slp', r.pct + '%'))
+      } else c.append(span('sll', r.label + ' '), span('slp', r.pct + '%'))
+      return c
+    }
+    el.replaceChildren(...lineList.map(l => { const d = document.createElement('div'); d.className = 'slline'; d.append(...l.map(cell)); return d }))
   }
 
   // CPU 持續很忙：≥ ON% 連續 HOLD 毫秒算「很忙」，降到 OFF% 以下才算過去（中間來回跳不重新計時）；
@@ -44,7 +69,7 @@
     reset() { this.since = null }
   }
 
-  const api = { HIGH, rows, text, render, HotWatch }
+  const api = { HIGH, rows, lines, speed, text, render, HotWatch }
   root.SysLoad = api
   if (typeof module !== 'undefined') module.exports = api
 })(typeof window !== 'undefined' ? window : globalThis)
