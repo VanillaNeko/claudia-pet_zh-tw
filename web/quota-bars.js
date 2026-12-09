@@ -4,19 +4,19 @@
   const LOW_LEFT = 10   // 剩餘 ≤ 10%（已用 ≥ 90%）算緊張
   // 已用 ≥ 90% 算緊張（low，百分比標紅），其餘 ok；條都是橙色
   const level = used => (used >= 100 - LOW_LEFT ? 'low' : 'ok')
-  // 重置時間短寫：24 小時內「3:40」（小時不補零），7 天內「週一」，再遠「10/26」，按本機時區
-  const WEEK = '日一二三四五六'
+  // 重置時間短寫：24 小時內「3:40」（小時不補零），7 天內英文星期縮寫「Fri.」（2026-12-09 使用者定），再遠「10/26」，按本機時區
+  const WEEK = ['Sun.', 'Mon.', 'Tue.', 'Wed.', 'Thu.', 'Fri.', 'Sat.']
   function shortWhen(sec, nowSec) {
     const d = new Date(sec * 1000), ahead = sec - nowSec
     if (ahead < 86400) return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`
-    if (ahead < 7 * 86400) return `周${WEEK[d.getDay()]}`
+    if (ahead < 7 * 86400) return WEEK[d.getDay()]
     return `${d.getMonth() + 1}/${d.getDate()}`
   }
 
   const pctOf = left => Math.max(0, Math.min(100, Math.round((+left || 0) * 100)))   // 剩餘百分比
   const usedOf = left => 100 - pctOf(left)
-  // 額度條樣式裡的短名字：「5小時」寫成「5hr」，省寬度（2026-12-09 使用者定）；文字樣式照舊
-  const SHORT = { '5小時': '5hr' }
+  // 額度條樣式裡的短名字：「5小時」寫成「5hr」、「本週」寫成「7d」（滾動 7 天視窗），省寬度（2026-12-09 使用者定）；文字樣式也一樣寫
+  const SHORT = { '5小時': '5hr', '本週': '7d' }
   const short = label => SHORT[label] || label
   function barRow(b, label, nowSec) {
     label = short(label)
@@ -69,30 +69,24 @@
   }
 
   // 額度只在 Code 工作階段收到回覆時更新（Chat 裡的對話外掛收不到），所以網頁按當前時間再算一遍：
-  // 過了重置時間的視窗算沒用、標「已重置」；用得最多的那個才帶重置時間（同外掛 quotaOf）；
+  // 過了重置時間的視窗算沒用、標「已重置」；長寫 text 只有用得最多的那個帶重置時間（同外掛 quotaOf），併成一行的 line 每格都帶；
   // 資料舊了不另標「多久前的資料」（2026-12-09 使用者定：那一行拿掉）。
-  const pad = n => String(n).padStart(2, '0')
-  function resetText(sec, nowSec) {
-    const d = new Date(sec * 1000)
-    return sec - nowSec < 86400 ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : `${d.getMonth() + 1}/${d.getDate()}`
-  }
+  // 名字和重置時間跟額度條一樣寫（5hr / 7d、shortWhen 的 3:40 / Fri. / 10/26，2026-12-09 使用者定）
   function fresh(q, nowSec) {
     if (!q || !Array.isArray(q.bars) || !q.bars.length) return q
     const bars = q.bars.map(b => (b.reset && b.reset <= nowSec ? { label: b.label, left: 1, resetDone: true } : b))
     const live = bars.filter(b => !b.resetDone)
     const top = live.length ? live.reduce((a, b) => (b.left < a.left ? b : a)) : null
     const text = bars.map(b => {
-      if (b.resetDone) return `${b.label} 已重置`
-      let piece = `${b.label} 已用 ${usedOf(b.left)}%`
-      if (b === top && b.reset) piece += ` · ${resetText(b.reset, nowSec)} 重置`
+      if (b.resetDone) return `${short(b.label)} 已重置`
+      let piece = `${short(b.label)} 已用 ${usedOf(b.left)}%`
+      if (b === top && b.reset) piece += ` · ${shortWhen(b.reset, nowSec)} 重置`
       return piece
     }).join(' ｜ ')
-    // 文字樣式併成一行用的短寫：不寫「已用」，不然 5 小時、本週放一行太寬（2026-12-09）
+    // 文字樣式併成一行（底欄實際顯示的）：照額度條每格的內容寫，名字、已用百分比、重置時間，只是沒有條
     const line = bars.map(b => {
-      if (b.resetDone) return `${b.label} 已重置`
-      let piece = `${b.label} ${usedOf(b.left)}%`
-      if (b === top && b.reset) piece += ` · ${resetText(b.reset, nowSec)} 重置`
-      return piece
+      const r = barRow(b, b.label, nowSec)
+      return [r.label, r.pct + '%', r.when].filter(Boolean).join(' ')
     }).join(' ｜ ')
     return { ...q, text, line, bars, low: !!top && pctOf(top.left) <= LOW_LEFT }
   }

@@ -15,14 +15,15 @@ const sample = {
 
 // 剛寫的：數字照舊，不加備註
 let q = QuotaBars.fresh(sample, now, now - 60);
-assert.match(q.text, /^5小時 已用 7% ｜ 本週 已用 64% · \d\d:\d\d 重置$/);   // 照 Claude 的樣子顯示用了多少
-assert.match(q.line, /^5小時 7% ｜ 本週 64% · \d\d:\d\d 重置$/);   // 併成一行的短寫
+assert.match(q.text, /^5hr 已用 7% ｜ 7d 已用 64% · \d{1,2}:\d\d 重置$/);   // 照 Claude 的樣子顯示用了多少
+assert.match(q.line, /^5hr 7% \d{1,2}:\d\d ｜ 7d 64% \d{1,2}:\d\d$/);   // 併成一行：照額度條每格寫（名字、已用、重置時間）
 assert.equal(q.note, undefined);
 assert.equal(q.low, false);
 
 // 本週過了重置時間：本週算滿、標已重置；重置時間改標在剩下的 5 小時視窗上
 q = QuotaBars.fresh(sample, now + 7300, now - 60);
-assert.match(q.text, /^5小時 已用 7% · \d\d:\d\d 重置 ｜ 本週 已重置$/);
+assert.match(q.text, /^5hr 已用 7% · \d{1,2}:\d\d 重置 ｜ 7d 已重置$/);
+assert.match(q.line, /^5hr 7% \d{1,2}:\d\d ｜ 7d 0% 已重置$/);
 assert.equal(q.bars[1].left, 1);
 assert.equal(q.bars[1].resetDone, true);
 const rows = QuotaBars.of(q, now + 7300).rows;
@@ -30,15 +31,16 @@ assert.deepEqual(rows.map(r => [r.pct, r.when]).at(-1), [0, '已重置']);   // 
 
 // 全部過了重置時間
 q = QuotaBars.fresh(sample, now + 15000, now);
-assert.equal(q.text, '5小時 已重置 ｜ 本週 已重置');
-assert.equal(q.line, '5小時 已重置 ｜ 本週 已重置');
+assert.equal(q.text, '5hr 已重置 ｜ 7d 已重置');
+assert.equal(q.line, '5hr 0% 已重置 ｜ 7d 0% 已重置');
 assert.equal(q.low, false);
 
 // 快用完：剩餘 ≤ 10% 算緊張；那個視窗一重置就不再緊張
 const tight = { text: 'x', low: true, bars: [{ label: '5小時', left: .08, reset: now + 600 }, { label: '本週', left: .5, reset: now + 86400 * 3 }] };
 assert.equal(QuotaBars.fresh(tight, now, now).low, true);
 assert.equal(QuotaBars.fresh(tight, now + 700, now).low, false);
-assert.match(QuotaBars.fresh(tight, now + 700, now).text, /本週 已用 50% · \d+\/\d+ 重置$/);
+assert.match(QuotaBars.fresh(tight, now + 700, now).text, /7d 已用 50% · (Sun|Mon|Tue|Wed|Thu|Fri|Sat)\. 重置$/);   // 7 天內：英文星期縮寫
+assert.match(QuotaBars.fresh(tight, now + 700, now).line, /7d 50% (Sun|Mon|Tue|Wed|Thu|Fri|Sat)\.$/);
 
 // 資料舊了不另標「多久前的資料」（2026-12-09 拿掉）
 assert.equal(QuotaBars.fresh(sample, now, now - 3600).note, undefined);
@@ -106,10 +108,10 @@ console.log('PASS: quota fresh (reset passed, low recompute, no stale note, used
       setQuotaStyle('text');
       setQuota('claude', { text: 'x', bars: [{ label: '本週', left: .36, reset: t + 1 }] }, t);
     });
-    assert.match(await page.locator('#quota').innerText(), /本週 64%/);
+    assert.match(await page.locator('#quota').innerText(), /7d 64%/);
     await page.waitForTimeout(1500);
     await page.evaluate(() => applyQuota('claude'));   // 等同定時器那一下
-    assert.match(await page.locator('#quota').innerText(), /本週 已重置/);
+    assert.match(await page.locator('#quota').innerText(), /7d 0% 已重置/);
 
     // 換成別的模型：外掛寫空額度（register.ts 的 NO_QUOTA），舊數字和緊張都清掉，兩種樣式都不畫東西
     for (const style of ['text', 'bars']) {
