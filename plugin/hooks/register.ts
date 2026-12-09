@@ -304,6 +304,14 @@ export function workFlavor(tool: string, input: Record<string, unknown>, failed:
   if (BUILD_CMD.test(c)) return failed ? 'buildFail' : 'buildPass'
   return ''
 }
+// 這行指令裡 commit 了幾次：「今天的成績」的 commit 數另外數，不看 workFlavor。
+// 常見的 git commit ... && git push 在 workFlavor 裡認成 push，之前 commit 就漏算了（2026-12-09）
+export function commitCount(tool: string, input: Record<string, unknown>): number {
+  const t = tool.toLowerCase()
+  if (t !== 'bash' && t !== 'powershell') return 0
+  const c = typeof input.command === 'string' ? input.command.toLowerCase() : ''
+  return c ? (c.match(new RegExp(GIT_SUB('commit').source, 'g')) ?? []).length : 0
+}
 
 // ---- 今天的成績（右鍵選單「今天的成績」）----
 // 每個工作階段寫自己的 claude-day-<sid>.json，只有這個工作階段寫它，不會跟別的工作階段搶；桌寵把今天的各份加起來。
@@ -362,11 +370,11 @@ export const register: Register = on => {
   // 今天的成績：記在記憶體裡，一輪結束時寫一次（見上面 Day）
   let book = newBook()
   const dayNow = () => bookDay(book)
-  const countTool = (tool: string, input: Record<string, unknown>, failed: boolean, flavor: string) => {
+  const countTool = (tool: string, input: Record<string, unknown>, failed: boolean, flavor: string, background: boolean) => {
     const d = dayNow()
     d.tools += 1
-    if (flavor === 'commit') d.commits += 1
-    else if (flavor === 'testPass') d.testPass += 1
+    if (!failed && !background) d.commits += commitCount(tool, input)
+    if (flavor === 'testPass') d.testPass += 1
     else if (flavor === 'testFail') d.testFail += 1
     const t = tool.toLowerCase(), p = input.file_path ?? input.notebook_path
     if (!failed && (t === 'edit' || t === 'write' || t === 'notebookedit') && typeof p === 'string' && p) {
@@ -428,14 +436,14 @@ export const register: Register = on => {
       const background = !failed && !!res && typeof res === 'object' && (!!res.backgroundTaskId || res.interrupted === true)
       let flavor = ''
       try { flavor = background ? '' : workFlavor(e.tool, input, failed) } catch {}
-      return { failed, flavor }
+      return { failed, flavor, background }
     }
     if (e.agentId) {
       subagents.set(String(e.agentId), now())
       if (isBookkeeping(e.tool)) return next(e)
       if (!mainBusy) await setState($, { pose: 'delegating', event: 'PreToolUse', tool: e.tool, ts: now() }, detail)
       const r = await next(e)
-      try { const o = outcome(r); countTool(e.tool, input, o.failed, o.flavor) } catch {}   // 子代理的工具也算進今天的成績，但她不換台詞
+      try { const o = outcome(r); countTool(e.tool, input, o.failed, o.flavor, o.background) } catch {}   // 子代理的工具也算進今天的成績，但她不換台詞
       return r
     }
     if (isBookkeeping(e.tool)) return next(e)   // 記帳類工具：她照舊做手上的事
@@ -443,8 +451,8 @@ export const register: Register = on => {
     if (e.tool.toLowerCase() === 'askuserquestion') await notify($, 'waiting')
     await setState($, { pose: poseForTool(e.tool), event: 'PreToolUse', tool: e.tool, ts: now() }, detail)
     const r = await next(e)
-    const { failed, flavor } = outcome(r)
-    try { countTool(e.tool, input, failed, flavor) } catch {}
+    const { failed, flavor, background } = outcome(r)
+    try { countTool(e.tool, input, failed, flavor, background) } catch {}
     await setState($, { pose: failed ? 'oops' : 'thinking', event: 'PostToolUse', tool: e.tool, ts: now(), ...(flavor ? { flavor } : {}) })
     return r
   })

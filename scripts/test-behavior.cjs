@@ -151,7 +151,7 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
   assert.equal(narrationOf([]), '');
   assert.equal(narrationOf([{ role: 'assistant', text: '用 TOKEN=abc123 試試' }]), '用 TOKEN=*** 試試');
   // 看工作內容換台詞：只按指令文字分類，指令本身不寫進狀態（2026-12-09）
-  const { workFlavor, mergeDay } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+  const { workFlavor, mergeDay, commitCount } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
   assert.equal(workFlavor('Bash', { command: 'npm test' }, false), 'testPass');
   assert.equal(workFlavor('Bash', { command: 'npm run test -- --watch=false' }, true), 'testFail');
   assert.equal(workFlavor('Bash', { command: 'cd x && python -m pytest -q' }, false), 'testPass');
@@ -164,6 +164,11 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
   assert.equal(workFlavor('Bash', { command: 'git status' }, false), '');
   assert.equal(workFlavor('Bash', { command: 'cat makefile.txt' }, false), '');
   assert.equal(workFlavor('Read', { command: 'npm test' }, false), '');
+  // commit 數另外數：commit 跟 push 寫在同一行時台詞說 push，commit 照樣算（2026-12-09）
+  assert.equal(commitCount('Bash', { command: "git add a && git commit -q -F - <<'EOF'\nmsg\nEOF\ngit push" }), 1);
+  assert.equal(commitCount('PowerShell', { command: 'git commit -m a; git -C x commit -m b' }), 2);
+  assert.equal(commitCount('Bash', { command: 'git log --grep commit' }), 0);
+  assert.equal(commitCount('Read', { command: 'git commit -m a' }), 0);
   {
     sid = 'stats-a'   // 新的一份 register：上面的測試在同一份裡換過工作階段，數已經攢了
     const H = {}; register((name, fn) => { H[name] = fn })
@@ -192,6 +197,9 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
     assert.deepEqual([d.turns, d.tools, d.files.length, d.commits, d.testFail, d.work, d.longest], [1, 8, 2, 1, 1, 200, 200])
     assert.ok(!JSON.stringify(d).includes('a.cs'), 'file names leaked into the day file')
     await go('prompt.submit', {})
+    await go('tool.call', { tool: 'Bash', command: 'git add . && git commit -m y && git push' })
+    assert.equal(state().flavor, 'push')
+    await go('tool.call', { tool: 'Bash', command: 'git commit -m z' }, fail)   // 沒 commit 成：不算
     await go('turn.complete', { reason: 'answer', durationMs: 400_000 })
     assert.equal(state().pose, 'proud', 'a 5-minute turn is a big job')
     await go('turn.complete', { reason: 'answer', durationMs: 20_000 })
@@ -201,7 +209,7 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
     await again['tool.call'](engine, { tool: 'Edit', file_path: 'C:\\r\\a.cs' }, async e => ({ ...e, isError: false }))
     await again['turn.complete'](engine, { reason: 'answer', durationMs: 60_000 }, async e => e)
     d = day()
-    assert.deepEqual([d.turns, d.tools, d.files.length, d.work, d.longest], [4, 9, 2, 680, 400])
+    assert.deepEqual([d.turns, d.tools, d.files.length, d.commits, d.work, d.longest], [4, 11, 2, 2, 680, 400])
     // 別天的檔案不加
     assert.equal(mergeDay({ day: '2026-12-10', turns: 1, tools: 0, work: 0, longest: 0, commits: 0, testPass: 0, testFail: 0, files: [] }, d).turns, 1)
   }
