@@ -69,10 +69,20 @@ namespace Claudia
             window = new Window { Title = title, Width = width, Height = height, MinWidth = 420, Content = web, WindowStartupLocation = WindowStartupLocation.Manual };
             // 視窗代碼有了、還沒顯示時，按滑鼠所在的顯示器放好（右鍵開設定時滑鼠就在桌寵身上）
             window.SourceInitialized += (_, __) => WindowPlacement.FitOnCursorMonitor(new WindowInteropHelper(window).Handle, width, height);
-            window.Closed += (_, __) => Closed?.Invoke();
+            // 關掉時把網頁控制元件也釋放：WPF 的 WebView2 不會跟著視窗一起釋放，不手動 Dispose 的話它的網頁程序
+            // （每個約 65 MB）一直留到程式退出，開幾次設定就留幾個（2026-12-09 實測單隻多掛 4 個）
+            window.Closed += (_, __) =>
+            {
+                closed = true;
+                try { web.Dispose(); } catch (Exception e) { Store.Log("釋放設定頁網頁控制元件出錯: " + e.Message); }
+                Closed?.Invoke();
+            };
             window.Loaded += async (_, __) =>
             {
-                await web.EnsureCoreWebView2Async(env);
+                // 網頁還沒準備好就關了視窗：控制元件已經 Dispose，這裡不能再碰它（async void 漏出異常會讓整個程式崩掉）
+                try { await web.EnsureCoreWebView2Async(env); }
+                catch (Exception e) { if (!closed) Store.Log("設定頁網頁控制元件初始化失敗: " + e.Message); return; }
+                if (closed || web.CoreWebView2 == null) return;
                 Pet.Map(web.CoreWebView2);
                 web.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                 web.CoreWebView2.WebMessageReceived += (_, e) =>
@@ -89,10 +99,11 @@ namespace Claudia
             };
         }
 
-        bool loaded; string pendingTab;
+        bool loaded, closed; string pendingTab;
         /// <summary>切到某個標籤頁（「新功能」卡片的「去看看」）；頁面還沒載入完就等載入完再切</summary>
         public void ShowTab(string tab)
         {
+            if (closed) return;
             if (!loaded || web.CoreWebView2 == null) { pendingTab = tab; return; }
             try { web.CoreWebView2.ExecuteScriptAsync($"showTab({Store.Json.Serialize(tab)})"); } catch { }
         }

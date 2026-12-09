@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -401,23 +402,56 @@ namespace Claudia
                 finally { CloseHandle(h); }
             }
 
-            /// <summary>Claude 桌面端的程序（WindowsApps\Claude_*\app\Claude.exe）；名字同樣叫 claude.exe 的 Claude Code 指令列不算</summary>
+            /// <summary>Claude 桌面端的程序（WindowsApps\Claude_*\app\Claude.exe）；名字同樣叫 claude.exe 的 Claude Code 指令列不算。
+            /// 每秒調一次（每一隻都調）：原來用 Process.GetProcessesByName，.NET Framework 每次都把全系統每個程序、每個執行緒
+            /// 建成物件再篩名字；改用 Toolhelp 快照只讀程序名。是不是桌面端按（程序編號, 父程序編號）記住，
+            /// 同一個程序不用每秒重新開控制代碼查路徑；快照裡沒有了就忘掉，編號被別的程序重用時父程序多半也不同（2026-12-09）</summary>
             public static HashSet<uint> ClaudeAppPids()
             {
                 var set = new HashSet<uint>();
-                foreach (var p in System.Diagnostics.Process.GetProcessesByName("claude"))
+                var seen = new HashSet<(uint, uint)>();
+                var snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+                if (snap == INVALID_HANDLE_VALUE) return set;
+                try
                 {
-                    try
+                    var e = new PROCESSENTRY32W { dwSize = (uint)Marshal.SizeOf(typeof(PROCESSENTRY32W)) };
+                    for (var ok = Process32FirstW(snap, ref e); ok; ok = Process32NextW(snap, ref e))
                     {
-                        var path = PathOf((uint)p.Id);
-                        if (path != null && path.IndexOf(@"\WindowsApps\Claude_", StringComparison.OrdinalIgnoreCase) >= 0
-                            && path.EndsWith(@"\app\claude.exe", StringComparison.OrdinalIgnoreCase)) set.Add((uint)p.Id);
+                        if (!string.Equals(e.szExeFile, "claude.exe", StringComparison.OrdinalIgnoreCase)) continue;
+                        var key = (e.th32ProcessID, e.th32ParentProcessID);
+                        seen.Add(key);
+                        if (!appCache.TryGetValue(key, out var isApp))
+                        {
+                            string path = null;
+                            try { path = PathOf(e.th32ProcessID); } catch { }
+                            isApp = path != null && path.IndexOf(@"\WindowsApps\Claude_", StringComparison.OrdinalIgnoreCase) >= 0
+                                && path.EndsWith(@"\app\claude.exe", StringComparison.OrdinalIgnoreCase);
+                            if (path != null) appCache[key] = isApp;   // 沒查到路徑（剛啟動、沒權限）不記，下次再查
+                        }
+                        if (isApp) set.Add(e.th32ProcessID);
                     }
-                    catch { }
-                    finally { p.Dispose(); }
                 }
+                finally { CloseHandle(snap); }
+                if (appCache.Count > seen.Count) foreach (var k in appCache.Keys.Where(k => !seen.Contains(k)).ToList()) appCache.Remove(k);
                 return set;
             }
+            static readonly Dictionary<(uint pid, uint parent), bool> appCache = new Dictionary<(uint, uint), bool>();
+
+            const uint TH32CS_SNAPPROCESS = 0x2;
+            static readonly IntPtr INVALID_HANDLE_VALUE = new IntPtr(-1);
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+            struct PROCESSENTRY32W
+            {
+                public uint dwSize, cntUsage, th32ProcessID;
+                public IntPtr th32DefaultHeapID;
+                public uint th32ModuleID, cntThreads, th32ParentProcessID;
+                public int pcPriClassBase;
+                public uint dwFlags;
+                [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string szExeFile;
+            }
+            [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr CreateToolhelp32Snapshot(uint flags, uint pid);
+            [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool Process32FirstW(IntPtr snap, ref PROCESSENTRY32W e);
+            [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool Process32NextW(IntPtr snap, ref PROCESSENTRY32W e);
 
             /// <summary>Claude 的主視窗：Chrome_WidgetWin_1、有標題、不是工具視窗，挑最大的</summary>
             public static IntPtr FindClaudeMain(HashSet<uint> pids)

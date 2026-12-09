@@ -268,7 +268,7 @@ let VIDEO_CACHE_BYTES = 48 * 1024 * 1024   // 約 25 段；點選反應 5 段預
 const videoCache = new Map()   // 影片地址 → { blob: blob 地址, bytes }，Map 的順序就是最近用過的順序（越靠後越新）
 const videoLoading = new Map()   // 影片地址 → 正在等這次讀取的 { done }
 const videoRetired = new Set()   // 已經不在快取裡、還沒釋放的 blob 地址
-let videoRaf = 0
+let videoTick = null   // 下一次看幀號的等待：{ v: 掛著 requestVideoFrameCallback 的 <video>，或 null = requestAnimationFrame, id }
 // keep：主動預讀（點選反應那幾段），沒人等也要放進快取。別的讀取讀完時如果已經沒人在等（切走了），
 // 結果就不放進快取，免得擠掉還會用的片段（2026-11-27 Codex 複審）。外殼整段讀檔案，讀盤本身省不了
 function loadVideo(url, done, fail, keep = false) {
@@ -334,12 +334,28 @@ function videoSync() {
     if (v === play || (!pageHidden && fading?.video && fading.canvas === v)) { if (v.paused) v.play().catch(() => {}) }
     else if (!v.paused) v.pause()
   }
-  if (play && !videoRaf) videoRaf = requestAnimationFrame(videoLoop)
-  if (!play && videoRaf) { cancelAnimationFrame(videoRaf); videoRaf = 0 }
+  if (play && videoTick?.v && videoTick.v !== play) videoStopWait()   // 換了 <video>：掛在舊元素上的等它出幀，舊元素停了就永遠等不到
+  if (play && !videoTick) videoWait(s, play)
+  if (!play) videoStopWait()
 }
-// 每一重新整理看一次影片播到哪一幀：到迴圈段末尾跳回開頭，到 to 就停在 to（和精靈圖的 sheetStep 同一套規則）
+// 等下一次看幀號。平時用 requestVideoFrameCallback：影片出一幀才叫一次（15–24 次/秒），不像 requestAnimationFrame
+// 跟著螢幕每秒 60–144 次（2026-12-09 實測待機時網頁程序約 9% 單核）。快到迴圈段末尾、影片結尾時改回每次重新整理都看：
+// 要在最後一幀播完前就跳（不多露一幀），影片放完了也不會再出幀
+function videoWait(s, v) {
+  const fps = s.fps || SHEET.fps
+  const end = Math.min(s.cycle ? s.cycle[1] : s.loop ? s.to : Infinity, isFinite(v.duration) ? v.duration * fps - 1.5 : Infinity)
+  if (typeof v.requestVideoFrameCallback === 'function' && (s.frame ?? 0) < end - 1)
+    videoTick = { v, id: v.requestVideoFrameCallback(videoLoop) }
+  else videoTick = { v: null, id: requestAnimationFrame(videoLoop) }
+}
+function videoStopWait() {
+  if (!videoTick) return
+  if (videoTick.v) videoTick.v.cancelVideoFrameCallback(videoTick.id); else cancelAnimationFrame(videoTick.id)
+  videoTick = null
+}
+// 看影片播到哪一幀：到迴圈段末尾跳回開頭，到 to 就停在 to（和精靈圖的 sheetStep 同一套規則）
 function videoLoop() {
-  videoRaf = 0
+  videoTick = null
   const s = sheet
   if (!s?.video || !s.img || pageHidden) return
   const v = s.canvas, fps = s.fps || SHEET.fps, t = v.currentTime * fps
@@ -349,7 +365,7 @@ function videoLoop() {
   else if (!s.loop && !s.cycle && (f >= s.to || v.ended)) { f = s.to; v.pause(); videoSeek(s, f) }
   if (f !== s.frame) { s.frame = f; auraPulse() }
   if (s.cycle && !s.cycled && s.frame >= s.cycle[0]) { s.cycled = true; s.onCycle?.() }
-  if (sheet === s && videoCanAdvance(s)) videoRaf = requestAnimationFrame(videoLoop)
+  if (sheet === s && videoCanAdvance(s)) videoWait(s, v)
   else updateAnimationTimers()
 }
 function playVideo(a, s, url, still) {
