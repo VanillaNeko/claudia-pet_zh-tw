@@ -36,6 +36,8 @@ namespace Claudia
     {
         const double IdleQuit = 300;            // 沒有回合在跑多少秒後讓指令列退出
         const string InitRequest = "cp-init";   // 我們的 initialize 請求：回覆裡有指令清單
+        const string UsageRequest = "cp-usage"; // 我們的 get_usage 請求：方案的額度，不用送訊息
+        const double UsageReask = 60;           // 至少隔多少秒才再問一次額度
 
         public static string Folder => Path.Combine(Store.Data, "chat");
 
@@ -59,6 +61,17 @@ namespace Claudia
         /// <summary>指令列的 / 指令（含技能）：名字、說明、參數提示</summary>
         public List<(string name, string description, string hint)> Commands { get; } = new List<(string, string, string)>();
         public bool Changed, SessionChanged, CommandsChanged;
+        /// <summary>指令列上次報的方案額度（額度變了它會報）；報之前是 null</summary>
+        public ChatLimits Limits { get; private set; }
+        /// <summary>這段對話佔了模型上下文多少 token（以上一次回覆為準）；0 = 不知道</summary>
+        public long ContextUsed { get; private set; }
+        public long ContextWindow { get; private set; }
+        /// <summary>額度或上下文用量變了：要推給視窗</summary>
+        public bool UsageChanged;
+        /// <summary>指令列猜的下一句（一輪結束後給，對話剛開始的幾輪不給）；"" = 沒有</summary>
+        public string Suggestion { get; private set; } = "";
+        public bool SuggestionChanged;
+        double usageAskedAt = double.NegativeInfinity;
 
         public ClaudeChat(Action wake, string sessionId)
         {
@@ -93,10 +106,37 @@ namespace Claudia
             return null;
         }
 
-        /// <summary>還沒送訊息就先啟動（拿 / 指令清單）</summary>
-        public void Warm()
+        /// <summary>還沒送訊息就先啟動（拿 / 指令清單和額度）；已經在跑就重問一次額度。t：秒</summary>
+        public void Warm(double t)
         {
-            if (process == null) Start();
+            if (process != null) { RefreshUsage(t); return; }
+            if (Start()) usageAskedAt = t;
+        }
+
+        /// <summary>
+        /// 問正在跑的指令列方案額度，最多一分鐘一次。是查詢不是呼叫模型：不花額度，別處用掉的也算得到。
+        /// 不值得為它啟動指令列，所以只在它在跑時問
+        /// </summary>
+        public void RefreshUsage(double t)
+        {
+            if (process == null || t - usageAskedAt < UsageReask) return;
+            usageAskedAt = t;
+            AskUsage();
+        }
+
+        void AskUsage() => Write(new Dictionary<string, object>
+        {
+            ["type"] = "control_request",
+            ["request_id"] = UsageRequest,
+            ["request"] = new Dictionary<string, object> { ["subtype"] = "get_usage" },
+        });
+
+        void Suggest(string text)
+        {
+            text = (text ?? "").Trim();
+            if (text == Suggestion) return;
+            Suggestion = text;
+            SuggestionChanged = true;
         }
 
         /// <summary>送一句話；指令列沒在跑就先啟動（或接上這個工作階段）</summary>
@@ -113,6 +153,7 @@ namespace Claudia
             }
             if (process == null && !Start()) return;
             Add(ChatKind.User, text);
+            Suggest("");
             Write(new Dictionary<string, object>
             {
                 ["type"] = "user",
@@ -201,6 +242,9 @@ namespace Claudia
         {
             Stop();
             Entries.Clear();
+            ContextUsed = 0;
+            UsageChanged = true;
+            Suggest("");
             SessionId = sessionId;
             SessionChanged = Changed = true;
         }
@@ -245,6 +289,7 @@ namespace Claudia
                 "--include-partial-messages", "--setting-sources", "user,project,local",
                 "--permission-prompt-tool", "stdio",
                 "--permission-mode", "auto",              // 和 VS Code 一樣：auto 模式放不過的才來問
+                "--prompt-suggestions",                   // 每輪結束後給一句建議的下一句
                 "--disallowedTools", "AskUserQuestion",   // 還沒有回答問題的介面：讓 Claude 用文字問
             };
             if (SessionId != null) { args.Add("--resume"); args.Add(SessionId); }
@@ -271,6 +316,7 @@ namespace Claudia
                     ["request_id"] = InitRequest,
                     ["request"] = new Dictionary<string, object> { ["subtype"] = "initialize" },
                 });
+                AskUsage();
                 return true;
             }
             catch (Exception e)
@@ -409,7 +455,15 @@ namespace Claudia
 
                 case "assistant":
                 {
-                    var content = J.Arr(J.Obj(e, "message"), "content");
+                    var message = J.Obj(e, "message");
+                    var use = J.Obj(message, "usage");
+                    if (!e.TryGetValue("parent_tool_use_id", out var parent) || parent == null)   // 子代理的不算
+                        if (use != null)
+                        {
+                            long used = J.Long(use, "input_tokens") + J.Long(use, "cache_creation_input_tokens") + J.Long(use, "cache_read_input_tokens");
+                            if (used > 0 && used != ContextUsed) { ContextUsed = used; UsageChanged = true; }
+                        }
+                    var content = J.Arr(message, "content");
                     if (content == null) break;
                     foreach (var b in content.OfType<Dictionary<string, object>>())
                     {
@@ -462,6 +516,12 @@ namespace Claudia
                 case "control_response":
                 {
                     var resp = J.Obj(e, "response");
+                    if (J.Str(resp, "request_id") == UsageRequest)
+                    {
+                        var limits = J.Obj(J.Obj(resp, "response"), "rate_limits");
+                        if (limits != null) { Limits = ChatLimits.FromUsage(limits, Limits); UsageChanged = true; }
+                        break;
+                    }
                     if (J.Str(resp, "request_id") != InitRequest) break;
                     var cmds = J.Arr(J.Obj(resp, "response"), "commands");
                     if (cmds == null) break;
@@ -475,7 +535,27 @@ namespace Claudia
                     break;
                 }
 
+                case "prompt_suggestion":
+                    if (turns == 0) Suggest(J.Str(e, "suggestion"));   // 新訊息送出後才到的已經過時
+                    break;
+
+                case "rate_limit_event":
+                {
+                    var info = J.Obj(e, "rate_limit_info");
+                    if (info != null) { Limits = ChatLimits.From(info, Limits); UsageChanged = true; }
+                    break;
+                }
+
                 case "result":
+                {
+                    var models = J.Obj(e, "modelUsage");
+                    if (models != null)
+                        foreach (var model in models.Values.OfType<Dictionary<string, object>>())
+                        {
+                            long window = J.Long(model, "contextWindow");
+                            if (window > 0 && window != ContextWindow) { ContextWindow = window; UsageChanged = true; }
+                        }
+                }
                     turns = Math.Max(0, turns - 1);
                     streaming = null;
                     if (turns == 0) CancelWaiting();   // 沒有東西在跑了，問題沒人回答
@@ -541,6 +621,14 @@ namespace Claudia
             d != null && d.TryGetValue(name, out var v) ? v as string : null;
         public static Dictionary<string, object> Obj(Dictionary<string, object> d, string name) =>
             d != null && d.TryGetValue(name, out var v) ? v as Dictionary<string, object> : null;
+        /// <summary>數字（JavaScriptSerializer 給 int / long / decimal / double）；不是數字 = null</summary>
+        public static double? Num(Dictionary<string, object> d, string name)
+        {
+            if (d == null || !d.TryGetValue(name, out var v) || v == null || v is string || v is bool) return null;
+            try { return Convert.ToDouble(v, System.Globalization.CultureInfo.InvariantCulture); } catch { return null; }
+        }
+        public static long Long(Dictionary<string, object> d, string name) =>
+            Num(d, name) is double n ? (long)n : 0;
         public static object[] Arr(Dictionary<string, object> d, string name) =>
             d != null && d.TryGetValue(name, out var v) ? v as object[] ?? (v as System.Collections.ArrayList)?.ToArray() : null;
     }

@@ -21,12 +21,16 @@ namespace Claudia
     sealed class ChatWindow
     {
         const double WidthDip = 480, HeightDip = 640;
+        /// <summary>視窗標題：按聊天那張工作階段卡片時，別隻桌寵靠它找到這個視窗（Pet.Leader.cs 的 FocusSession）</summary>
+        public const string Title = "跟 Claude 聊天";
         readonly Window window;
         readonly WebView2 web;
         bool closed, pageLoaded;
 
         public event Action<string> SendRequested, OpenRequested, DeleteRequested;
         public event Action StopRequested, NewChatRequested, HistoryRequested, Ready, Closed;
+        /// <summary>視窗到了前面（開啟、點了、切過來）</summary>
+        public event Action Activated;
         public event Action<int, bool> PermissionAnswered;
 
         public bool IsReady { get; private set; }
@@ -35,7 +39,7 @@ namespace Claudia
         public ChatWindow(CoreWebView2Environment env)
         {
             web = new WebView2();
-            window = new Window { Title = "跟 Claude 聊天", Width = WidthDip, Height = HeightDip, MinWidth = 320, MinHeight = 300, Content = web, WindowStartupLocation = WindowStartupLocation.Manual };
+            window = new Window { Title = Title, Width = WidthDip, Height = HeightDip, MinWidth = 320, MinHeight = 300, Content = web, WindowStartupLocation = WindowStartupLocation.Manual };
             try { window.Icon = BitmapFrame.Create(new Uri(Path.Combine(Store.Install, "AppIcon.ico"))); } catch { }
             window.SourceInitialized += (_, __) =>
             {
@@ -49,7 +53,7 @@ namespace Claudia
                 try { web.Dispose(); } catch (Exception e) { Store.Log("釋放聊天視窗網頁控制元件出錯: " + e.Message); }
                 Closed?.Invoke();
             };
-            window.Activated += (_, __) => Post(new Dictionary<string, object> { ["type"] = "focus" });
+            window.Activated += (_, __) => { Post(new Dictionary<string, object> { ["type"] = "focus" }); Activated?.Invoke(); };
             window.Loaded += async (_, __) =>
             {
                 try { await web.EnsureCoreWebView2Async(env); }
@@ -101,6 +105,46 @@ namespace Claudia
                 ["items"] = items.Select(i => new Dictionary<string, object> { ["id"] = i.id, ["title"] = i.title, ["when"] = i.when.ToString("yyyy-MM-dd HH:mm") }).ToArray(),
                 ["current"] = current,
             });
+
+        /// <summary>
+        /// 輸入框的底色照比較緊的那個額度窗口剩多少填滿；滑鼠停在上面列出兩個窗口和上下文用量。
+        /// 指令列報額度之前不填
+        /// </summary>
+        public void SetUsage(ChatLimits limits, long contextUsed, long contextWindow)
+        {
+            var lines = new List<string>();
+            if (limits?.FiveHour != null) lines.Add("5 小時額度：" + Describe(limits.FiveHour));
+            if (limits?.SevenDay != null) lines.Add("每週額度：" + Describe(limits.SevenDay));
+            if (contextUsed > 0) lines.Add("上下文：" + Tokens(contextUsed) + (contextWindow > 0 ? " / " + Tokens(contextWindow) : ""));
+            var message = new Dictionary<string, object> { ["type"] = "usage", ["tip"] = string.Join("\n", lines) };
+            var tight = limits?.Tighter;
+            if (tight != null)
+            {
+                message["left"] = Math.Round(1 - tight.Used, 3);
+                // 用完了：空的輸入框看起來像沒讀到，所以提示文字直接說，並說什麼時候恢復
+                if (limits.Rejected || tight.Used >= 1)
+                    message["out"] = "額度用完了" + (tight.Resets is DateTimeOffset at ? "，" + When(at) + " 重置" : "");
+            }
+            Post(message);
+        }
+
+        static string Describe(ChatWindowUse use) =>
+            $"用了 {Math.Round(use.Used * 100)}%" + (use.Resets is DateTimeOffset at ? "，" + When(at) + " 重置" : "");
+
+        static string When(DateTimeOffset at)
+        {
+            var local = at.ToLocalTime();
+            var zh = System.Globalization.CultureInfo.GetCultureInfo("zh-TW");
+            return local.Date == DateTime.Today ? local.ToString("HH:mm", zh) : local.ToString("M/d（ddd）HH:mm", zh);
+        }
+
+        static string Tokens(long n) =>
+            n >= 1000000 ? (n / 1e6).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "M"
+            : n >= 1000 ? (n / 1e3).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "k"
+            : n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>指令列建議的下一句，顯示成輸入框的提示文字（"" = 沒有）</summary>
+        public void SetSuggestion(string text) => Post(new Dictionary<string, object> { ["type"] = "suggest", ["text"] = text ?? "" });
 
         public void SetBusy(bool busy, string status) =>
             Post(new Dictionary<string, object> { ["type"] = "busy", ["on"] = busy, ["text"] = status });

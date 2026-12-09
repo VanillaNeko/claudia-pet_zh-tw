@@ -47,14 +47,16 @@ namespace Claudia
             try { output.Write(bytes, 0, bytes.Length); output.Flush(); } catch { }
         }
 
-        /// <summary>把宿主的視窗叫到前面。沒找到（程序沒了、程式名對不上、沒有看得見的視窗）返回 false</summary>
-        public static bool Focus(int host, string hostExe, string project)
+        /// <summary>把宿主的視窗叫到前面。沒找到（程序沒了、程式名對不上、沒有看得見的視窗）返回 false。
+        /// exactTitle：只認標題正好是它的視窗（別隻桌寵的聊天視窗），找不到就算沒找到，不退而求其次</summary>
+        public static bool Focus(int host, string hostExe, string project, string exactTitle = null)
         {
             if (host <= 0) return false;
             var procs = Processes();
             if (!procs.TryGetValue(host, out var p)) return false;
             if (!string.IsNullOrEmpty(hostExe) && !string.Equals(p.exe, hostExe, StringComparison.OrdinalIgnoreCase)) return false;
-            var h = Pick(TopWindows().Where(w => w.Pid == host).ToList(), project);
+            var wins = TopWindows().Where(w => w.Pid == host).ToList();
+            var h = exactTitle != null ? wins.FirstOrDefault(w => w.Title == exactTitle).Handle : Pick(wins, project);
             if (h == IntPtr.Zero) return false;
             if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
             if (!SetForegroundWindow(h) || GetForegroundWindow() != h)

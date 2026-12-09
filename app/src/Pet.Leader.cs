@@ -164,6 +164,8 @@ namespace Claudia
             string Text(string key) => st != null && st.TryGetValue(key, out var v) ? v as string : null;
             var host = 0;
             try { if (st != null && st.TryGetValue("host", out var h) && h != null) host = Convert.ToInt32(h); } catch { }
+            // 宿主是 claudia-pet 自己：是某一隻開的「跟 Claude 聊天」，切到聊天視窗，別切到桌寵視窗（Pet.Chat.cs）
+            if (host > 0 && string.Equals(Text("hostExe"), "claudia-pet.exe", StringComparison.OrdinalIgnoreCase)) { FocusChat(host); return; }
             var ok = false;
             try { ok = SessionWindow.Focus(host, Text("hostExe"), Text("project")); }
             catch (Exception e) { Store.Log("切到工作階段視窗出錯: " + e.Message); }

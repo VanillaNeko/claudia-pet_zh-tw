@@ -60,21 +60,39 @@ namespace Claudia
             {
                 if (chat == null) return;
                 chat.CommandsChanged = chat.Commands.Count > 0;
+                chat.UsageChanged = chat.SuggestionChanged = true;
                 foreach (var e in chat.Entries) e.Dirty = true;
                 chat.Changed = true;
                 chatBusyShown = !chat.Busy;   // 狀態重送一遍
                 ChatTick();
             };
+            w.Activated += () => { chat?.RefreshUsage(chatClock.Elapsed.TotalSeconds); WakeChat(); };   // 別處用掉的額度
             w.Closed += () => { if (chatWindow == w) chatWindow = null; ChatTick(); };
             chatWindow = w;
             w.Show();
-            chat.Warm();   // 先拿 / 指令清單，第一句也回得快
+            chat.Warm(chatClock.Elapsed.TotalSeconds);   // 先拿 / 指令清單和額度，第一句也回得快
             if (chatTimer == null)
             {
                 chatTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
                 chatTimer.Tick += (_, __) => ChatTick();
             }
             chatTimer.Start();
+        }
+
+        /// <summary>按了聊天那張工作階段卡片：host 是開聊天的那隻桌寵的程序。
+        /// 是自己就把視窗叫出來（關了但 Claude 還在回答的，重新開視窗接著看）；是別隻就按標題找它的聊天視窗</summary>
+        void FocusChat(int host)
+        {
+            if (host == Process.GetCurrentProcess().Id)
+            {
+                if (chat != null) OpenChat();
+                else Js($"say({Q("那段聊天已經結束了，雙擊額度可以再開")})");
+                return;
+            }
+            var ok = false;
+            try { ok = SessionWindow.Focus(host, "claudia-pet.exe", null, ChatWindow.Title); }
+            catch (Exception e) { Store.Log("切到聊天視窗出錯: " + e.Message); }
+            if (!ok) Js($"say({Q("那隻的聊天視窗關掉了")})");
         }
 
         bool TakeChatLock()
@@ -110,6 +128,8 @@ namespace Claudia
                 if (!chatWindow.IsReady) return;
                 var w = chatWindow;
                 if (chat.CommandsChanged) { chat.CommandsChanged = false; w.SetCommands(chat.Commands); }
+                if (chat.UsageChanged) { chat.UsageChanged = false; w.SetUsage(chat.Limits, chat.ContextUsed, chat.ContextWindow); }
+                if (chat.SuggestionChanged) { chat.SuggestionChanged = false; w.SetSuggestion(chat.Suggestion); }
                 if (!chat.Changed) return;
                 chat.Changed = false;
                 if (chatCleared) { chatCleared = false; w.Clear(); }
