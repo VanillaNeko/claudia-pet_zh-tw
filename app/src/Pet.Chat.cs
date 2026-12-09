@@ -42,6 +42,7 @@ namespace Claudia
             w.StopRequested += () => chat?.Interrupt();
             w.NewChatRequested += () => { chat?.NewChat(); chatCleared = true; ChatTick(); };
             w.PermissionAnswered += (id, allow) => { chat?.Answer(id, allow); ChatTick(); };
+            w.ModelRequested += value => { chat?.SetModel(value); ChatTick(); };
             w.HistoryRequested += () => w.ShowHistory(ChatTranscript.List(ClaudeChat.Folder), chat?.SessionId);
             w.DeleteRequested += id =>
             {
@@ -60,7 +61,7 @@ namespace Claudia
             {
                 if (chat == null) return;
                 chat.CommandsChanged = chat.Commands.Count > 0;
-                chat.UsageChanged = chat.SuggestionChanged = true;
+                chat.UsageChanged = chat.SuggestionChanged = chat.ModelsChanged = true;
                 foreach (var e in chat.Entries) e.Dirty = true;
                 chat.Changed = true;
                 chatBusyShown = !chat.Busy;   // 狀態重送一遍
@@ -129,6 +130,11 @@ namespace Claudia
                 var w = chatWindow;
                 if (chat.CommandsChanged) { chat.CommandsChanged = false; w.SetCommands(chat.Commands); }
                 if (chat.UsageChanged) { chat.UsageChanged = false; w.SetUsage(chat.Limits, chat.ContextUsed, chat.ContextWindow); }
+                if (chat.ModelsChanged)
+                {
+                    chat.ModelsChanged = false;
+                    w.SetModels(chat.Models, chat.Model, chat.ActiveModel, chat.ActiveModel == null ? null : chat.ModelName(chat.ActiveModel));
+                }
                 if (chat.SuggestionChanged) { chat.SuggestionChanged = false; w.SetSuggestion(chat.Suggestion); }
                 if (!chat.Changed) return;
                 chat.Changed = false;

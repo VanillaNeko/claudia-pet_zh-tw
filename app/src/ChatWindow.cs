@@ -27,7 +27,7 @@ namespace Claudia
         readonly WebView2 web;
         bool closed, pageLoaded;
 
-        public event Action<string> SendRequested, OpenRequested, DeleteRequested;
+        public event Action<string> SendRequested, OpenRequested, DeleteRequested, ModelRequested;
         public event Action StopRequested, NewChatRequested, HistoryRequested, Ready, Closed;
         /// <summary>視窗到了前面（開啟、點了、切過來）</summary>
         public event Action Activated;
@@ -96,6 +96,20 @@ namespace Claudia
             {
                 ["type"] = "commands",
                 ["items"] = commands.Select(c => new Dictionary<string, object> { ["name"] = c.name, ["description"] = c.description, ["hint"] = c.hint }).ToArray(),
+            });
+
+        /// <summary>模型選單：selected 是使用者選的（null = 跟著 Claude Code 設定），active 是實際在用的 id（顯示在第一項和提示裡）</summary>
+        public void SetModels(IEnumerable<ChatModel> models, string selected, string active, string activeName) =>
+            Post(new Dictionary<string, object>
+            {
+                ["type"] = "models",
+                ["items"] = models.Select(m => new Dictionary<string, object>
+                {
+                    ["value"] = m.Value, ["name"] = m.Name, ["description"] = m.Description, ["overflow"] = m.Overflow,
+                }).ToArray(),
+                ["selected"] = selected ?? "",
+                ["active"] = active ?? "",
+                ["activeName"] = activeName ?? "",
             });
 
         public void ShowHistory(IEnumerable<(string id, string title, DateTime when)> items, string current) =>
@@ -186,6 +200,7 @@ namespace Claudia
                     case "link": OpenExternal(J.Str(m, "href") ?? ""); break;
                     case "open": OpenRequested?.Invoke(J.Str(m, "id") ?? ""); break;
                     case "delete": DeleteRequested?.Invoke(J.Str(m, "id") ?? ""); break;
+                    case "model": ModelRequested?.Invoke(J.Str(m, "value") ?? ""); break;
                     case "drop":
                         var paths = new List<string>();
                         if (args.AdditionalObjects != null)

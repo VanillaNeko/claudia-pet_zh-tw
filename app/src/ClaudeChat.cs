@@ -25,6 +25,13 @@ namespace Claudia
 
     enum ChatKind { User, Assistant, Step, Permission, Error, Info }
 
+    /// <summary>指令列 initialize 回的一個模型</summary>
+    sealed class ChatModel
+    {
+        public string Value, Resolved, Name, Description;
+        public bool Overflow;
+    }
+
     /// <summary>
     /// 和 Claude 聊天：底下跑 Claude Code 指令列（stream-json 模式，和 VS Code 擴充功能一樣的跑法），
     /// 讀使用者自己的設定、CLAUDE.md、記憶、技能、MCP，工作目錄是資料目錄下的 chat 資料夾。
@@ -38,8 +45,11 @@ namespace Claudia
         const string InitRequest = "cp-init";   // 我們的 initialize 請求：回覆裡有指令清單
         const string UsageRequest = "cp-usage"; // 我們的 get_usage 請求：方案的額度，不用送訊息
         const double UsageReask = 60;           // 至少隔多少秒才再問一次額度
+        const string ModelRequest = "cp-model"; // 我們的 set_model 請求：回覆裡是換上的模型
 
         public static string Folder => Path.Combine(Store.Data, "chat");
+        /// <summary>選的模型存在這裡：所有桌寵共用（同時只有一隻在聊，不會互相蓋掉）</summary>
+        static string ModelFile => Path.Combine(Store.Data, "chat.json");
 
         readonly Action wake;
         readonly ConcurrentQueue<(int run, string line)> lines = new ConcurrentQueue<(int, string)>();   // line == null：那次的程序結束了
@@ -73,10 +83,77 @@ namespace Claudia
         public bool SuggestionChanged;
         double usageAskedAt = double.NegativeInfinity;
 
+        /// <summary>指令列能用的模型（initialize 回的）：value 是給 --model / set_model 的名字，overflow = 收在「其他版本」的舊模型</summary>
+        public List<ChatModel> Models { get; } = new List<ChatModel>();
+        /// <summary>
+        /// 使用者選的模型（Models 的 value）；null = 不指定，跟著 Claude Code 自己的設定（settings.json 的 model、環境變數）。
+        /// 指令列的 set_model "default" 是帳號預設、不是設定檔的，所以「跟著設定」要不帶 --model 重新啟動
+        /// </summary>
+        public string Model { get; private set; }
+        /// <summary>實際在用的模型 id（init、回覆、set_model 報的）；還不知道 = null</summary>
+        public string ActiveModel { get; private set; }
+        public bool ModelsChanged;
+        string modelAsked;                       // set_model 送出去還沒回的那個（出錯時退回 Model）
+        string modelBefore;
+        bool restartWhenIdle;                    // 換回「跟著設定」：這一輪結束、沒人在等時讓指令列退出，下一句不帶 --model 接上
+
         public ClaudeChat(Action wake, string sessionId)
         {
             this.wake = wake;
             SessionId = sessionId;
+            try { Model = J.Str(Store.ReadJson(ModelFile), "model"); } catch { }
+            if (string.IsNullOrWhiteSpace(Model)) Model = null;
+        }
+
+        /// <summary>
+        /// 換模型：指令列在跑就用 set_model 當場換（這一輪還在跑的話從下一輪起），沒在跑就下次啟動時帶 --model。
+        /// model 是 null / "" = 跟著 Claude Code 設定
+        /// </summary>
+        public void SetModel(string model)
+        {
+            if (string.IsNullOrWhiteSpace(model)) model = null;
+            if (model == Model) return;
+            var before = Model;
+            Model = model;
+            SaveModel();
+            ModelsChanged = true;
+            if (model == null)
+            {
+                restartWhenIdle = process != null;
+                ActiveModel = null;   // 重新啟動後 init 才報設定給的是哪個
+                Add(ChatKind.Info, "改回跟著 Claude Code 的設定" + (restartWhenIdle ? "：下一句起生效" : ""));
+                return;
+            }
+            restartWhenIdle = false;
+            if (process == null) { Add(ChatKind.Info, "改用 " + ModelName(model)); return; }
+            modelAsked = model; modelBefore = before;
+            Write(new Dictionary<string, object>
+            {
+                ["type"] = "control_request",
+                ["request_id"] = ModelRequest,
+                ["request"] = new Dictionary<string, object> { ["subtype"] = "set_model", ["model"] = model },
+            });
+        }
+
+        void SaveModel()
+        {
+            try { Store.WriteJson(ModelFile, new Dictionary<string, object> { ["model"] = Model }); }
+            catch (Exception e) { Store.Log("聊天：儲存模型選擇失敗: " + e.Message); }
+        }
+
+        /// <summary>選單上的名字：Models 裡有就用它的，不然原樣</summary>
+        public string ModelName(string value)
+        {
+            if (value == "default") return "帳號預設";
+            var m = Models.Find(x => x.Value == value) ?? Models.Find(x => x.Resolved == value && x.Value != "default");
+            return m?.Name ?? value;
+        }
+
+        void Active(string model)
+        {
+            if (string.IsNullOrEmpty(model) || model == ActiveModel) return;
+            ActiveModel = model;
+            ModelsChanged = true;
         }
 
         // ---------------- 找指令列 ----------------
@@ -268,6 +345,7 @@ namespace Claudia
                 if (item.line == null) { Ended(); continue; }
                 try { Handle(item.line); } catch (Exception e) { Store.Log("聊天：處理輸出出錯: " + e.Message); }
             }
+            if (restartWhenIdle && process != null && !Busy && !Waiting) Stop();
             if (Busy || Waiting || double.IsPositiveInfinity(quietSince)) quietSince = t;
             else if (process != null && t - quietSince > IdleQuit) Stop();
         }
@@ -293,6 +371,8 @@ namespace Claudia
                 "--disallowedTools", "AskUserQuestion",   // 還沒有回答問題的介面：讓 Claude 用文字問
             };
             if (SessionId != null) { args.Add("--resume"); args.Add(SessionId); }
+            if (Model != null) { args.Add("--model"); args.Add(Model); }
+            restartWhenIdle = false;
             var psi = Launch(cli, string.Join(" ", args.Select(a => a.IndexOf(' ') >= 0 ? "\"" + a + "\"" : a)));
             psi.UseShellExecute = false;
             psi.CreateNoWindow = true;
@@ -433,11 +513,13 @@ namespace Claudia
             switch (J.Str(e, "type"))
             {
                 case "system":
-                    if (J.Str(e, "subtype") == "init" && J.Str(e, "session_id") is string id && id != SessionId)
+                    if (J.Str(e, "subtype") != "init") break;
+                    if (J.Str(e, "session_id") is string id && id != SessionId)
                     {
                         SessionId = id;
                         SessionChanged = true;
                     }
+                    Active(J.Str(e, "model"));
                     break;
 
                 case "stream_event":
@@ -458,11 +540,14 @@ namespace Claudia
                     var message = J.Obj(e, "message");
                     var use = J.Obj(message, "usage");
                     if (!e.TryGetValue("parent_tool_use_id", out var parent) || parent == null)   // 子代理的不算
+                    {
+                        if (J.Str(message, "model") is string replied && replied.StartsWith("claude", StringComparison.Ordinal)) Active(replied);
                         if (use != null)
                         {
                             long used = J.Long(use, "input_tokens") + J.Long(use, "cache_creation_input_tokens") + J.Long(use, "cache_read_input_tokens");
                             if (used > 0 && used != ContextUsed) { ContextUsed = used; UsageChanged = true; }
                         }
+                    }
                     var content = J.Arr(message, "content");
                     if (content == null) break;
                     foreach (var b in content.OfType<Dictionary<string, object>>())
@@ -522,8 +607,42 @@ namespace Claudia
                         if (limits != null) { Limits = ChatLimits.FromUsage(limits, Limits); UsageChanged = true; }
                         break;
                     }
+                    if (J.Str(resp, "request_id") == ModelRequest)
+                    {
+                        if (J.Str(resp, "subtype") == "success")
+                        {
+                            Active(J.Str(J.Obj(resp, "response"), "model"));
+                            if (modelAsked != null) Add(ChatKind.Info, "改用 " + ModelName(modelAsked) + (Busy ? "：下一輪起生效" : ""));
+                        }
+                        else if (modelAsked != null && modelAsked == Model)
+                        {
+                            Add(ChatKind.Error, "沒能換成 " + ModelName(modelAsked) + "：" + (J.Str(resp, "error") ?? "指令列不接受"));
+                            Model = modelBefore;
+                            SaveModel();
+                            ModelsChanged = true;
+                        }
+                        modelAsked = null;
+                        break;
+                    }
                     if (J.Str(resp, "request_id") != InitRequest) break;
-                    var cmds = J.Arr(J.Obj(resp, "response"), "commands");
+                    var init = J.Obj(resp, "response");
+                    var models = J.Arr(init, "models");
+                    if (models != null)
+                    {
+                        Models.Clear();
+                        foreach (var m in models.OfType<Dictionary<string, object>>())
+                            if (J.Str(m, "value") is string value && value.Length > 0)
+                                Models.Add(new ChatModel
+                                {
+                                    Value = value,
+                                    Resolved = J.Str(m, "resolvedModel") ?? value,
+                                    Name = J.Str(m, "displayName") ?? value,
+                                    Description = J.Str(m, "description") ?? "",
+                                    Overflow = m.TryGetValue("overflow", out var o) && o is bool ob && ob,
+                                });
+                        ModelsChanged = true;
+                    }
+                    var cmds = J.Arr(init, "commands");
                     if (cmds == null) break;
                     Commands.Clear();
                     foreach (var c in cmds.OfType<Dictionary<string, object>>())
