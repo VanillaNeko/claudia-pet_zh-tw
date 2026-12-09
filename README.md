@@ -14,10 +14,11 @@ claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/
 - 工作階段卡片顯示專案資料夾名，按一下切到那個視窗
 - 名牌下的電腦負載（CPU / 記憶體 / 系統碟 / 網路）和「額度墊底」
 - 多顯示器之間拖曳、設定視窗在副螢幕上開啟的修正
+- 雙擊額度 / 電腦負載開啟「跟 Claude 聊天」視窗（移植自 [DeskShardling](https://github.com/ifchen0/DeskShardling)）
 
 本倉庫沒有自己的釋出包，所以關掉了檢查更新（不然會提示去下載上游的簡體版）。翻譯和上面這些功能的問題到本倉庫反饋，其他問題請以上游倉庫為準。
 
-上游 claudia-pet 基於 [CrossPet](https://github.com/lokicorvus/crosspet)（lokicorvus）修改而來，並參考了 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet)（PC2005-cloud）。程式碼、立繪、圖示各自的來源和授權寫在本文末尾的「來源與授權」和 [NOTICE.md](NOTICE.md) 裡。這是非官方同人專案，與 Anthropic 無關。
+上游 claudia-pet 基於 [CrossPet](https://github.com/lokicorvus/crosspet)（lokicorvus）修改而來，並參考了 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet)（PC2005-cloud）。本倉庫的聊天視窗移植自 [DeskShardling](https://github.com/ifchen0/DeskShardling)（ifchen0）。程式碼、立繪、圖示各自的來源和授權寫在本文末尾的「來源與授權」和 [NOTICE.md](NOTICE.md) 裡。這是非官方同人專案，與 Anthropic 無關。
 
 ## 她會做什麼
 
@@ -25,6 +26,7 @@ claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/
 - **也可以貼在 Claude 視窗裡**：在 Claude 視窗上方一層，不置頂，別的視窗能蓋住她；視窗挪到哪她跟到哪，Claude 最小化時她跟著藏起來。
 - **能多開**：最多同時開 5 隻，每一隻可以選待在桌面上還是 Claude 視窗裡，各有各的名字、大小和位置，閒著時各做各的動作（見下文「執行方式」「待在哪和多開」）。
 - **跟著 Claude Code 工作**：你發訊息、她思考、讀檔案、寫程式碼、跑指令、上網查、派子任務、壓縮上下文、等你回答、完成、出錯，各有一套動作和台詞。好幾個 Code 工作階段同時工作時，她身邊會出現每個工作階段的小卡片，下面寫著專案資料夾的名字；按一下卡片就切到那個工作階段所在的視窗（VS Code、Windows Terminal、Claude 桌面端等）。氣泡裡還會說一句 Claude 正在做什麼（「讀 Pet.cs」「改 index.html」或指令的說明），可以在設定裡關掉。測試、建置跑完、commit 或 push 之後，她會說一句對應的話（「測試紅了…」「推上去了！」）；一輪跑了 3 分鐘以上，完成時會說花了多久。
+- **跟 Claude 聊天**：雙擊名牌下的額度或電腦負載，開一個小聊天視窗，底下跑 Claude Code，讀得到你的設定、記憶、技能和 MCP，不用開編輯器（見下文「跟 Claude 聊天」）。
 - **顯示額度**：名牌下面顯示 Claude 的 5 小時 / 每週剩餘額度，可選文字或額度條。
 - **電腦負載**（預設關）：額度下面兩行：CPU / 記憶體使用量，系統碟 / 網路，樣式跟著額度顯示。系統碟是 Windows 所在實體磁碟的使用時間（I/O 忙碌程度），和工作管理員「磁碟」那欄一樣，不是容量；網路是實體網卡每秒的下載 / 上傳量加總（例如 ↓1.2MB ↑85KB），只顯示數字。兩者讀 Windows 效能計數器，讀不到的機器上那一格不顯示。CPU 是整機負載、2 秒平均，和工作管理員的「CPU」接近（工作管理員按頻率算，仍可能差幾 %）。另可開「電腦很忙時說一聲」：CPU 持續 90% 以上超過 10 秒、她又閒著時說一句，10 分鐘最多一次。兩個都關時不取樣。
 - **可以拖、可以扔**：按住拖曳時帶彈性地跟著滑鼠，快速鬆手能把她扔出去，碰到視窗邊會反彈，落地時 Q 彈一下（落得越快壓得越深）、再滑一段。
@@ -37,6 +39,7 @@ claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/
 | 操作 | 效果 |
 |---|---|
 | 左鍵按一下 | 摸摸頭。先輕輕 Q 彈一下，再演「被摸頭」；生氣時按一下就是在哄她（見下文「情緒」）；睡著時按一下會把她叫醒 |
+| 雙擊名牌下的額度或電腦負載 | 開啟「跟 Claude 聊天」視窗（見下文）；已經開著就切到前面。在這一塊上按一下不摸頭 |
 | 按住左鍵拖曳 | 帶彈性地跟著滑鼠走。待在 Claude 視窗裡時只能在視窗裡活動，拖到視窗外鬆手會被推回來；待在桌面上時可以拖到另一塊顯示器 |
 | 拖曳中快速鬆手 | 把她扔出去：按鬆手時的速度飛，受重力下落，碰到視窗邊反彈，落地後橫向滑行減速 |
 | 拖曳中輕輕鬆手 | 停在當前位置 |
@@ -70,6 +73,21 @@ claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/
 - **每隻平級**：右鍵選單都一樣，「退出」只讓這一隻走；排在後面的往前補，「第幾隻」跟著變。最後一隻也走了，程式才結束。
 
 系統匣圖示、系統通知和隱藏快速鍵是整個程式的，由其中一隻代管（看不出是哪隻）。代管的那隻走了，名單上的下一隻馬上接手；它要是意外崩潰，也是下一隻接手，並把崩潰的那隻重新叫出來。按快速鍵是全部一起藏、一起出來；系統匣選單裡的「全部退出」讓大家一起走，下次開啟時一起回來。「跟著 Claude」執行時 Claude 關掉，大家也一起走，下次一起回來。快速鍵、系統通知、滑鼠穿透和「待在桌面上時」的設定所有桌寵共用。
+
+## 跟 Claude 聊天
+
+雙擊名牌下的額度或電腦負載（整塊都算，有「額度墊底」時連深色底的邊距也算），在滑鼠所在的顯示器上開一個聊天視窗。額度和電腦負載都沒顯示時，這一塊不存在，就開不了。
+
+底下跑的是 Claude Code 指令列（`claude`，依序在 `PATH`、`%USERPROFILE%\.local\bin`、`%APPDATA%\npm` 找），跑法和 VS Code 擴充功能一樣，所以讀得到你的使用者設定、`CLAUDE.md`、記憶、技能、MCP 伺服器和連接器，也能動本機的任何檔案。用 auto 權限模式：auto 模式放不過的動作會出一張卡片，按「允許」或「拒絕」。工作目錄是 `%USERPROFILE%\.claudia\chat`。
+
+- Claude 的回覆照 Markdown 顯示；原始 HTML 只顯示成文字，連結只開 http(s) 網址，在預設瀏覽器裡開。
+- Enter 送出，Shift+Enter 換行，注音選字時按 Enter 不會送出；Esc 停止正在跑的回合。把檔案拖進視窗會加上它的路徑。打 `/` 列出指令列的指令和技能；`/login` 會另開一個視窗跑 `claude auth login`。
+- 時鐘按鈕列出之前的對話，從 Claude Code 自己存的記錄（`~/.claude/projects/`）讀；滑過一條可以丟到資源回收筒（正在用的那段不行）。+ 按鈕開新對話。每次開視窗都是新對話（Claude 還在回答上一段時除外），要接著之前的從歷史裡挑。
+- 視窗跟著 Windows 的應用程式深淺色。
+- 聊天也是一個 Claude Code 工作階段，接了外掛的話，Claude 回答時她會跟著做工作動作，身邊也會多一張專案名為 `chat` 的工作階段卡片。
+- 多開時同時只有一隻能開聊天視窗；別隻雙擊時她會說聊天開在另一隻那邊。
+
+花費：聊天視窗（WebView2）只在開著時存在。關掉視窗時指令列跟著退出；Claude 還在回答的話，等這一輪跑完再退。對話和其他 Claude Code 工作階段一樣送到 Anthropic、算進你的額度；記錄留在這台電腦上，不會出現在 claude.ai 的對話清單裡。
 
 ## 動作一覽和觸發方式
 
@@ -195,7 +213,7 @@ pwsh -NoProfile -File scripts/uninstall.ps1
 
 ### 不聯網
 
-- claudia-pet 不向任何模型 API 發請求，動作和台詞都是預設的。
+- claudia-pet 自己不向任何模型 API 發請求，動作和台詞都是預設的。唯一的例外是「跟 Claude 聊天」：你在聊天視窗送出訊息時，由 Claude Code 指令列把對話送到 Anthropic，和你平常用 Claude Code 一樣。不開聊天視窗就不會啟動指令列。
 - 上游版本會一天最多一次向 GitHub 查最新版本號；本倉庫沒有自己的釋出包，這個檢查更新已經關掉，所以執行時不會主動聯網（只有建置時會下載 WebView2 SDK）。
 
 ### Claude Code 外掛寫了什麼
@@ -226,6 +244,7 @@ pwsh -NoProfile -File scripts/uninstall.ps1
 - 「待在 Claude 視窗裡」只認 Claude 桌面端的視窗。
 - 多顯示器只在 100% 和 200% 縮放混用的環境下用過，其他縮放比例沒有驗證。
 - 按工作階段卡片切視窗時，Windows Terminal 只能切到視窗，切不到分頁。
+- 「跟 Claude 聊天」還在試做：沒有額度條、下一句建議和 `/mcp` 面板；按聊天那張工作階段卡片不會切到聊天視窗；Claude 用 AskUserQuestion 問的問題改成用文字問。
 
 ## 來源與授權
 
@@ -244,10 +263,11 @@ claudia-pet 不是從零寫的，下面這些部分來自別人的作品，請�
 | 動畫動作（待機、思考、寫東西、敲指令、整理記憶、睡覺、開心、吃驚、被摸頭、不耐煩、再見、哼歌、伸懶腰、打哈欠、六個節日，以及被拎起來、閒置小動作、才藝、玩耍、吃喝、時令、偷吃零食、餘額錢袋和走路，`characters/claude/anim/`） | 作者 hunmer，來源 [hunmer/aboutme-pets](https://github.com/hunmer/aboutme-pets)（`pets/claude` 動作包）；以 CrossPet 的 Claude 娘為基準 AI 生成並摳像轉換，原樣使用 | CC BY-NC-SA 4.0，作者在 [hunmer/aboutme-pets#1](https://github.com/hunmer/aboutme-pets/issues/1) 書面授權；見 [NOTICE.md](NOTICE.md) |
 | 軟體圖示（claudia 抱 Clawd） | 以 CrossPet 原圖示中的 Claude 娘頭像、CrossPet 立繪 `characters/claude/clawd.webp` 為參考，在 OpenAI Codex 中用其內建 image_gen 工具編輯生成，之後只做了格式和尺寸轉換 | 作為上述素材的衍生作品，沿用 CC BY-NC-SA 4.0；完整提示詞見 [icon/README.md](icon/README.md) |
 | Clawd（立繪和圖示裡的橙色畫素螃蟹玩偶） | Anthropic 為 Claude Code 使用的形象 | 相關權利歸 Anthropic 所有，本專案只作同人致敬，不對其主張任何權利 |
+| 「跟 Claude 聊天」視窗（`app/src/ClaudeChat.cs`、`ChatWindow.cs`、`ChatTranscript.cs`、`Pet.Chat.cs`、`web/chat.html`）：跑 Claude Code 指令列的 stream-json 協定、權限卡片、/ 指令、從記錄讀歷史 | 移植自 [DeskShardling](https://github.com/ifchen0/DeskShardling) 1.9.1（提交 `f54aa57`）的 chat 功能，作者 ifchen0；改寫成 .NET Framework 4.8 + WPF，介面翻成繁中，Markdown 改在頁面裡轉 | 經作者同意移植；見 [NOTICE.md](NOTICE.md) |
 | WebView2 SDK | 建置時從 nuget.org 下載的 `Microsoft.Web.WebView2` 1.0.3537.50，不放在倉庫裡 | 按微軟該包的許可 |
 
 - **CC BY-NC-SA 4.0** 意思是：可以轉載和改編，但要署名、**不能商用**，改編後的素材也要用同樣的協議釋出。
-- 「Claude」和 Clawd 相關權利歸 Anthropic 所有。claudia-pet 是非官方同人專案，沒有獲得 Anthropic、CrossPet 或 dsh-pet 作者的官方背書。
+- 「Claude」和 Clawd 相關權利歸 Anthropic 所有。claudia-pet 是非官方同人專案，沒有獲得 Anthropic、CrossPet、dsh-pet 或 DeskShardling 作者的官方背書。
 - 如果你是相關作品的作者，對這裡的使用方式有異議，請提 Issue，我們會盡快修改或移除。
 
 更完整的說明見 [NOTICE.md](NOTICE.md)、[素材說明](characters/README.md) 和 [圖示說明](icon/README.md)。釋出前檢查見 [釋出審計](docs/PUBLISHING_AUDIT.md)。

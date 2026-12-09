@@ -173,6 +173,7 @@ namespace Claudia
                         if (m.TryGetValue("motion", out var mm) && mm is Dictionary<string, object> movement) { AcceptMotion(movement); return; }
                         if (m.ContainsKey("walk")) { HandleWalk(m["walk"] as Dictionary<string, object>); return; }
                         if (m.TryGetValue("focusSession", out var fs) && fs is string sid) { FocusSession(sid); return; }   // 按了工作階段小卡片
+                        if (m.ContainsKey("openChat")) { ui.BeginInvoke(new Action(OpenChat)); return; }   // 雙擊了額度那一塊（見 Pet.Chat.cs）
                         // 網頁指令碼出錯：記進記錄檔（每次啟動最多 20 條）
                         if (m.TryGetValue("jsError", out var je)) { if (jsErrors++ < 20) Store.Log("網頁指令碼出錯: " + je); return; }
                         if (m.TryGetValue("videoError", out var ve)) { if (videoErrors++ < 30) Store.Log("影片出錯: " + ve); return; }   // 網頁重讀 / 改播待機，見 sheet-player.js 的 videoTrouble

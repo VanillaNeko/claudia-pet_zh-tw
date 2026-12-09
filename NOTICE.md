@@ -10,6 +10,8 @@ claudia-pet 作為獨立專案維護，基於 [CrossPet](https://github.com/loki
 
 `web/dsh-physics.js` 直接摘錄 dsh-pet 的 `runtime/electron-helper/shared-core.js` 中獨立的物理函式；網頁物理介面卡按其桌面驅動方式接入。右鍵「動作 → 分組 → 具體動作」選單和白底圓角的柔和選單樣式參照 dsh-pet 的互動與樣式，由本專案自行實現（懸停色改為淺橙）。dsh-pet 的版權和 MIT 許可全文保留在本文末尾。
 
+「跟 Claude 聊天」視窗移植自 [DeskShardling](https://github.com/ifchen0/DeskShardling)（作者 ifchen0）1.9.1，提交 `f54aa575f50c66f85fe9f0e6c86b41d258debd48` 的 `ClaudeChat.cs`、`ChatWindow.cs`、`ChatTranscript.cs`、`ToyWindow.Chat.cs`、`assets/chat.html`：Claude Code 指令列的 stream-json 協定處理、權限請求、/ 指令清單、從 Claude Code 記錄讀回歷史，以及聊天頁面的版面和樣式。本專案改寫成 .NET Framework 4.8 + WPF（`app/src/ClaudeChat.cs`、`ChatWindow.cs`、`ChatTranscript.cs`、`Pet.Chat.cs`、`web/chat.html`），JSON 改用 JavaScriptSerializer，Markdown 改在頁面裡轉，介面翻成繁體中文。DeskShardling 倉庫沒有附授權檔案。
+
 ## 角色素材與圖示
 
 本專案隨附的 Claude 娘立繪、角色設定、台詞和展示圖（`characters/claude/`）除下文的碰邊動作立繪和台詞外都來自 CrossPet v1.3.8：原有立繪和台詞與原版一致，只把預設顯示名從「Claude」改為「claudia」，刪去了不再使用的貼邊立繪和已被下文動畫動作替換的 22 張立繪（待機圖保留），另有 20 張換成了下文按動畫比例重畫的版本，並在 `character.json` 裡新增了碰邊動作的台詞（`bonk`、`stagger`、`fallen`、`faceplant`、`getup`、帶 `Angry` 字尾的生氣版和 `tumbleAsk`，由本專案新寫）。按 CrossPet README「致謝與授權」一節的說明：

@@ -724,6 +724,18 @@ function sessionCardRects() {
   }
   return out
 }
+// 畫布座標 (x, y) 是不是落在名牌下那一塊上：額度和電腦負載（#panel 包著兩者，含墊底的邊距；都沒顯示時不算）
+const QUOTA_DBLCLICK_MS = 500
+let lastQuotaClick = 0
+function quotaAt(x, y) {
+  if (typeof x !== 'number' || typeof y !== 'number') return false
+  const el = $('panel')
+  if (!el || el.classList.contains('hidden')) return false
+  const cs = getComputedStyle(el)
+  if (cs.display === 'none' || cs.visibility === 'hidden') return false
+  const r = toCanvas(el.getBoundingClientRect())
+  return r.width >= 1 && r.height >= 1 && x >= r.left - 4 && x <= r.left + r.width + 4 && y >= r.top - 4 && y <= r.top + r.height + 4
+}
 // 畫布座標 (x, y) 落在哪張工作階段卡片上：返回那張卡片的 sid 和元素
 function cardAt(x, y) {
   if (typeof x !== 'number' || typeof y !== 'number') return null
@@ -1675,6 +1687,13 @@ function applyQuota(id) {
 // x、y：外殼交來的點選位置（畫布座標）：用來看點的是不是工作階段小卡片（cardAt）
 function handleClick(kind, x, y) {
   lastActive = Date.now()
+  // 點的是額度 / 電腦負載那一塊：不摸頭；連點兩下請外殼開聊天視窗（app/src/Pet.Chat.cs）
+  if (kind === 'pat' && quotaAt(x, y)) {
+    const now = Date.now()
+    if (now - lastQuotaClick < QUOTA_DBLCLICK_MS) { lastQuotaClick = 0; try { window.chrome?.webview?.postMessage({ openChat: true }) } catch {} }
+    else lastQuotaClick = now
+    return
+  }
   // 點的是工作階段小卡片：不摸頭，請外殼切到那個工作階段的視窗（app/src/SessionWindow.cs）
   const card = kind === 'pat' && cardAt(x, y)
   if (card) {
