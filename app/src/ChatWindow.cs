@@ -27,7 +27,7 @@ namespace Claudia
         readonly WebView2 web;
         bool closed, pageLoaded;
 
-        public event Action<string> SendRequested, OpenRequested, DeleteRequested, ModelRequested;
+        public event Action<string> SendRequested, OpenRequested, DeleteRequested, ModelRequested, EffortRequested;
         public event Action StopRequested, NewChatRequested, HistoryRequested, Ready, Closed;
         /// <summary>視窗到了前面（開啟、點了、切過來）</summary>
         public event Action Activated;
@@ -98,8 +98,12 @@ namespace Claudia
                 ["items"] = commands.Select(c => new Dictionary<string, object> { ["name"] = c.name, ["description"] = c.description, ["hint"] = c.hint }).ToArray(),
             });
 
-        /// <summary>模型選單：selected 是使用者選的（null = 跟著 Claude Code 設定），active 是實際在用的 id（顯示在第一項和提示裡）</summary>
-        public void SetModels(IEnumerable<ChatModel> models, string selected, string active, string activeName) =>
+        /// <summary>
+        /// 模型和 effort 選單：selected / effort 是使用者選的（null = 跟著 Claude Code 設定），active / activeEffort 是實際在用的
+        /// （顯示在第一項和提示裡）；efforts 是目前這個模型能設的等級，空的就不顯示 effort 選單
+        /// </summary>
+        public void SetModels(IEnumerable<ChatModel> models, string selected, string active, string activeName,
+                              IEnumerable<string> efforts, string effort, string activeEffort) =>
             Post(new Dictionary<string, object>
             {
                 ["type"] = "models",
@@ -110,6 +114,9 @@ namespace Claudia
                 ["selected"] = selected ?? "",
                 ["active"] = active ?? "",
                 ["activeName"] = activeName ?? "",
+                ["efforts"] = efforts.ToArray(),
+                ["effort"] = effort ?? "",
+                ["activeEffort"] = activeEffort ?? "",
             });
 
         public void ShowHistory(IEnumerable<(string id, string title, DateTime when)> items, string current) =>
@@ -201,6 +208,7 @@ namespace Claudia
                     case "open": OpenRequested?.Invoke(J.Str(m, "id") ?? ""); break;
                     case "delete": DeleteRequested?.Invoke(J.Str(m, "id") ?? ""); break;
                     case "model": ModelRequested?.Invoke(J.Str(m, "value") ?? ""); break;
+                    case "effort": EffortRequested?.Invoke(J.Str(m, "value") ?? ""); break;
                     case "drop":
                         var paths = new List<string>();
                         if (args.AdditionalObjects != null)

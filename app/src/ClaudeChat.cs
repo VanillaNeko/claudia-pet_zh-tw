@@ -30,6 +30,8 @@ namespace Claudia
     {
         public string Value, Resolved, Name, Description;
         public bool Overflow;
+        /// <summary>這個模型能設的 effort 等級（由低到高）；不能調 effort 的是空的</summary>
+        public string[] Efforts = new string[0];
     }
 
     /// <summary>
@@ -46,6 +48,10 @@ namespace Claudia
         const string UsageRequest = "cp-usage"; // 我們的 get_usage 請求：方案的額度，不用送訊息
         const double UsageReask = 60;           // 至少隔多少秒才再問一次額度
         const string ModelRequest = "cp-model"; // 我們的 set_model 請求：回覆裡是換上的模型
+        const string EffortRequest = "cp-effort";     // 我們的 apply_flag_settings 請求（只改這個工作階段，不寫設定檔）
+        const string SettingsRequest = "cp-settings"; // 我們的 get_settings 請求：applied 裡是實際在用的模型和 effort
+        /// <summary>指令列認得的 effort 等級；apply_flag_settings 給不認得的也回成功（只是不理），所以先自己擋</summary>
+        static readonly string[] EffortLevels = { "low", "medium", "high", "xhigh", "max" };
 
         public static string Folder => Path.Combine(Store.Data, "chat");
         /// <summary>選的模型存在這裡：所有桌寵共用（同時只有一隻在聊，不會互相蓋掉）</summary>
@@ -96,13 +102,70 @@ namespace Claudia
         string modelAsked;                       // set_model 送出去還沒回的那個（出錯時退回 Model）
         string modelBefore;
         bool restartWhenIdle;                    // 換回「跟著設定」：這一輪結束、沒人在等時讓指令列退出，下一句不帶 --model 接上
+        /// <summary>
+        /// 使用者選的 effort（low … max）；null = 跟著 Claude Code 設定（settings.json 的 effortLevel、模型的預設）。
+        /// 在跑時用 apply_flag_settings 換、給 null 就拿掉這一層，回到設定的
+        /// </summary>
+        public string Effort { get; private set; }
+        /// <summary>實際在用的 effort（get_settings 報的；模型不支援選的那級時指令列會往下調）；還不知道 = null</summary>
+        public string ActiveEffort { get; private set; }
 
         public ClaudeChat(Action wake, string sessionId)
         {
             this.wake = wake;
             SessionId = sessionId;
-            try { Model = J.Str(Store.ReadJson(ModelFile), "model"); } catch { }
+            try
+            {
+                var saved = Store.ReadJson(ModelFile);
+                Model = J.Str(saved, "model");
+                Effort = J.Str(saved, "effort");
+            }
+            catch { }
             if (string.IsNullOrWhiteSpace(Model)) Model = null;
+            if (Array.IndexOf(EffortLevels, Effort) < 0) Effort = null;
+        }
+
+        /// <summary>換 effort：指令列在跑就當場換（下一次呼叫模型起生效），沒在跑就下次啟動時帶 --effort。null / "" = 跟著設定</summary>
+        public void SetEffort(string effort)
+        {
+            if (string.IsNullOrWhiteSpace(effort)) effort = null;
+            if (effort != null && Array.IndexOf(EffortLevels, effort) < 0) return;
+            if (effort == Effort) return;
+            Effort = effort;
+            SaveModel();
+            ModelsChanged = true;
+            if (process == null) { ActiveEffort = null; return; }
+            Write(new Dictionary<string, object>
+            {
+                ["type"] = "control_request",
+                ["request_id"] = EffortRequest,
+                ["request"] = new Dictionary<string, object>
+                {
+                    ["subtype"] = "apply_flag_settings",
+                    ["settings"] = new Dictionary<string, object> { ["effortLevel"] = effort },
+                },
+            });
+            AskSettings();
+        }
+
+        /// <summary>問指令列現在實際用的模型和 effort（換了之後、剛啟動時）</summary>
+        void AskSettings() => Write(new Dictionary<string, object>
+        {
+            ["type"] = "control_request",
+            ["request_id"] = SettingsRequest,
+            ["request"] = new Dictionary<string, object> { ["subtype"] = "get_settings" },
+        });
+
+        /// <summary>目前這個模型能設的 effort 等級：選了的就看它，跟著設定就看實際在用的那個；不知道是哪個 = 空的</summary>
+        public string[] Efforts
+        {
+            get
+            {
+                var m = Model != null ? Models.Find(x => x.Value == Model)
+                    : ActiveModel != null ? Models.Find(x => x.Value != "default" && x.Resolved == ActiveModel) ?? Models.Find(x => x.Resolved == ActiveModel)
+                    : null;
+                return m?.Efforts ?? new string[0];
+            }
         }
 
         /// <summary>
@@ -120,7 +183,7 @@ namespace Claudia
             if (model == null)
             {
                 restartWhenIdle = process != null;
-                ActiveModel = null;   // 重新啟動後 init 才報設定給的是哪個
+                ActiveModel = null; ActiveEffort = null;   // 重新啟動後才知道設定給的是哪個
                 Add(ChatKind.Info, "改回跟著 Claude Code 的設定" + (restartWhenIdle ? "：下一句起生效" : ""));
                 return;
             }
@@ -137,7 +200,7 @@ namespace Claudia
 
         void SaveModel()
         {
-            try { Store.WriteJson(ModelFile, new Dictionary<string, object> { ["model"] = Model }); }
+            try { Store.WriteJson(ModelFile, new Dictionary<string, object> { ["model"] = Model, ["effort"] = Effort }); }
             catch (Exception e) { Store.Log("聊天：儲存模型選擇失敗: " + e.Message); }
         }
 
@@ -372,6 +435,7 @@ namespace Claudia
             };
             if (SessionId != null) { args.Add("--resume"); args.Add(SessionId); }
             if (Model != null) { args.Add("--model"); args.Add(Model); }
+            if (Effort != null) { args.Add("--effort"); args.Add(Effort); }
             restartWhenIdle = false;
             var psi = Launch(cli, string.Join(" ", args.Select(a => a.IndexOf(' ') >= 0 ? "\"" + a + "\"" : a)));
             psi.UseShellExecute = false;
@@ -397,6 +461,7 @@ namespace Claudia
                     ["request"] = new Dictionary<string, object> { ["subtype"] = "initialize" },
                 });
                 AskUsage();
+                AskSettings();
                 return true;
             }
             catch (Exception e)
@@ -612,6 +677,7 @@ namespace Claudia
                         if (J.Str(resp, "subtype") == "success")
                         {
                             Active(J.Str(J.Obj(resp, "response"), "model"));
+                            AskSettings();   // 新模型不支援原本的 effort 時，指令列會往下調
                             if (modelAsked != null) Add(ChatKind.Info, "改用 " + ModelName(modelAsked) + (Busy ? "：下一輪起生效" : ""));
                         }
                         else if (modelAsked != null && modelAsked == Model)
@@ -622,6 +688,21 @@ namespace Claudia
                             ModelsChanged = true;
                         }
                         modelAsked = null;
+                        break;
+                    }
+                    if (J.Str(resp, "request_id") == SettingsRequest)
+                    {
+                        var applied = J.Obj(J.Obj(resp, "response"), "applied");
+                        if (applied == null) break;
+                        Active(J.Str(applied, "model"));
+                        var effort = J.Str(applied, "effort");
+                        if (effort != ActiveEffort) { ActiveEffort = effort; ModelsChanged = true; }
+                        break;
+                    }
+                    if (J.Str(resp, "request_id") == EffortRequest)
+                    {
+                        if (J.Str(resp, "subtype") != "success")
+                            Add(ChatKind.Error, "沒能換 effort：" + (J.Str(resp, "error") ?? "指令列不接受"));
                         break;
                     }
                     if (J.Str(resp, "request_id") != InitRequest) break;
@@ -639,6 +720,9 @@ namespace Claudia
                                     Name = J.Str(m, "displayName") ?? value,
                                     Description = J.Str(m, "description") ?? "",
                                     Overflow = m.TryGetValue("overflow", out var o) && o is bool ob && ob,
+                                    Efforts = m.TryGetValue("supportsEffort", out var se) && se is bool sb && sb
+                                        ? (J.Arr(m, "supportedEffortLevels") ?? new object[0]).OfType<string>().Where(l => Array.IndexOf(EffortLevels, l) >= 0).ToArray()
+                                        : new string[0],
                                 });
                         ModelsChanged = true;
                     }

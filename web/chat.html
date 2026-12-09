@@ -31,6 +31,8 @@
   /* 輸入框上面那一條：左邊是狀態，右邊是模型選單；兩個都沒有就不佔位 */
   #bar { display: flex; align-items: center; gap: 8px; padding: 2px 6px 2px 12px; background: var(--panel); border-top: 1px solid var(--line); }
   #bar:has(#status:empty):has(#model[hidden]) { display: none; }
+  #effortBox { display: flex; align-items: center; flex: none; color: var(--dim); font-size: 12px; }
+  #effortBox[hidden] { display: none; }
   #status { flex: 1; min-width: 0; color: var(--dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   button { background: var(--fill); color: var(--text); border: 1px solid var(--edge); border-radius: 6px;
            padding: 3px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
@@ -90,12 +92,15 @@
   textarea { transition: --left 0.8s ease-out; }
   textarea.meter { --step: 8px;
                    background: linear-gradient(to right, var(--meter) calc(var(--step) + var(--left) * (100% - var(--step))), var(--bg) 0); }
-  /* 模型選單：清單到之前不顯示 */
-  #model { margin-left: auto; height: 22px; max-width: 60%; flex: none; background: transparent; color: var(--dim); border: 1px solid transparent;
+  /* 模型和 effort 選單：清單到之前不顯示 */
+  #effortBox { margin-left: auto; }
+  #effortBox + #model { margin-left: 0; }
+  #effortBox #effort { margin-left: 2px; max-width: none; }
+  #model, #effort { margin-left: auto; height: 22px; max-width: 60%; flex: none; background: transparent; color: var(--dim); border: 1px solid transparent;
            border-radius: 5px; padding: 0 2px; font: inherit; font-size: 12px; cursor: pointer; text-overflow: ellipsis; outline: none; }
-  #model:hover, #model:focus-visible { color: var(--text); background: var(--fill-hover); border-color: var(--edge); }
+  #model:hover, #model:focus-visible, #effort:hover, #effort:focus-visible { color: var(--text); background: var(--fill-hover); border-color: var(--edge); }
   #model[hidden] { display: none; }
-  #model option, #model optgroup { background: var(--panel); color: var(--text); }
+  #model option, #model optgroup, #effort option { background: var(--panel); color: var(--text); }
   #send { height: 38px; padding: 0 16px; font-size: 13.5px; }
   button.icon { width: 38px; height: 38px; padding: 0; font: 16px "Segoe Fluent Icons", "Segoe MDL2 Assets"; color: var(--dim); }
   button.icon:hover { color: var(--text); }
@@ -116,7 +121,7 @@
 </head>
 <body>
 <div id="main"><div id="log"></div><div id="history"></div><div id="commands"></div></div>
-<div id="bar"><div id="status"></div><select id="model" hidden></select></div>
+<div id="bar"><div id="status"></div><label id="effortBox" hidden>effort<select id="effort"></select></label><select id="model" hidden></select></div>
 <footer>
   <button id="historyBtn" class="icon" title="之前的對話">&#xE81C;</button>
   <button id="new" class="icon" title="新對話">&#xE710;</button>
@@ -126,7 +131,7 @@
 <script>
   const $ = id => document.getElementById(id)
   const log = $('log'), input = $('input'), send = $('send'), status = $('status'), history = $('history'),
-        menu = $('commands'), historyBtn = $('historyBtn'), model = $('model'), inputTitle = input.title, inputPlaceholder = input.placeholder
+        menu = $('commands'), historyBtn = $('historyBtn'), model = $('model'), effort = $('effort'), effortBox = $('effortBox'), inputTitle = input.title, inputPlaceholder = input.placeholder
   let busy = false, commands = [], shown = [], sel = 0
   let limitText = '', suggestion = ''   // 提示文字顯示第一個有的：額度用完 > 建議的下一句 > 平常那句
   const placeholder = () => { input.placeholder = limitText || suggestion || inputPlaceholder }
@@ -371,8 +376,24 @@
     model.title = '要用哪個模型回答' + (m.active ? `
 目前用的：${m.active}` : '')
     model.hidden = false
+    showEfforts(m)
+  }
+  // effort 選單：目前這個模型能設的等級；不能調 effort 的模型不顯示。選了模型沒有的那級，指令列會往下調（第一項後面寫實際的）
+  function showEfforts(m) {
+    effort.innerHTML = ''
+    const levels = m.efforts || []
+    effortBox.hidden = !levels.length
+    if (!levels.length) return
+    const option = (value, text) => { const o = document.createElement('option'); o.value = value; o.textContent = text; return o }
+    effort.append(option('', '跟著設定' + (!m.effort && m.activeEffort ? `（${m.activeEffort}）` : '')))
+    for (const l of levels) effort.append(option(l, l))
+    if (m.effort && !levels.includes(m.effort)) effort.append(option(m.effort, m.effort))
+    effort.value = m.effort
+    effortBox.title = '思考的力度：越高想得越久、用的額度越多' + (m.activeEffort ? `
+目前用的：${m.activeEffort}` : '')
   }
   model.addEventListener('change', () => { post({ type: 'model', value: model.value }); input.focus() })
+  effort.addEventListener('change', () => { post({ type: 'effort', value: effort.value }); input.focus() })
 
   function showHistory(items, current) {
     history.innerHTML = ''
