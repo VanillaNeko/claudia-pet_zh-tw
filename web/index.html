@@ -14,7 +14,9 @@ html, body { margin: 0; background: transparent; overflow: hidden; -webkit-user-
 #fit { transform-origin: 0 0; }   /* 網頁實際拿到的大小和畫布對不上時整體等比縮放（見 refit） */
 /* 底欄最小高度按 max(1, k)：字比人小時不縮，人物不往下掉 */
 #foot { min-height: calc(62px * max(1, var(--k))); flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
-#bubble { position: relative; z-index: 3; margin-bottom: calc(-10px * var(--k)); max-width: calc(228px * var(--k)); min-height: calc(18px * var(--k));
+/* margin-bottom pulls the bubble down into the stage: #body starts 21.1% (~51px) below the stage top and the
+   head touches the top of #body, so -40px leaves ~11px between the bubble and the head. Stage px, not scaled by --k. */
+#bubble { position: relative; z-index: 3; margin-bottom: -40px; max-width: calc(228px * var(--k)); min-height: calc(18px * var(--k));
   margin-top: calc(4px * var(--k)); padding: calc(5px * var(--k)) calc(11px * var(--k)); border-radius: calc(12px * var(--k));
   background: rgba(255,255,255,.95); border: calc(1.5px * var(--k)) solid var(--accent, #e0b48a); color: #4a2418;
   font-size: calc(13px * var(--k)); line-height: 1.35; text-align: center; overflow-wrap: anywhere; box-shadow: 0 2px 6px rgba(0,0,0,.12);
