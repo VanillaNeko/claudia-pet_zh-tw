@@ -496,7 +496,12 @@ function manifest() {
     list = await at('2027-01-15T09:00:00')   // 農曆臘月初八、冬天、上午
     // 堆雪人、糖葫蘆、年糕 2026-11-10 起歸元旦，不在隨機裡
     for (const p of ['laba', 'snow_step', 'hand_warmer', 'sweet_potato']) assert.ok(list.includes(p), `${p} missing on 2027-01-15`)
-    assert.ok(!list.includes('rice') && !list.includes('hotpot'))
+    // 2026-12-12 起用餐時段是 prefer（軟性）：上午也可能吃白飯、火鍋（冬天），只是權重低；飯點高
+    assert.ok(list.includes('rice') && list.includes('hotpot'))
+    const weights = await page.evaluate(() => ['2027-01-15T09:00:00', '2027-01-15T12:00:00', '2027-01-15T21:00:00'].map(s =>
+      ['rice', 'hotpot', 'watermelon'].map(p => idleWeight(char().animations[p], new Date(s)))))
+    assert.deepEqual(weights, [[.3, .3, 1], [3, 3, 1], [.3, 3, 1]])
+    assert.ok(!(await at('2026-08-19T09:00:00')).includes('hotpot'), 'hotpot keeps its winter months as a hard rule')
     list = await at('2026-04-05T15:00:00'); assert.ok(list.includes('qingtuan') && list.includes('kite'))
     // 2026-11-07 新加的時令 / 吃喝：夏天有刨冰、聽蟬、汽水，冬天有踏雪、烤地瓜、暖手爐
     list = await at('2026-08-19T12:30:00')
@@ -505,10 +510,17 @@ function manifest() {
     list = await at('2027-01-15T09:00:00')
     for (const p of ['snow_step', 'sweet_potato', 'hand_warmer', 'warm_breath', 'snowflake']) assert.ok(list.includes(p), `${p} missing in January`)
     for (const p of ['cicada', 'shaved_ice', 'soda']) assert.ok(!list.includes(p), `${p} should not be in January`)
-    // 2026-11-10 起這些歸問候：早安=刷牙、中午好=午餐、下午好=咖啡/可可、晚上好=晚餐、晚安=拍枕頭，隨便什麼時候都不在隨機裡；凌晨不再打招呼
-    const anyTime = await page.evaluate(() => { setBehavior({ idleEnabled: false }); idleSettings.actions = ['fidget', 'food']; clearTimeout(idleTimer)
-      return ['2026-11-07T08:00:00', '2026-11-07T12:00:00', '2026-11-07T15:00:00', '2026-11-07T18:00:00', '2027-01-15T15:00:00', '2026-11-07T23:30:00'].flatMap(s => idleAnimations(new Date(s))) })
-    for (const p of ['lunch', 'dinner', 'toothbrush', 'coffee', 'cocoa', 'pillow']) assert.ok(!anyTime.includes(p), `${p} should be a greeting now, not idle`)
+    // 2026-11-10 起這些歸問候：早安=刷牙、中午好=午餐、下午好=咖啡/可可、晚上好=晚餐、晚安=拍枕頭；凌晨不再打招呼。
+    // 2026-12-12 起問候的動畫在自己的時段裡也偶爾當隨機動作（權重 0.5，換了姿態名所以不說問候台詞，hidden 不進選單）
+    const slotIdle = { toothbrush: 'morning', lunch: 'noon', teatime: 'afternoon', dinner: 'evening', pillow: 'night' }
+    const bySlot = await page.evaluate(() => { setBehavior({ idleEnabled: false }); idleSettings.actions = ['fidget', 'food']; clearTimeout(idleTimer)
+      return ['2026-11-07T03:00:00', '2026-11-07T08:00:00', '2026-11-07T12:00:00', '2026-11-07T15:00:00', '2026-11-07T19:00:00', '2026-11-07T23:30:00', '2026-11-08T01:30:00']
+        .map(s => { const d = new Date(s); return [timeSlot(d), idleAnimations(d)] }) })
+    for (const [slot, list] of bySlot)
+      for (const [p, own] of Object.entries(slotIdle)) assert.equal(list.includes(p), own === slot, `${p} at ${slot}`)
+    const slotAnims = await page.evaluate(() => Object.fromEntries(['toothbrush', 'lunch', 'teatime', 'dinner', 'pillow'].map(p => { const a = char().animations[p]; return [p, [a.sheets, a.weight, a.hidden, !!char().lines?.[p]]] })))
+    assert.deepEqual(slotAnims, { toothbrush: [['晨间刷牙'], .5, true, false], lunch: [['吃午餐'], .5, true, false], teatime: [['闻咖啡豆', '冲可可'], .5, true, false],
+      dinner: [['吃晚餐'], .5, true, false], pillow: [['拍枕头'], .5, true, false] })
     const greet = await page.evaluate(() => Object.fromEntries(['greet_morning', 'greet_noon', 'greet_afternoon', 'greet_evening', 'greet_night', 'greet_dawn'].map(p => [p, anim(p)?.sheets || null])))
     assert.deepEqual(greet, { greet_morning: ['晨间刷牙'], greet_noon: ['吃午餐'], greet_afternoon: ['闻咖啡豆', '冲可可'], greet_evening: ['吃晚餐'], greet_night: ['拍枕头'], greet_dawn: null })
     // 抽籤：先抽組再抽組裡的，組多了也不會把哼歌擠掉

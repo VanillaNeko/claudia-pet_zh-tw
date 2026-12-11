@@ -41,11 +41,11 @@
 | 动物环绕.webp、蝴蝶蜜蜂环绕头顶开花.webp | animals / butterflies 魔法 | 閒置隨機，整段 |
 | 三球拋接、撲克魔術、吹笛子、小提琴演奏、優雅裙襬舞、可愛宅舞、輕快搖擺舞、整体换装试色.webp | 才藝（juggle、cards、flute、violin、dance_skirt、dance_otaku、dance_swing、dressup） | 閒置隨機，整段 |
 | 原地蹲下玩玩具汽車、玩水槍、下五子棋、抽陀螺、摸貓、踢毽子、騎木馬、书页拍打节奏.webp | 玩耍（toycar、watergun 5–9 月、gomoku、top、cat、shuttlecock、rockinghorse、pagebeat） | 閒置隨機，整段 |
-| 吃白饭.webp | 吃喝 rice（兩段飯點） | 閒置隨機，整段 |
-| 涮火鍋、吃大閘蟹、吃西瓜.webp | 吃喝 hotpot（11–2 月飯點）、crab（9–11 月）、watermelon（6–8 月） | 閒置隨機，整段 |
+| 吃白饭.webp | 吃喝 rice（偏在兩段飯點：2026-12-12 起 prefer，別的時候也會出現，只是少） | 閒置隨機，整段 |
+| 涮火鍋、吃大閘蟹、吃西瓜.webp | 吃喝 hotpot（11–2 月，偏在飯點）、crab（9–11 月）、watermelon（6–8 月） | 閒置隨機，整段 |
 | 吃青團、吃臘八粥、吃重阳糕.webp | 吃喝 qingtuan（公曆 3/25–4/15，94 幀）、laba（農曆臘月初一到初八）、chongyanggao（農曆九月初七到十一） | 閒置隨機，整段 |
 | 放風箏、搖扇納涼、被落叶淹没v2.webp | 時令 kite（3–4 月）、fan（6–8 月）、leaves（10–11 月；第一版結束時落葉還在，沒用） | 閒置隨機，整段 |
-| 晨間刷牙 / 吃午餐 / 聞咖啡豆、衝可可 / 吃晚餐 / 拍枕头.webp | 問候 greet_morning 早安 / greet_noon 中午好 / greet_afternoon 下午好（兩張隨機）/ greet_evening 晚上好 / greet_night 晚安（2026-11-10 起替換問候靜態圖；原來分別是閒置隨機的 toothbrush、lunch、coffee、cocoa、dinner、pillow，不再單獨隨機，可可也不再限月份）。凌晨問候 greet_dawn 同日刪掉 | 每個時段第一次打招呼，整段 |
+| 晨間刷牙 / 吃午餐 / 聞咖啡豆、衝可可 / 吃晚餐 / 拍枕头.webp | 問候 greet_morning 早安 / greet_noon 中午好 / greet_afternoon 下午好（兩張隨機）/ greet_evening 晚上好 / greet_night 晚安（2026-11-10 起替換問候靜態圖；原來分別是閒置隨機的 toothbrush、lunch、coffee、cocoa、dinner、pillow，不再單獨隨機，可可也不再限月份）。凌晨問候 greet_dawn 同日刪掉。2026-12-12 起在自己的時段裡也偶爾當隨機動作：toothbrush（5–11 點）、lunch（11–14）、teatime（14–18，兩張隨機）、dinner（18–23）、pillow（23–2），權重 0.5、不說問候台詞、不進選單 | 每個時段第一次打招呼，整段；時段內偶爾閒置隨機，整段 |
 | 堆雪人、吃糖葫蘆、吃年糕.webp | fest_newyear 元旦（2026-11-10 起替換靜態圖 fest_newyear.webp；三段隨機，播到第 118 幀——吃糖葫蘆只有 119 幀；原來分別是時令 snowman、吃喝 tanghulu / niangao，不再單獨隨機） | 元旦打招呼，整段 |
 | 穿針乞巧、放河燈、插茱萸赏菊.webp | 時令 qixi（農曆七月初五到初七）、zhongyuan（七月十三到十五）、chongyang（九月初七到十一） | 閒置隨機，整段 |
 | 螃蟹走路.webp、原地漂浮踏步.webp | walk_crab / walk_float 走路 | 起步後在第 37–58 / 51–84 幀迴圈，同時平移視窗；螃蟹步身體朝左，只往左走（2026-11-07），漂浮踏步左右都走 |

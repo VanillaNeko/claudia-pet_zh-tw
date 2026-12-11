@@ -536,7 +536,7 @@ function dragSheet(m) {
     if (sheet?.key === 'drag') stopSheet()    // 換過去的是靜態姿態（或者沒換成）：這時才收起
   }
 }
-// 時令：animations[].when 限定閒置動作什麼時候能出現。months 月份；hours [[起, 止)] 幾點到幾點；
+// 時令：animations[].when 限定閒置動作什麼時候能出現（prefer 是軟性的版本，見 idleWeight）。months 月份；hours [[起, 止)] 幾點到幾點；
 // dates ["MM-DD", "MM-DD"] 公曆日期範圍；lunar ["MM-DD", "MM-DD"] 農曆日期範圍（用瀏覽器自帶的農曆，閏月不算）
 const LUNAR_FORMAT = (() => { try { return new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { month: 'numeric', day: 'numeric' }) } catch { return null } })()
 function lunarMD(d) {
@@ -553,6 +553,12 @@ function whenOk(w, d = new Date()) {
   if (w.dates && !inRange(ymd(d).slice(5), w.dates)) return false
   if (w.lunar) { const md = lunarMD(d); if (!md || !inRange(md, w.lunar)) return false }
   return true
+}
+// prefer：軟性的時令，條件寫法和 when 一樣；符合時權重 ×3，不符合 ×0.3（照樣會出現，只是少）。
+// 例：吃白飯偏在飯點，半夜偶爾也吃一口（2026-12-12 使用者定：用餐時段從硬限制改成偏好）
+const PREFER_IN = 3, PREFER_OUT = .3
+function idleWeight(a, d = new Date()) {
+  return (a?.weight || 1) * (a?.prefer ? (whenOk(a.prefer, d) ? PREFER_IN : PREFER_OUT) : 1)
 }
 
 // ---- 自己走路：網頁定方向、速度、走多久，外殼逐幀平移視窗（不出 Claude 視窗），走完記下新位置 ----
@@ -2072,9 +2078,9 @@ function scheduleIdle() {
 }
 function idleTick() {
   const quiet = Date.now() - lastActive
-  // 動畫小動作按組抽，when 限定時段 / 季節 / 節氣；餘額錢袋算 Claude 梗，只演當前這一檔
-  const extra = idleAnimations(), groupOf = {}, weightOf = {}
-  for (const p of extra) { const a = char().animations[p]; groupOf[p] = a?.idle || 'claude'; weightOf[p] = a?.weight || 1 }
+  // 動畫小動作按組抽，when 限定時段 / 季節 / 節氣，prefer 只偏一偏權重；餘額錢袋算 Claude 梗，只演當前這一檔
+  const now = new Date(), extra = idleAnimations(now), groupOf = {}, weightOf = {}
+  for (const p of extra) { const a = char().animations[p]; groupOf[p] = a?.idle || 'claude'; weightOf[p] = idleWeight(a, now) }
   const available = IdlePolicy.candidates(idleSettings, { pose, quiet, extra, available: ['hum','stretch','yawn','clawd'].filter(canShow),
     hidden: pageHidden, moving: document.documentElement.classList.contains('moving'), working: !!aiActivity(), multi: !!multi,
     farewell: farewellLine !== null, clicking: clickSequence.busy || motionMood.pending || !!tumble })
