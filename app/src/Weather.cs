@@ -18,8 +18,8 @@ namespace Claudia
     static class Weather
     {
         const string PlaceUrl = "https://get.geojs.io/v1/ip/geo.json";
-        const string WeatherUrl = "https://api.open-meteo.com/v1/forecast?latitude={0}&longitude={1}&current=temperature_2m,weather_code";
-        public const int IntervalS = 3600, FirstDelayS = 10, StaleS = 3 * 3600;
+        const string WeatherUrl = "https://api.open-meteo.com/v1/forecast?latitude={0}&longitude={1}&current=temperature_2m,weather_code,is_day";
+        public const int IntervalS = 3600, FirstDelayS = 10, KeepS = 12 * 3600;
         static string StateFile => Path.Combine(Store.Data, "weather.json");
 
         static (double lat, double lon)? place;   // 這一任負責人問到的位置，不寫進檔案
@@ -30,23 +30,29 @@ namespace Claudia
         public static Dictionary<string, object> Load() => Store.ReadJson(StateFile) ?? new Dictionary<string, object>();
         public static void Save(Dictionary<string, object> state) { try { Store.WriteJson(StateFile, state); } catch (Exception e) { Store.Log("記不下天氣: " + e.Message); } }
 
-        /// <summary>給網頁的一份：沒開、沒問到過或太舊是 null，否則 {rain, temp, at（毫秒）}</summary>
-        public static string ForWeb()
+        /// <summary>兩個開關任一個開著就要問：跟著天氣（weather，時令動作和台詞）、頭上顯示天氣（weatherShow，見網頁 renderWeatherBadge）</summary>
+        public static bool Wanted => Store.AppOn("weather") || Store.AppOn("weatherShow");
+
+        /// <summary>給網頁 setWeather 的參數：(資料, 跟著天氣, 頭上顯示)。資料沒開、沒問到過或超過 12 小時是 null，否則 {rain, temp, code, day, at（毫秒）}；
+        /// 多舊算「不知道」由網頁判斷（動作和台詞 3 小時，頭上的貼紙超過 3 小時變淡）</summary>
+        public static string WebArgs()
         {
-            if (!Store.AppOn("weather")) return "null";
-            var d = Load();
-            var at = UpdateCheck.Num(d, "at");
-            if (at <= 0 || DateTimeOffset.UtcNow.ToUnixTimeSeconds() - at > StaleS || !d.ContainsKey("temp")) return "null";
+            string Flags() => $"{(Store.AppOn("weather") ? "true" : "false")}, {(Store.AppOn("weatherShow") ? "true" : "false")}";
+            var d = Wanted ? Load() : null;
+            var at = d == null ? 0 : UpdateCheck.Num(d, "at");
+            if (at <= 0 || DateTimeOffset.UtcNow.ToUnixTimeSeconds() - at > KeepS || !d.ContainsKey("temp")) return "null, " + Flags();
             return Store.Json.Serialize(new Dictionary<string, object>
             {
                 ["rain"] = d.TryGetValue("rain", out var r) && r is bool b && b,
                 ["temp"] = UpdateCheck.Num(d, "temp"),
+                ["code"] = (int)UpdateCheck.Num(d, "code"),
+                ["day"] = !(d.TryGetValue("day", out var dy) && dy is bool db && !db),
                 ["at"] = (long)at * 1000,
-            });
+            }) + ", " + Flags();
         }
 
-        /// <summary>背景問一次（不在介面執行緒上等）。成功返回 (在下雨, 氣溫, 代碼)；沒問成返回 null，error 是原因</summary>
-        public static async Task<((bool rain, double temp, int code)? now, string error)> Fetch()
+        /// <summary>背景問一次（不在介面執行緒上等）。成功返回 (在下雨, 氣溫, 代碼, 白天)；沒問成返回 null，error 是原因</summary>
+        public static async Task<((bool rain, double temp, int code, bool day)? now, string error)> Fetch()
         {
             try
             {
@@ -67,7 +73,8 @@ namespace Claudia
                         || !cur.TryGetValue("temperature_2m", out var t) || t == null || !cur.TryGetValue("weather_code", out var w) || w == null)
                         return (null, "沒認出天氣資料");
                     var code = Convert.ToInt32(w, CultureInfo.InvariantCulture);
-                    return ((Raining(code), Convert.ToDouble(t, CultureInfo.InvariantCulture), code), null);
+                    var day = !(cur.TryGetValue("is_day", out var dy) && dy != null && Convert.ToInt32(dy, CultureInfo.InvariantCulture) == 0);
+                    return ((Raining(code), Convert.ToDouble(t, CultureInfo.InvariantCulture), code, day), null);
                 }
             }
             catch (Exception e) { return (null, "沒問到天氣（" + e.GetBaseException().Message + "）"); }

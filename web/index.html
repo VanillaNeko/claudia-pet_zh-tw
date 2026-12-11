@@ -84,6 +84,16 @@ html.frozen *, html.frozen *::before, html.frozen *::after { animation-play-stat
   font: bold 11px/16px sans-serif; box-shadow: 0 1px 3px rgba(0,0,0,.15); opacity: 0; transition: opacity .3s; }
 #more.on { opacity: 1; }
 
+/* 頭上的天氣貼紙（設定「外觀 → 頭上顯示天氣」，見 renderWeatherBadge）：頭的右上角，只是顯示、不接滑鼠；
+   超過 3 小時沒更新變淡；好幾個工作階段的卡片出來時讓開 */
+#wxbadge { position: absolute; right: 34px; top: 44px; z-index: 2; display: flex; align-items: center; gap: calc(2px * var(--k));
+  padding: calc(1px * var(--k)) calc(6px * var(--k)) calc(1px * var(--k)) calc(4px * var(--k)); border-radius: calc(9px * var(--k));
+  background: rgba(255,255,255,.86); border: calc(1px * var(--k)) solid var(--accent, #e0b48a); color: #6b3a26;
+  font: 600 calc(11px * var(--k))/1.35 "Segoe UI", sans-serif; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.12);
+  pointer-events: none; transition: opacity .3s; }
+#wxbadge svg { width: calc(14px * var(--k)); height: calc(14px * var(--k)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#wxbadge.off, #stage:has(.scard.on) #wxbadge { opacity: 0; }
+#wxbadge.stale { opacity: .5; }
 #fx.hide { opacity: 0; }
 #fx svg { width: 100%; height: 100%; overflow: visible; }
 #poof { position: absolute; left: 50%; top: 55%; width: 0; height: 0; pointer-events: none; }
@@ -262,6 +272,7 @@ html.foot-panel #quota .peaktext.valley-on { color: #7fd69a; }
     <div id="aura"></div><div id="shadow"></div>
     <div id="impact"><div id="body"><img id="a" class="on"><img id="b"><img id="blink"><canvas class="sheet" id="sheetA"></canvas><canvas class="sheet" id="sheetB"></canvas><video class="sheet" id="videoA" muted playsinline preload="auto"></video><video class="sheet" id="videoB" muted playsinline preload="auto"></video></div></div>
     <div id="fx"></div>
+    <div id="wxbadge" class="off"></div>
     <div id="cards"><div id="more"></div></div>
     <div id="poof"><i style="--dx:-60px;--dy:-30px"></i><i style="--dx:55px;--dy:-35px"></i><i style="--dx:-45px;--dy:40px"></i><i style="--dx:50px;--dy:35px"></i><i style="--dx:0;--dy:-60px"></i></div>
   </div>
@@ -549,16 +560,53 @@ const inRange = (md, r) => r[0] <= r[1] ? md >= r[0] && md <= r[1] : md >= r[0] 
 // weather "rain" / "hot" / "cold"：窗外的天氣（設定裡「跟著天氣」，外殼問到後 setWeather 交來，見 app/src/Weather.cs）。
 // 知道天氣時照天氣判斷、同一條裡的 months 不看（十二月下雨也撐傘）；不知道（沒開、離線、超過 3 小時）時不看 weather，照 months。
 // 寫在 prefer 裡時，不知道天氣就不偏（×1）
-let weatherNow = null
-function setWeather(w) {
+let weatherNow = null, weatherClips = true, weatherShow = false
+/** 外殼交來：w 天氣（{rain, temp, code, day, at}，沒有是 null）；clips 跟著天氣（動作和台詞）；show 頭上顯示天氣 */
+function setWeather(w, clips = true, show = false) {
   const before = weatherAt()
   weatherNow = w && typeof w.temp === 'number' ? w : null
+  weatherClips = clips !== false; weatherShow = !!show
+  renderWeatherBadge()
   const after = weatherAt()
   // 下起雨 / 雨停了：前後都知道天氣、而且真的變了才說（剛打開、剛啟動時不說），等她閒著再說，見 weatherTick
   if (before && after && before.rain !== after.rain) weatherNews = { kind: after.rain ? 'rainStart' : 'rainStop', due: Date.now() + Math.random() * 20e3, until: Date.now() + 30 * 60e3 }
 }
 const WEATHER_STALE = 3 * 3600e3, HOT_C = 30, COLD_C = 15
-function weatherAt(d = new Date()) { return weatherNow && Math.abs(d - weatherNow.at) <= WEATHER_STALE ? weatherNow : null }
+function weatherAt(d = new Date()) { return weatherClips && weatherNow && Math.abs(d - weatherNow.at) <= WEATHER_STALE ? weatherNow : null }
+// 頭上的貼紙：單色圖示（跟著文字色）+ 取整的氣溫。WMO 代碼：0 晴、1–2 晴時多雲、3 陰、45/48 霧、51–67 / 80–82 雨、71–77 / 85–86 雪、95 起雷雨
+const WX_CLOUD = '<path d="M7 19h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 11.5 3.75 3.75 0 0 0 7 19z"/>'
+const WX_CLOUD_UP = '<path d="M7 15h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 7.5 3.75 3.75 0 0 0 7 15z"/>'
+const WX_ICONS = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  partly: '<path d="M9 3v1.5M3.7 5.2l1 1M2 10.5h1.5M5.6 13.4A4 4 0 1 1 12.6 9"/>' + WX_CLOUD,
+  partlyNight: '<path d="M13 8.6A4.5 4.5 0 0 1 7.4 3 4.5 4.5 0 1 0 5 12.2"/>' + WX_CLOUD,
+  cloud: WX_CLOUD,
+  fog: '<path d="M4 8h16M3 12h18M5 16h14M8 20h8"/>',
+  rain: WX_CLOUD_UP + '<path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
+  snow: WX_CLOUD_UP + '<path d="M8 19h.01M12 21h.01M16 19h.01M10 23h.01M14 23h.01"/>',
+  storm: WX_CLOUD_UP + '<path d="M13 15l-3 4h4l-3 4"/>',
+}
+const WX_NAMES = { sun: '晴', moon: '晴', partly: '晴時多雲', partlyNight: '晴時多雲', cloud: '陰', fog: '霧', rain: '雨', snow: '雪', storm: '雷雨' }
+function weatherIcon(w) {
+  const c = w.code ?? (w.rain ? 61 : 0), night = w.day === false
+  return c >= 95 ? 'storm' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : w.rain || (c >= 51 && c <= 67) || (c >= 80 && c <= 82) ? 'rain'
+    : c === 45 || c === 48 ? 'fog' : c === 3 ? 'cloud' : c === 1 || c === 2 ? (night ? 'partlyNight' : 'partly') : night ? 'moon' : 'sun'
+}
+let weatherBadgeKey = ''
+function renderWeatherBadge() {
+  const el = $('wxbadge'), w = weatherNow, age = w ? Date.now() - w.at : Infinity
+  const on = weatherShow && !!w && age <= 12 * 3600e3
+  el.classList.toggle('off', !on)
+  el.classList.toggle('stale', on && age > WEATHER_STALE)
+  if (!on) return
+  const icon = weatherIcon(w), key = icon + '|' + Math.round(w.temp)
+  if (key === weatherBadgeKey) return
+  weatherBadgeKey = key
+  el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${WX_ICONS[icon]}</svg><span>${Math.round(w.temp)}°</span>`
+  el.setAttribute('aria-label', `${WX_NAMES[icon]} ${Math.round(w.temp)} 度`)
+}
+setInterval(renderWeatherBadge, 60e3)   // 放久了變淡 / 收起來
 function weatherIs(kind, wx) { return kind === 'rain' ? !!wx.rain : kind === 'hot' ? wx.temp >= HOT_C : kind === 'cold' ? wx.temp <= COLD_C : false }
 // 天氣台詞（2026-12-12）：時段問候後接一句（下雨 / 熱 / 冷時，見 timeGreet）；下起雨、雨停了閒著時說一句，可能的話演撐傘或接雨滴。
 // {t} 換成取整的氣溫。多開時每隻各自說，晚 0–20 秒錯開
