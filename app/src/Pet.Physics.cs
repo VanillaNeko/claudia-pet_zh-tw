@@ -19,7 +19,7 @@ namespace Claudia
             t.Tick += (_, __) => { t.Stop(); a(); }; t.Start();
         }
 
-        // 物理引數的範圍、預設值、步長：三端共用 web/physics.json（2026-11-27 Codex 複審：原來 Windows、Linux、設定頁各寫一份）。
+        // 物理引數的範圍、預設值、步長：外殼和設定頁共用 web/physics.json（2026-11-27 Codex 複審：原來各寫一份）。
         // 每項 [最小, 最大, 預設, 步長]；設定頁的滑塊範圍也從這裡發過去（physicsRanges）
         static Dictionary<string, double[]> physicsRanges;
         static Dictionary<string, double[]> PhysicsRanges => physicsRanges ?? (physicsRanges = LoadPhysicsRanges());

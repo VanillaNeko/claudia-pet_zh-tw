@@ -760,7 +760,7 @@ function toCanvas(r) { return { left: (r.left - fitX) / fit, top: (r.top - fitY)
 //   { pointer: 'drag' }               按住移動超過 4 畫素：外殼接手拖曳（之後的軌跡外殼從系統滑鼠歷史取，見 Pet.Physics.cs）
 //   { pointer: 'click', x, y }        按一下（沒拖），x、y 是畫布座標
 //   { pointer: 'menu' }               右鍵
-// Linux 外殼自己在 GTK 裡接滑鼠，不調 setPointerBridge，這段不起作用
+// 外殼還沒調 setPointerBridge 之前（剛載入、網頁測試）這段不起作用
 let pointerBridge = false
 function setPointerBridge(on) { pointerBridge = !!on }
 {

@@ -218,7 +218,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 
 <script src="text-size.js"></script>
 <script>
-// 和外殼（Windows 的 WebView2 / Linux 的 WebKitGTK）通訊：頁面發 {cmd, ...}，外殼改完設定後調 setState(state) 把最新狀態推回來
+// 和外殼（WebView2）通訊：頁面發 {cmd, ...}，外殼改完設定後調 setState(state) 把最新狀態推回來
 const post = msg => window.chrome?.webview?.postMessage(msg)
 const $ = id => document.getElementById(id)
 let state = null
@@ -289,10 +289,7 @@ function setState(s) {
   for (const b of $('aura').children) b.classList.toggle('on', b.dataset.v === s.aura)
   for (const b of $('quotaStyle').children) b.classList.toggle('on', b.dataset.v === (s.quotaStyle || 'text'))
   for (const b of $('runMode').children) b.classList.toggle('on', b.dataset.v === (s.runMode || 'claude'))
-  for (const b of deskLayerSeg.children) {
-    b.classList.toggle('on', b.dataset.v === (s.deskLayer || 'yield'))
-    b.classList.toggle('hidden', !!s.deskLayers && !s.deskLayers.includes(b.dataset.v))   // Linux 沒有「不置頂」
-  }
+  for (const b of deskLayerSeg.children) b.classList.toggle('on', b.dataset.v === (s.deskLayer || 'yield'))
   $('runNote').textContent = s.runMode === 'standalone'
     ? '按兩下程式就出來，不需要 Claude；Claude 關了也不走，從選單退出才走。選了「待在 Claude 視窗裡」而 Claude 沒開時，先待在桌面上。工作狀態、額度和通知仍要接入 Claude Code 才有'
     : 'Claude 開啟時出來，Claude 關了就一起退出；Claude 沒開時自己開啟，30 秒後退出'
@@ -344,9 +341,7 @@ function renderPets(list, max) {
     row.querySelector('[data-p=rename]').onclick = rename
     input.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); rename() } }
     for (const b of row.querySelector('.seg').children) {
-      // Linux 版沒有 GNOME 擴充功能時跟不了 Claude 視窗（外殼報 claudeWindow: false）：這個選項先置灰，她都待在桌面上
-      if (b.dataset.v === 'claude' && state?.claudeWindow === false) { b.disabled = true; b.title = '要先在「接入 Claude」裡接入 GNOME 擴充功能，登出重新登入後才能待在 Claude 視窗裡' }
-      b.classList.toggle('on', b.dataset.v === p.mode || state?.claudeWindow === false && b.dataset.v === 'desktop')
+      b.classList.toggle('on', b.dataset.v === p.mode)
       b.onclick = () => { if (b.dataset.v !== p.mode) { send('mode', b.dataset.v); toast(b.dataset.v === 'desktop' ? '挪到桌面上' : '挪回 Claude 視窗裡') } }
     }
     const bye = row.querySelector('[data-p=dismiss]')

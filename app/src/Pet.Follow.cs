@@ -252,7 +252,7 @@ namespace Claudia
         bool AreaRect(out Native.RECT r) => desktopMode ? FollowNative.WorkArea(hwnd, dragging, out r) : ClaudeRect(out r);
 
         // 視窗比人物大（頭頂留著氣泡，左右給動作留空：派任務的小布偶會跑到人物兩邊，2026-11-24 視窗從 260 加寬到 330，11-26 再加到 380）。
-        // 碰邊、走到邊、夾回看得見的地方都按人物本體算，不按視窗邊，不然人離螢幕邊還空著一截就被彈回來（同 Linux 版 body_margins）。
+        // 碰邊、走到邊、夾回看得見的地方都按人物本體算，不按視窗邊，不然人離螢幕邊還空著一截就被彈回來。
         // 本體 = 網頁報來的能點到的區域裡最大的那塊；拖曳、飛行時用開始那一刻的，免得邊界跟著氣泡變來變去
         (int l, int t, int r)? motionMargins;
         (int l, int t, int r) BodyMargins()

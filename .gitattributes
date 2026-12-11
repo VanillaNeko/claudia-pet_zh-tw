@@ -1,7 +1,5 @@
-# 工作區一律用 LF：這個倉庫放在 Windows 和 Linux 共用的目錄裡，兩邊都在這裡改、都從這裡構建和安裝。
-# Windows 那邊 git 全域開著 core.autocrlf 時，沒有這一行就會簽出成 CRLF：Linux 的 git 看到滿螢幕「已修改」，
-# linux/claudia-pet 的第一行變成 "#!/bin/sh\r"，裝出來跑不起來（2026-11-22）。
-# Windows 上的 C# 編譯器、PowerShell 7、Node 都認 LF。
+# 工作區一律用 LF：Windows 那邊 git 全域開著 core.autocrlf 時，沒有這一行就會簽出成 CRLF。
+# C# 編譯器、PowerShell 7、Node 都認 LF。
 * text=auto eol=lf
 
 *.webp binary

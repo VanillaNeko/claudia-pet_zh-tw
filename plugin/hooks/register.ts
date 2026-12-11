@@ -8,17 +8,15 @@ import type { EngineInterface, Register } from 'claude-code'
 // 工作階段開始、你發訊息時順便看一眼桌寵在不在，不在就叫她出來（交給 claudia-pet.exe --ensure，見 app/src/Ensure.cs）。
 // 只寫本機的狀態檔案，不改 Claude 的行為，出錯也不影響工作階段。改自 CrossPet 的 Claude Code mod（MIT）。
 
-// Windows 有 USERPROFILE、用反斜槓；Linux 版（linux/）用 HOME 和斜槓。兩邊的桌寵讀的都是 ~/.claudia/state
+// 桌寵讀的是 %USERPROFILE%\.claudia\state
 let dir: string | undefined
-let sep = '\\'
+const sep = '\\'
 async function stateDir($: EngineInterface): Promise<string | undefined> {
   if (dir) return dir
   const custom = await $.env.get('CLAUDIA_STATE_DIR')
   // 不放 AppData：Claude 商店版會把那裡新建的檔案重定向走（見 app/src/Store.cs）
   const profile = await $.env.get('USERPROFILE')
-  const home = profile ? undefined : await $.env.get('HOME')
-  if (!profile && home) sep = '/'
-  dir = custom || (profile ? `${profile}\\.claudia\\state` : home ? `${home}/.claudia/state` : undefined)
+  dir = custom || (profile ? `${profile}\\.claudia\\state` : undefined)
   return dir
 }
 async function write($: EngineInterface, file: string, data: unknown): Promise<void> {
@@ -116,16 +114,15 @@ async function writeNotice($: EngineInterface, kind: 'complete' | 'error' | 'wai
   } catch {} // Notification failure must never affect a Claude session.
 }
 
-// 叫她出來：claudia-pet.exe（Linux 是 ~/.local/bin/claudia-pet）--ensure 自己判斷（已經在跑、你剛從選單退出過就不開），並用獨立程序開啟，不會跟著這個工作階段一起被關掉。
+// 叫她出來：claudia-pet.exe --ensure 自己判斷（已經在跑、你剛從選單退出過就不開），並用獨立程序開啟，不會跟著這個工作階段一起被關掉。
 // 一分鐘內最多看一次；不等它跑完，失敗也不影響 Claude
 let lastEnsure = 0
 async function ensurePet($: EngineInterface): Promise<void> {
   if (Date.now() - lastEnsure < 60_000) return
   lastEnsure = Date.now()
   const local = await $.env.get('LOCALAPPDATA')
-  const home = local ? undefined : await $.env.get('HOME')
   const exe = (await $.env.get('CLAUDIA_EXE'))
-    || (local ? `${local}\\Programs\\claudia-pet\\claudia-pet.exe` : home ? `${home}/.local/bin/claudia-pet` : '')
+    || (local ? `${local}\\Programs\\claudia-pet\\claudia-pet.exe` : '')
   if (!exe || !(await $.fs.exists(exe))) return
   await $.process.run([exe, '--ensure'], { timeoutMs: 10_000 })
 }

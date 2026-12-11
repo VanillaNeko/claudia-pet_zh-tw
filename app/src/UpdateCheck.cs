@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Claudia
 {
-    /// <summary>檢查更新（2026-11-28 使用者定：預設開，只提醒、不自動下載）。Linux 版是 linux/claudia/update.py，兩邊規則一樣。
+    /// <summary>檢查更新（2026-11-28 使用者定：預設開，只提醒、不自動下載）。
     /// 只向 GitHub 問一句「最新發布的版本號是多少」（releases/latest），不帶任何使用者資訊，不上傳資料。
     /// 由負責人做（一台電腦只問一次）：一天最多一次，當上負責人一分鐘後才第一次問；設定「關於」裡可以「現在檢查」。
     /// 結果記在資料目錄的 update.json：{checkedAt 上次問的時間（秒）, latest 最新版本號, url 下載頁, error 上次沒問成的原因, notified 已經讓她說過的版本}。
