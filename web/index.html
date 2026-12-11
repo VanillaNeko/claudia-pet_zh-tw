@@ -803,8 +803,15 @@ function sayLines(list) {
   }
   step(0)
 }
+// 一輪結束（完成 / 出錯）留到你回來（見下面「留到你回來」那段）：留著的時候 say 一律說留著的那句，
+// 閒著的小動作、睡著、問候都不換掉它；多工作階段（卡片自己留著）和道別時照常說
+const unseen = new Map()   // 工作階段 → { kind: 'done' | 'error', ts, project }：還沒回去看的
+let stickyShown = null     // 泡泡上掛著的是留著的那句（就是這句），不是 = null
 function say(line) {
   if (farewellLine !== null && line !== farewellLine) return
+  let sticky = null
+  if (unseen.size && farewellLine === null && !multi) { sticky = stickyText(); if (sticky) line = sticky }
+  stickyShown = sticky
   const b = $('bubble')
   if (!line) { b.classList.add('hide'); return }
   b.textContent = line
@@ -1356,14 +1363,17 @@ function setSessionStates(id, updates) {
     if (typeof state.sid !== 'string' || !state.sid || typeof state.pose !== 'string' || !Number.isFinite(state.ts)) continue
     const previous = states.get(state.sid)
     if (!previous || previous.ts <= state.ts) states.set(state.sid, state)
+    if (id === charId) noteEnded(state.sid, state)
   }
+  refreshSticky()
   refreshMulti()
 }
-function sessionKind(e, now) {
+function sessionKind(e, now, sid) {
   const age = now - Number(e.ts || 0)
   if (e.pose === 'asking') return age < 600 ? 'ask' : null
-  if (e.pose === 'happy' || e.pose === 'proud') return age < SESSION_DONE_SHOW ? 'done' : null
-  if ((e.pose === 'oops' || e.pose === 'surprised') && e.event === 'Stop') return age < SESSION_DONE_SHOW ? 'error' : null
+  // 幹完 / 出錯的卡片：沒回去看過就一直留著（2026-12-12），看過了停幾秒就走
+  const ended = endedKind(e)
+  if (ended) return age < SESSION_DONE_SHOW || unseen.has(sid) ? ended : null
   if (e.pose === 'idle' || e.pose === 'sleeping') return null
   return age < STUCK_AFTER / 1000 ? 'work' : null   // 一輪中途某個工具出錯：還在工作，只是卡片變紅
 }
@@ -1372,18 +1382,20 @@ function currentSessions() {
   const states = sessionStates.get(charId)
   const cutoff = Date.now() / 1000 - 600
   for (const [sid, state] of states || []) {
-    if (state.ts < cutoff) states.delete(sid)
+    if (state.ts < cutoff && !unseen.has(sid)) states.delete(sid)   // 還沒回去看的留著（卡片、名字要用）
     else if (!out.has(sid) || !(Number(out.get(sid)?.ts) > state.ts)) out.set(sid, state)
   }
   return Object.fromEntries(out)
 }
 function refreshMulti() {
   const map = currentSessions(), now = Date.now() / 1000
-  const live = Object.entries(map).map(([sid, e]) => [sid, e, sessionKind(e, now)]).filter(x => x[2])
+  const live = Object.entries(map).map(([sid, e]) => [sid, e, sessionKind(e, now, sid)]).filter(x => x[2])
   const busy = live.filter(x => x[2] === 'work' || x[2] === 'ask').length
   if (!multi && (busy < 2 || farewellLine !== null)) return
-  // 只剩一個（或沒有）對話在工作：等幹完 / 出錯的卡片演完（幾秒），她就恢復成平常一個對話的樣子
-  if (multi && busy < 2 && !live.some(x => x[2] === 'done' || x[2] === 'error')) return endMulti()
+  // 只剩一個（或沒有）對話在工作：等幹完 / 出錯的卡片演完（幾秒），她就恢復成平常一個對話的樣子；
+  // 還沒回去看的那幾個由泡泡接著留（「留到你回來」），不讓她為了幾張打勾的卡片一直手忙腳亂
+  const fresh = x => (x[2] === 'done' || x[2] === 'error') && now - Number(x[1].ts || 0) < SESSION_DONE_SHOW
+  if (multi && busy < 2 && !live.some(fresh)) return endMulti()
   if (!multi) startMulti()
   lastActive = Date.now()
   // 卡片順序固定（先來的在前），不會跳來跳去；最多 4 張，多的顯示「+N」
@@ -1552,6 +1564,83 @@ function endMulti() {
   show(left.length ? left[0].pose : 'idle', true)
   watchStuck()
   motionMood.attempt()
+  refreshSticky()
+}
+
+// ---- 留到你回來（2026-12-12，參考 DeskShardling）----
+// 一輪結束（完成、出錯）時她照常演完、回到待機，但泡泡不收：一直掛著那句（「跑了 7 分鐘，總算好了！」），
+// 好幾個工作階段沒看就合成一句（「A、B 做完了，等你看看～」，台詞 doneUnseen / errorUnseen）。
+// 什麼時候算你回來了：
+//   那個工作階段的視窗在前景，而且之後有鍵盤 / 滑鼠輸入（外殼 userActive 報前景視窗，見 app/src/Pet.Back.cs）；
+//   點她（全部算看過）、點那張卡片、拖她；那個工作階段又開始下一輪（UserPromptSubmit）。
+// 最長留 8 小時；桌寵啟動前就結束的不算。多工作階段的卡片也留到你回來（sessionKind）
+const UNSEEN_MAX = 8 * 3600
+const PAGE_START = Date.now() / 1000
+const seenUpTo = {}        // 工作階段 → 看過的那一輪的結束時間（ts）
+const doneLines = {}       // 工作階段 → { ts, text }：一輪結束時她說的那句
+let stickyCache = null, watchingFront = false
+// VS Code 這類一個程序開好幾個視窗的編輯器：標題要有專案資料夾名才算那個工作階段的視窗（DeskShardling 同款：沒有「 - 」的標題也算）
+const EDITOR_HOSTS = /^(code|code - insiders|cursor|windsurf|kiro)\.exe$/i
+function endedKind(e) {
+  if (e.pose === 'happy' || e.pose === 'proud') return 'done'
+  if ((e.pose === 'oops' || e.pose === 'surprised') && e.event === 'Stop') return 'error'
+  return null
+}
+const sessionOf = sid => sessionStates.get(charId)?.get(sid) || null
+// 每個工作階段的新狀態都過一遍：結束了記下來，又開始下一輪就劃掉
+function noteEnded(sid, e) {
+  if (!sid) return
+  const ts = Number(e.ts) || 0, kind = endedKind(e), had = unseen.get(sid)
+  if (kind) {
+    if (ts > PAGE_START && ts > (seenUpTo[sid] || 0) && Date.now() / 1000 - ts < UNSEEN_MAX && !(had && had.ts >= ts))
+      unseen.set(sid, { kind, ts, project: typeof e.project === 'string' && e.project ? e.project : had?.project || '' })
+  } else if (had && e.event === 'UserPromptSubmit' && ts > had.ts) { seenUpTo[sid] = had.ts; unseen.delete(sid) }   // 你回去發了新訊息
+}
+function stickyText() {
+  const list = [...unseen.entries()]
+  if (!list.length) return null
+  if (list.length === 1) { const [sid, u] = list[0], l = doneLines[sid]; if (l && l.ts === u.ts) return l.text }
+  const key = list.map(([sid, u]) => sid + ':' + u.ts).join('|')
+  if (stickyCache?.key === key) return stickyCache.text
+  const names = kind => [...new Set(list.filter(([, u]) => u.kind === kind).map(([sid, u]) => u.project || sessionOf(sid)?.project || 'Claude'))].join('、')
+  const part = (kind, lines) => { const n = names(kind); return n ? pick(linesOf(lines) || ['{names}']).replace('{names}', n) : '' }
+  const text = [part('done', 'doneUnseen'), part('error', 'errorUnseen')].filter(Boolean).join('；')
+  stickyCache = { key, text }
+  return text
+}
+function watchFront(on) {
+  if (on === watchingFront) return
+  watchingFront = on
+  try { window.chrome?.webview?.postMessage({ watchFront: on }) } catch {}
+}
+// 留著的變了：泡泡跟著換（空著就掛上；掛著舊的就換新的；都看過了，閒著時收起）
+function refreshSticky() {
+  for (const [sid, u] of unseen) if (Date.now() / 1000 - u.ts >= UNSEEN_MAX) { seenUpTo[sid] = u.ts; unseen.delete(sid) }
+  watchFront(unseen.size > 0)
+  if (multi || farewellLine !== null) return
+  const text = stickyText(), b = $('bubble'), hidden = b.classList.contains('hide')
+  if (text) { if (hidden || (stickyShown !== null && stickyShown !== text)) say(text) }
+  else if (stickyShown !== null) { stickyShown = null; if (RESTING.has(pose) && !hidden) say('') }   // 還在演「完成」就等它演完自己收
+}
+setInterval(refreshSticky, 60000)
+function markSeen(sids) {
+  let changed = false
+  for (const [sid, u] of unseen) if (!sids || sids.includes(sid)) { seenUpTo[sid] = Math.max(seenUpTo[sid] || 0, u.ts); unseen.delete(sid); changed = true }
+  if (!changed) return
+  refreshSticky()
+  if (multi) refreshMulti()
+}
+// 外殼：留著的時候有新的鍵盤 / 滑鼠輸入，前景視窗是 pid 這個程序、標題 title
+function userActive(pid, title) {
+  const t = String(title || '')
+  const hits = [...unseen.keys()].filter(sid => {
+    const e = sessionOf(sid), host = Number(e?.host) || 0
+    if (!host || host !== Number(pid)) return false
+    if (!EDITOR_HOSTS.test(String(e.hostExe || ''))) return true
+    const project = String(unseen.get(sid).project || e.project || '')
+    return !project || t.includes(project) || !t.includes(' - ')
+  })
+  if (hits.length) markSeen(hits)
 }
 
 // ---- 氣泡顯示 Claude 正在做什麼 ----
@@ -1617,6 +1706,14 @@ function applyCharState(id, s) {
   clickSequence.cancel()
   queueMicrotask(() => motionMood.attempt())
   lastActive = Date.now()
+  // 一輪結束：先定好她要說的那句（長回合說花了多久），泡泡留著這句到你回來（見「留到你回來」）
+  const ended = s.event === 'Stop' && Date.now() / 1000 - (s.ts || 0) < ACTIVITY_STALE ? endedKind(s) : null
+  const endLine = ended ? (ended === 'done' && typeof s.secs === 'number' && longLine(s.secs)) || pick(linesOf(s.pose) || ['']) || null : null
+  if (typeof s.sid === 'string' && s.sid) {
+    if (endLine) doneLines[s.sid] = { ts: Number(s.ts), text: endLine }
+    noteEnded(s.sid, s)
+    refreshSticky()
+  }
   if (multi) return   // 正在演多工作階段：她的樣子由各對話的狀態決定（refreshMulti），這裡不動
   if (Date.now() < shakingUntil && s.event !== 'Stop') return   // 正被甩著：先只記下狀態，甩停了 resumeWork 回到最新的活上
   clearTimeout(thinkTimer)
@@ -1631,10 +1728,9 @@ function applyCharState(id, s) {
   if (ev === 'PreToolUse') seenTool[id] = s.ts
   const fresh = Date.now() / 1000 - (s.ts || 0) < ACTIVITY_STALE
   const said = ev === 'PostToolUse' && fresh && FLAVORS.has(s.flavor) ? flavorLine(s) : null
-  const done = ev === 'Stop' && fresh && typeof s.secs === 'number' ? longLine(s.secs) : null
   if (s.after && s.afterTs !== seenTool[id]) {
     seenTool[id] = s.afterTs
-    if (done && (s.after === 'happy' || s.after === 'proud')) lineFor(s.after, done)
+    if (endLine) lineFor(s.pose, endLine)
     show(s.after, true)
     show(s.pose)
     return
@@ -1665,7 +1761,7 @@ function applyCharState(id, s) {
     clearTimeout(shakeEndTimer)
     react('work')
   } else {
-    if (done && (s.pose === 'happy' || s.pose === 'proud')) lineFor(s.pose, done)
+    if (endLine) lineFor(s.pose, endLine)
     show(s.pose)
   }
 }
@@ -1693,6 +1789,7 @@ function applyQuota(id) {
 // x、y：外殼交來的點選位置（畫布座標）：用來看點的是不是工作階段小卡片（cardAt）
 function handleClick(kind, x, y) {
   lastActive = Date.now()
+  if (unseen.size) { const c = kind === 'pat' && cardAt(x, y); markSeen(c ? [c.sid] : null) }   // 點她 = 回來了；點卡片只算那一個
   // 點的是額度 / 電腦負載那一塊：不摸頭；連點兩下請外殼開聊天視窗（app/src/Pet.Chat.cs）
   if (kind === 'pat' && quotaAt(x, y)) {
     const now = Date.now()
@@ -2166,6 +2263,7 @@ const clickSequence = new ClickSequence(done => {
 // Browser frame loop mirrors dsh-pet's desktop renderer; the host is only a bounds broker.
 const petMotion = new PetMotion(DshPhysics, message => {
   if (message.landing) landingImpact(message.landing)
+  if (message.phase === 'drag' && unseen.size) markSeen()   // 拖她 = 回來了
   dragSheet(message)
   tumbleHit(message)
   window.chrome?.webview?.postMessage({ motion: message })

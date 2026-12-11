@@ -99,6 +99,7 @@ namespace Claudia
             Every(TimeSpan.FromMilliseconds(300), Poll);
             StartSysLoad();
             StartFollow();
+            StartBackWatch();
             // 鎖定螢幕時動畫全停（看不見還在畫，白白耗電）
             SystemEvents.SessionSwitch += (_, e) =>
             {
@@ -127,7 +128,7 @@ namespace Claudia
                 await web.EnsureCoreWebView2Async(env);
                 var core = web.CoreWebView2;
                 Map(core);
-                core.NavigationStarting += (_, a) => { if (!a.Cancel) { StopMotion(); ready = false; hitRects = null; } };
+                core.NavigationStarting += (_, a) => { if (!a.Cancel) { StopMotion(); ready = false; hitRects = null; watchFront = false; } };   // 網頁重來：留著的「完成」也沒了
                 core.Settings.AreDefaultContextMenusEnabled = false;
                 core.Settings.AreDevToolsEnabled = false;
                 core.Settings.IsZoomControlEnabled = false;
@@ -173,6 +174,7 @@ namespace Claudia
                         if (m.TryGetValue("motion", out var mm) && mm is Dictionary<string, object> movement) { AcceptMotion(movement); return; }
                         if (m.ContainsKey("walk")) { HandleWalk(m["walk"] as Dictionary<string, object>); return; }
                         if (m.TryGetValue("focusSession", out var fs) && fs is string sid) { FocusSession(sid); return; }   // 按了工作階段小卡片
+                        if (m.TryGetValue("watchFront", out var wf) && wf is bool watch) { SetWatchFront(watch); return; }   // 有「完成 / 出錯」留著等你回來（見 Pet.Back.cs）
                         if (m.ContainsKey("openChat")) { ui.BeginInvoke(new Action(OpenChat)); return; }   // 雙擊了額度那一塊（見 Pet.Chat.cs）
                         // 網頁指令碼出錯：記進記錄檔（每次啟動最多 20 條）
                         if (m.TryGetValue("jsError", out var je)) { if (jsErrors++ < 20) Store.Log("網頁指令碼出錯: " + je); return; }
