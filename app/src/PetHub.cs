@@ -511,7 +511,7 @@ namespace Claudia
             switch (op)
             {
                 case "add":
-                    if (ids.Count >= Store.MaxPets) { reply(false, $"已經有 {ids.Count} 只了，家裡住不下啦"); return; }
+                    if (ids.Count >= Store.MaxPets) { reply(false, $"已經有 {ids.Count} 隻了，家裡住不下啦"); return; }
                     // 剛送走的那隻還在揮手、佔著它的編號：跳過還在跑的編號，不然新程序拿不到鎖、起不來；都被佔著就先不加
                     var now = Environment.TickCount;
                     var fresh = Store.FreePetId(i => !ids.Contains(i) && !host.HubRunning(i) && adds.Free(i, now, AddWaitMs));

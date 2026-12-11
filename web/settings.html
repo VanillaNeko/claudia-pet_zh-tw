@@ -307,7 +307,7 @@ function renderPets(list, max) {
   const editing = document.activeElement?.dataset?.petName   // 正在改名字的那一行不重畫，免得打到一半被清掉
   const full = list.length >= (max || 5)
   for (const b of document.querySelectorAll('[data-add-pet]')) b.disabled = full
-  $('petsNote').textContent = full ? `已經有 ${list.length} 只了，最多 ${max} 只` : `現在 ${list.length} 只，最多 ${max} 只；每多一隻大約多佔一百多兆記憶體`
+  $('petsNote').textContent = full ? `已經有 ${list.length} 隻了，最多 ${max} 隻` : `現在 ${list.length} 隻，最多 ${max} 隻；每多一隻約多佔 100 多 MB 記憶體`
   const rows = list.map(p => {
     const old = editing === p.id && document.querySelector(`.pet-row[data-pet="${p.id}"]`)
     if (old) return old
