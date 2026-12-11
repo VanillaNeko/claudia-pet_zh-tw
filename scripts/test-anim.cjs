@@ -522,7 +522,24 @@ function manifest() {
     assert.deepEqual(await wx('2026-07-10T15:00:00', { rain: false, temp: 33 }), { umbrella: false, raindrop: false, fan: true, fanW: 3, warmW: .3 })
     const stale = await page.evaluate(() => { setWeather({ rain: true, temp: 33, at: Date.now() - 4 * 3600e3 }); return weatherAt() })
     assert.equal(stale, null, 'weather older than 3 hours counts as unknown')
-    await page.evaluate(() => setWeather(null))
+    // 天氣台詞：問候後接的那句（下雨優先、{t} 換成氣溫，普通天氣不接）；下起雨 / 雨停了才排一句，剛知道天氣時不說
+    const remarks = await page.evaluate(() => {
+      const at = Date.now(), r = w => { weatherNow = w && { ...w, at }; return weatherRemark() }
+      return [r(null), r({ rain: false, temp: 22 }), r({ rain: true, temp: 33 }), r({ rain: false, temp: 33.4 }), r({ rain: false, temp: 9.6 }), WEATHER_LINES.wxRain]
+    })
+    assert.equal(remarks[0], ''); assert.equal(remarks[1], '')
+    assert.ok(remarks[5].includes(remarks[2]), remarks[2])
+    assert.match(remarks[3], /33/); assert.match(remarks[4], /10/)
+    const news = await page.evaluate(() => {
+      const at = Date.now(), out = []
+      weatherNews = null; weatherNow = null
+      setWeather({ rain: true, temp: 20, at }); out.push(weatherNews?.kind ?? null)
+      setWeather({ rain: true, temp: 19, at }); out.push(weatherNews?.kind ?? null)
+      setWeather({ rain: false, temp: 19, at }); out.push(weatherNews?.kind ?? null)
+      setWeather({ rain: true, temp: 19, at }); out.push(weatherNews?.kind ?? null)
+      weatherNews = null; setWeather(null); return out
+    })
+    assert.deepEqual(news, [null, null, 'rainStop', 'rainStart'])
     // 2026-11-10 起這些歸問候：早安=刷牙、中午好=午餐、下午好=咖啡/可可、晚上好=晚餐、晚安=拍枕頭；凌晨不再打招呼。
     // 2026-12-12 起問候的動畫在自己的時段裡也偶爾當隨機動作（權重 0.5，換了姿態名所以不說問候台詞，hidden 不進選單）
     const slotIdle = { toothbrush: 'morning', lunch: 'noon', teatime: 'afternoon', dinner: 'evening', pillow: 'night' }

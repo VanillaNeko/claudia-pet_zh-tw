@@ -122,6 +122,7 @@ namespace Claudia
                         case "openUpstream": Open("https://github.com/lokicorvus/crosspet"); break;
                         case "openDshPet": Open("https://github.com/PC2005-cloud/dsh-pet"); break;
                         case "openAboutmePets": Open("https://github.com/hunmer/aboutme-pets"); break;
+                        case "openOpenMeteo": Open("https://open-meteo.com/"); break;
                         case "checkUpdate": if (isLeader) CheckUpdateNow(); else hub?.Request("checkUpdate"); break;   // 現在檢查：負責人去問
                         case "openRelease":   // 下載頁：只開 GitHub 上的地址
                             var page = UpdateCheck.Str(UpdateCheck.Load(), "url");

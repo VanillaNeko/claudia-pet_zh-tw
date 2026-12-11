@@ -550,10 +550,47 @@ const inRange = (md, r) => r[0] <= r[1] ? md >= r[0] && md <= r[1] : md >= r[0] 
 // 知道天氣時照天氣判斷、同一條裡的 months 不看（十二月下雨也撐傘）；不知道（沒開、離線、超過 3 小時）時不看 weather，照 months。
 // 寫在 prefer 裡時，不知道天氣就不偏（×1）
 let weatherNow = null
-function setWeather(w) { weatherNow = w && typeof w.temp === 'number' ? w : null }
+function setWeather(w) {
+  const before = weatherAt()
+  weatherNow = w && typeof w.temp === 'number' ? w : null
+  const after = weatherAt()
+  // 下起雨 / 雨停了：前後都知道天氣、而且真的變了才說（剛打開、剛啟動時不說），等她閒著再說，見 weatherTick
+  if (before && after && before.rain !== after.rain) weatherNews = { kind: after.rain ? 'rainStart' : 'rainStop', due: Date.now() + Math.random() * 20e3, until: Date.now() + 30 * 60e3 }
+}
 const WEATHER_STALE = 3 * 3600e3, HOT_C = 30, COLD_C = 15
 function weatherAt(d = new Date()) { return weatherNow && Math.abs(d - weatherNow.at) <= WEATHER_STALE ? weatherNow : null }
 function weatherIs(kind, wx) { return kind === 'rain' ? !!wx.rain : kind === 'hot' ? wx.temp >= HOT_C : kind === 'cold' ? wx.temp <= COLD_C : false }
+// 天氣台詞（2026-12-12）：時段問候後接一句（下雨 / 熱 / 冷時，見 timeGreet）；下起雨、雨停了閒著時說一句，可能的話演撐傘或接雨滴。
+// {t} 換成取整的氣溫。多開時每隻各自說，晚 0–20 秒錯開
+let weatherNews = null
+const WEATHER_LINES = {
+  wxRain: ['外面在下雨耶，出門記得帶傘', '下雨了，聽著雨聲寫程式也不錯', '雨天～我把傘準備好了'],
+  wxHot: ['今天 {t} 度，好熱…記得多喝水', '外面 {t} 度耶，冷氣開了嗎？'],
+  wxCold: ['今天只有 {t} 度，穿暖一點', '{t} 度…手好冰，要不要喝點熱的？'],
+  rainStart: ['下雨了耶…', '開始下雨了，有帶傘嗎？', '外面下起雨來了'],
+  rainStop: ['雨停了～', '雨停了，空氣好清新'],
+}
+function weatherLine(key, wx = weatherAt()) {
+  const list = linesOf(key) || WEATHER_LINES[key]
+  return wx && list ? pick(list).replace('{t}', String(Math.round(wx.temp))) : ''
+}
+/** 問候後接的那句：下雨優先，再看熱、冷；天氣普通或不知道時是空字串 */
+function weatherRemark(wx = weatherAt()) {
+  if (!wx) return ''
+  return weatherLine(wx.rain ? 'wxRain' : weatherIs('hot', wx) ? 'wxHot' : weatherIs('cold', wx) ? 'wxCold' : '', wx)
+}
+setInterval(() => {
+  const n = weatherNews
+  if (!n || Date.now() < n.due) return
+  if (Date.now() > n.until || !weatherAt()) { weatherNews = null; return }   // 半小時都沒等到她閒著：算了
+  if (pageHidden || aiActivity() || multi || tumble || farewellLine !== null || clickSequence.busy || pose !== 'idle') return
+  weatherNews = null
+  const clip = n.kind === 'rainStart' ? pick(['clear_umbrella', 'raindrop'].filter(p => anim(p))) : null
+  if (clip) { if (!TRANSIENT[clip]) TRANSIENT[clip] = 4000; show(clip, true) }
+  const line = weatherLine(n.kind)
+  say(line)
+  setTimeout(() => { if ($('bubble').textContent === line) say('') }, 6000)
+}, 2000)
 function whenOk(w, d = new Date()) {
   if (!w) return true
   const wx = w.weather ? weatherAt(d) : null
@@ -1136,7 +1173,10 @@ function timeGreet(id, busy) {
   if (!p) return false
   greetMemory(m => { m[id] = [...(m[id] || []).filter(k => k.includes(day) || k.includes(ymd(now))), slotKey, ...(fest ? [festKey] : [])] })
   greetedAt[id] = Date.now()
-  const line = pick(c.lines?.[p] || [c.greeting || ''])
+  const wx = weatherAt(now), lines = c.lines?.[p] || [c.greeting || '']
+  const line = pick(wx?.rain && lines.some(l => !l.includes('陽光')) ? lines.filter(l => !l.includes('陽光')) : lines)   // 下雨天不說陽光
+  const remark = p.startsWith('greet_') ? weatherRemark(wx) : ''   // 時段問候後接一句天氣；節日不接
+  if (remark) characterTimeout(() => { if ($('bubble').textContent === line) say(remark) }, 4500)
   if (!busy && playable(p)) { show(p, true); say(line) }   // 正在工作時不打斷，只說一句
   else say(line)
   return true
