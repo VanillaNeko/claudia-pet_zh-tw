@@ -72,7 +72,14 @@ namespace Claudia
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var tmp = $"{path}.{Guid.NewGuid():N}.tmp";
-            File.WriteAllText(tmp, Json.Serialize(data));
+            // 先把暫存檔寫到磁碟上再 rename：同一顆磁碟上 rename 不會幫你 flush，斷電、藍屏後換上去的檔案可能是空的，
+            // 名單（pets.json）空了以後每次都讀不到、一直開不起來（2026-12-12 review）
+            var bytes = new System.Text.UTF8Encoding(false).GetBytes(Json.Serialize(data));
+            using (var fs = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                fs.Write(bytes, 0, bytes.Length);
+                fs.Flush(true);
+            }
             for (var attempt = 0; ; attempt++)
             {
                 try
@@ -133,6 +140,20 @@ namespace Claudia
                 : d.TryGetValue("ids", out var v) && v is object[] old ? new[] { "main" }.Concat(old.OfType<string>()) : Enumerable.Empty<string>();
             roster = ids.Where(ValidPetId).Distinct().Take(MaxPets).ToList();
             return true;
+        }
+        /// <summary>名單一直讀不到（壞了，不是正被換上去）：改名移開，留著備查，之後當成沒有名單重新開始。
+        /// 只有拿著負責人鎖的程序調：別人不會在這時候寫它。移不走返回 false</summary>
+        public static bool SetAsideRoster()
+        {
+            try
+            {
+                if (!File.Exists(PetsFile)) return true;
+                var bad = $"{PetsFile}.bad-{DateTime.Now:yyyyMMdd-HHmmss}";
+                File.Move(PetsFile, bad);
+                Log("多開名單壞了，改名成 " + Path.GetFileName(bad) + "，重新開始");
+                return true;
+            }
+            catch (Exception e) { Log("多開名單壞了，也移不走: " + e.Message); return false; }
         }
         /// <summary>只有負責人寫</summary>
         public static void SaveRoster(IEnumerable<string> ids) =>
@@ -216,6 +237,7 @@ namespace Claudia
                 {
                     Dictionary<string, object> d;
                     try { d = Json.DeserializeObject(text) as Dictionary<string, object>; } catch { d = null; }
+                    if (d == null || !(d.TryGetValue("lat", out var la) && la != null) || !(d.TryGetValue("lon", out var lo) && lo != null)) { error = "位置沒認出來"; return false; }
                     double lat, lon;
                     try { lat = Convert.ToDouble(d?["lat"], System.Globalization.CultureInfo.InvariantCulture); lon = Convert.ToDouble(d?["lon"], System.Globalization.CultureInfo.InvariantCulture); }
                     catch { error = "位置沒認出來"; return false; }

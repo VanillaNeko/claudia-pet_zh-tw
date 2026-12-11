@@ -443,6 +443,8 @@ namespace Claudia
             psi.RedirectStandardInput = psi.RedirectStandardOutput = psi.RedirectStandardError = true;
             psi.StandardOutputEncoding = psi.StandardErrorEncoding = new UTF8Encoding(false);
             psi.WorkingDirectory = Folder;
+            // 告訴 claudia 外掛這是桌寵自己的聊天：不寫「回到 Claude 看結果」的通知，不然每回答一輪系統匣就跳一次（2026-12-12 review）
+            psi.EnvironmentVariables["CLAUDIA_CHAT"] = "1";
             try
             {
                 var p = Process.Start(psi) ?? throw new InvalidOperationException("no process");
@@ -589,6 +591,7 @@ namespace Claudia
 
                 case "stream_event":
                 {
+                    if (e.TryGetValue("parent_tool_use_id", out var sp) && sp != null) break;   // 子代理的串流文字不是對你說的，也不能接進主回答裡
                     var ev = J.Obj(e, "event");
                     var d = J.Obj(ev, "delta");
                     if (J.Str(ev, "type") == "content_block_delta" && J.Str(d, "type") == "text_delta" && J.Str(d, "text") is string chunk)
@@ -604,7 +607,8 @@ namespace Claudia
                 {
                     var message = J.Obj(e, "message");
                     var use = J.Obj(message, "usage");
-                    if (!e.TryGetValue("parent_tool_use_id", out var parent) || parent == null)   // 子代理的不算
+                    var sub = e.TryGetValue("parent_tool_use_id", out var parent) && parent != null;
+                    if (!sub)   // 子代理的不算
                     {
                         if (J.Str(message, "model") is string replied && replied.StartsWith("claude", StringComparison.Ordinal)) Active(replied);
                         if (use != null)
@@ -620,6 +624,8 @@ namespace Claudia
                         switch (J.Str(b, "type"))
                         {
                             case "text":
+                                // 子代理說的話（它的進度、交回來的報告）不當成 Claude 回你的：歷史紀錄裡也看不到這些（2026-12-12 review）
+                                if (sub) break;
                                 // 整段文字（和串流的一樣）：以它為準，這一條就結束了
                                 var entry = streaming ?? Add(ChatKind.Assistant, "");
                                 entry.Text = J.Str(b, "text") ?? entry.Text;
@@ -627,7 +633,7 @@ namespace Claudia
                                 streaming = null;
                                 break;
                             case "tool_use":
-                                streaming = null;
+                                if (!sub) streaming = null;   // 子代理用工具不打斷主回答正在串流的那一段
                                 var step = StepLine(J.Str(b, "name") ?? "", J.Obj(b, "input"));
                                 if (step != null) Add(ChatKind.Step, step);
                                 break;

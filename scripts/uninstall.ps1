@@ -26,11 +26,22 @@ if (Test-Path $exe) {
         Write-Warning "This older install cannot report whether the integrations were removed. Check that ~\.claude\settings.json (env.CLAUDE_CODE_PLUGIN_DIRS) and Claude's claude_desktop_config.json (mcpServers) no longer point to claudia-pet."
     }
 }
-foreach ($name in 'claudia-pet', 'Claudia') {
-    Get-Process $name -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -like "$dst\*" -or $_.Path -like "$oldDst\*" } catch { $false } } | ForEach-Object { Stop-Process -Id $_.Id -Force }
+$running = @(foreach ($name in 'claudia-pet', 'Claudia') {
+    Get-Process $name -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -like "$dst\*" -or $_.Path -like "$oldDst\*" } catch { $false } }
+})
+foreach ($proc in $running) { Stop-Process -Id $proc.Id -Force }
+if ($running) { $running | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue }
+
+# The pet's WebView2 helpers (msedgewebview2.exe) exit a moment after the pet and keep files in the data folder
+# locked until then: retry for a while instead of failing halfway through.
+function Remove-Folder([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { return }
+    for ($i = 1; ; $i++) {
+        try { Remove-Item -LiteralPath $Path -Recurse -Force; Write-Host "removed $Path"; return }
+        catch { if ($i -ge 20) { throw } ; Start-Sleep -Milliseconds 500 }
+    }
 }
-Start-Sleep -Milliseconds 500
-foreach ($d in $dst, $oldDst) { if (Test-Path $d) { Remove-Item -LiteralPath $d -Recurse -Force; Write-Host "removed $d" } }
+foreach ($d in $dst, $oldDst) { Remove-Folder $d }
 if (-not $KeepData) {
-    foreach ($d in $data, $oldData) { if (Test-Path $d) { Remove-Item -LiteralPath $d -Recurse -Force; Write-Host "removed $d" } }
+    foreach ($d in $data, $oldData) { Remove-Folder $d }
 }

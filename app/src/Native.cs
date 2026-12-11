@@ -42,6 +42,8 @@ namespace Claudia
             var root = GetAncestor(front, 2); if (root != IntPtr.Zero) front = root;   // GA_ROOT
             var cls = new StringBuilder(64); GetClassName(front, cls, 64);
             GetWindowThreadProcessId(front, out var pid);
+            // 前景是置頂視窗（工作管理員「保持在最上層」、置頂播放器）時不插到它下面：插在置頂視窗之間，她自己也會變成置頂（2026-12-12 review）
+            if ((GetWindowLong(front, -20) & 0x8) != 0) return;   // GWL_EXSTYLE, WS_EX_TOPMOST
             if (ZOrderRule.TuckBelow(cls.ToString(), pid == MyPid))   // 桌面、工作列、自己的選單下面不插（見 ZOrderRule）
                 SetWindowPos(hwnd, front, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }

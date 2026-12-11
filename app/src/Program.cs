@@ -37,6 +37,7 @@ namespace Claudia
         /// 不然搶負責人鎖，用名單上第一個沒在跑的編號（名單是空的就從 main 開始）。在介面執行緒（Main 的執行緒）上調：負責人鎖歸這個執行緒</summary>
         static (string id, Mutex leader)? ChooseIdentity()
         {
+            var unreadable = 0;   // 拿著負責人鎖還連著讀不到名單幾次：沒人會在這時候寫它，一直讀不到就是壞了
             for (var i = 0; i < 25; i++)   // 最多等約 5 秒：正在換負責人時鎖會空一下
             {
                 if (PetHubNames.SendCli("show", timeoutMs: 300)) return null;
@@ -46,10 +47,13 @@ namespace Claudia
                     PetHubNames.ClearStopping();   // 開啟了：「全部退出」的記號作廢
                     // 名單讀不到（正被換上去、壞了）不能當成空的：不然會只用自己的編號蓋掉整份名單（2026-12-09）。放開鎖，等一下再看
                     var readable = Store.TryRoster(out var ids);
+                    // 連著 10 次（約 2 秒）都讀不到：改名移開，當成沒有名單。不然每次開啟都等 5 秒放棄，永遠開不起來（2026-12-12 review）
+                    if (readable) unreadable = 0;
+                    else if (++unreadable >= 10 && Store.SetAsideRoster()) readable = Store.TryRoster(out ids);
                     var free = ids.Where(x => !Pet.PetRunning(x)).ToList();
-                    if (readable && (free.Count > 0 || ids.Count == 0))
+                    var id = !readable ? null : free.Count > 0 ? free[0] : ids.Count == 0 ? Store.FreePetId(x => !Pet.PetRunning(x)) : null;
+                    if (id != null)
                     {
-                        var id = free.Count > 0 ? free[0] : Store.FreePetId(x => !ids.Contains(x));
                         if (!ids.Contains(id))
                             try { Store.SaveRoster(ids.Concat(new[] { id })); }
                             catch (Exception e) { Store.Log("沒能記下名單（照樣開啟）: " + e.Message); }

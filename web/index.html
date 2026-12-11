@@ -875,11 +875,12 @@ let farewellLine = null
 function farewell(line, ms = 2000) {
   motionMood.clear()
   clickSequence.cancel()
-  if (multi) { const m = multi; multi = null; clearInterval(m.flipTimer); clearTimeout(m.recheck); clearTimeout(m.chatter); clearTimeout(m.sayTimer); for (const c of m.cards.values()) c.el.remove(); $('more').classList.remove('on') }
+  if (multi) { const m = multi; multi = null; stopMultiTimers(m); for (const c of m.cards.values()) c.el.remove(); $('more').classList.remove('on') }
   clearTimeout(thinkTimer); clearTimeout(stuckTimer)
   // 道別不等收尾：睡著、舉手、多工作階段（busy）這些帶離場動作的姿態，原來會先演收尾、演完再換 bye，
   // 可那時 farewellLine 已經設上、show 直接返回，外殼 2 秒後就退了——一下都沒揮（2026-11-25 使用者反饋退出有時不揮手）
   cancelExit(); exitedFrom = pose
+  holdUntil = 0   // 派任務第一圈的保留也不等：不然 bye 被排到後面，排到時 farewellLine 已經設上，一下都沒揮（2026-12-12 review）
   show('bye', true)
   $('body').className = 'm-bob'   // 先揮著手輕輕晃，別一上來就走
   setTimeout(() => { $('body').className = ''; $('stage').classList.add('leaving') }, Math.max(0, ms - 1100))
@@ -1128,7 +1129,7 @@ function setCharacter(id, quiet) {
   const endMulti = () => {
     if (!multi) return
     const m = multi; multi = null
-    clearInterval(m.flipTimer); clearTimeout(m.recheck); clearTimeout(m.chatter); clearTimeout(m.sayTimer)
+    stopMultiTimers(m)
     for (const c of m.cards.values()) c.el.remove(); $('more').classList.remove('on')
   }
   dropTimers()
@@ -1430,7 +1431,12 @@ updateAnimationTimers()
 function setPageHidden(h) {
   const wasHidden = pageHidden
   pageHidden = !!h
-  if (pageHidden) { stopWalk(); clickSequence.cancel() }
+  if (pageHidden) {
+    // 走到一半被藏起來：停下也要換回待機。走路姿態沒有自己的回待機計時，只靠走完收尾，停掉以後會一直原地踏步、閒置動作也不再來（2026-12-12 review）
+    const w = walking
+    stopWalk(); clickSequence.cancel()
+    if (w && pose === w.pose) show('idle', true)
+  }
   motionMood.setHidden(pageHidden)
   applyFxRate()
   if (wasHidden && !pageHidden) sheetDraw()
@@ -1650,9 +1656,14 @@ function multiLook() {
   multi.side = side
   multiFocus()
 }
+// 多工作階段的所有計時器：三處收場（這裡、道別、換角色）都走這一個，免得哪處漏清（原來後兩處漏了每 100ms 一次的 lookTimer，2026-12-12 review）
+function stopMultiTimers(m) {
+  clearInterval(m.flipTimer); clearInterval(m.lookTimer); clearTimeout(m.recheck); clearTimeout(m.sayTimer); clearTimeout(m.chatter)
+  for (const c of m.cards.values()) clearTimeout(c.pending)
+}
 function endMulti() {
   if (!multi) return
-  clearInterval(multi.flipTimer); clearInterval(multi.lookTimer); clearTimeout(multi.recheck); clearTimeout(multi.sayTimer); clearTimeout(multi.chatter)
+  stopMultiTimers(multi)
   for (const c of multi.cards.values()) { c.el.classList.remove('on'); setTimeout(() => c.el.remove(), 400) }
   $('more').classList.remove('on')
   multi = null
@@ -1888,7 +1899,9 @@ function applyQuota(id) {
 // x、y：外殼交來的點選位置（畫布座標）：用來看點的是不是工作階段小卡片（cardAt）
 function handleClick(kind, x, y) {
   lastActive = Date.now()
-  if (unseen.size) { const c = kind === 'pat' && cardAt(x, y); markSeen(c ? [c.sid] : null) }   // 點她 = 回來了；點卡片只算那一個
+  // 先認出點的是哪張卡片再 markSeen：沒看過的完成卡片一標成看過就會收起來，之後再找就找不到，點卡片變成摸頭（2026-12-12 review）
+  const card = kind === 'pat' && cardAt(x, y)
+  if (unseen.size) markSeen(card ? [card.sid] : null)   // 點她 = 回來了；點卡片只算那一個
   // 點的是額度 / 電腦負載那一塊：不摸頭；連點兩下請外殼開聊天視窗（app/src/Pet.Chat.cs）
   if (kind === 'pat' && quotaAt(x, y)) {
     const now = Date.now()
@@ -1897,7 +1910,6 @@ function handleClick(kind, x, y) {
     return
   }
   // 點的是工作階段小卡片：不摸頭，請外殼切到那個工作階段的視窗（app/src/SessionWindow.cs）
-  const card = kind === 'pat' && cardAt(x, y)
   if (card) {
     card.el.classList.remove('picked'); void card.el.offsetWidth; card.el.classList.add('picked')
     try { window.chrome?.webview?.postMessage({ focusSession: card.sid }) } catch {}

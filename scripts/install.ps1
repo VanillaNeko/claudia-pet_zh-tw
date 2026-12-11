@@ -18,15 +18,18 @@ if ($Connect -and -not (Test-Path -LiteralPath (Join-Path $src '.claudia-pet-bui
     throw 'Rebuild the package before using -Connect. The current package cannot report integration failures reliably.'
 }
 
-# stop a running copy from this location only
-Get-Process 'claudia-pet' -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -like "$dst\*" } catch { $false } } | ForEach-Object {
-    Write-Host "stopping running claudia-pet ($($_.Id))"
-    Stop-Process -Id $_.Id -Force
+# stop a running copy from this location only, and wait until it has really exited (its files stay locked until then)
+$running = @(Get-Process 'claudia-pet' -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -like "$dst\*" } catch { $false } })
+foreach ($proc in $running) {
+    Write-Host "stopping running claudia-pet ($($proc.Id))"
+    Stop-Process -Id $proc.Id -Force
 }
+if ($running) { $running | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue }
 Start-Sleep -Milliseconds 500
 
 New-Item -ItemType Directory -Force $dst | Out-Null
-robocopy $src $dst /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
+# /R /W: a locked file fails after about 10 s instead of robocopy's default of a million 30-second retries
+robocopy $src $dst /MIR /R:10 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "copy failed (robocopy $LASTEXITCODE)" }
 Get-ChildItem -LiteralPath $dst -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
 Write-Host "installed to $dst"

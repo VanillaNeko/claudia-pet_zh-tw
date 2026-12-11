@@ -281,14 +281,21 @@ namespace Claudia
                 Thread.Sleep(40);
             }
             Store.Log("讀不到多開名單，先不判斷誰該走，過一會兒再讀");
-            RetryRoster();
+            RetryRoster(1);
         }
-        void RetryRoster()
+        void RetryRoster(int tries)
         {
             host.Later(RosterRetryMs, () =>
             {
                 if (closed || rosterKnown) return;
-                if (!Store.TryRoster(out var ids)) { RetryRoster(); return; }
+                if (!Store.TryRoster(out var ids))
+                {
+                    // 一直讀不到就是壞了（只有負責人寫，這時候沒人在寫）：改名移開，按現在連著的幾隻重建一份。
+                    // 不然新增、送走、退出都一直被擋著「還沒讀到多開名單」（2026-12-12 review）
+                    if (tries < 10 || !Store.SetAsideRoster()) { RetryRoster(tries + 1); return; }
+                    ids = new[] { selfId }.Concat(clients.Keys.Where(k => k != selfId)).Distinct().Take(Store.MaxPets).ToList();
+                    try { Store.SaveRoster(ids); } catch (Exception e) { Store.Log("重建多開名單沒能儲存: " + e.Message); }
+                }
                 roster = ids; rosterKnown = true;
                 Store.Log("讀到多開名單了");
                 // 讀不到時先收下的幾隻：現在能判斷了，不在名單上的叫它走；名單上沒在跑的叫回來
@@ -419,8 +426,9 @@ namespace Claudia
             host.Later(RelaunchMs, () =>
             {
                 if (closed || stopping || PetHubNames.Stopping() || host.HubLeaving() || !roster.Contains(id) || host.HubRunning(id)) return;
-                var now = Environment.TickCount / 1000;
-                var recent = (relaunched.TryGetValue(id, out var r) ? r : new List<int>()).Where(t => now - t < RelaunchWindowS).ToList();
+                // 按毫秒相減再比：TickCount 開機約 24.9 天後變負，先除以 1000 再減就不能跨過那一刻（2026-12-12 review）
+                var now = Environment.TickCount;
+                var recent = (relaunched.TryGetValue(id, out var r) ? r : new List<int>()).Where(t => unchecked(now - t) < RelaunchWindowS * 1000).ToList();
                 if (recent.Count >= RelaunchLimit) { Store.Log($"{id} 號最近反覆退出，先不叫它回來"); return; }
                 recent.Add(now); relaunched[id] = recent;
                 host.HubLaunch(id, null, null);
@@ -545,7 +553,8 @@ namespace Claudia
                 EndAdd(id, adds.Token(id), "這次新增取消了");
                 reply(true, ""); return;
             }
-            if (action == "dismiss") { if (Leave(new List<string> { id })) reply(true, ""); else reply(false, "沒能記下名單，先沒送走"); return; }
+            // 先回覆再走：送走的是負責人自己時，Leave 會關掉所有連線，之後再回覆就送不出去，對面只看到「和負責人斷開了」（2026-12-12 review）
+            if (action == "dismiss") { Leave(new List<string> { id }, ok => reply(ok, ok ? "" : "沒能記下名單，先沒送走")); return; }
             if (id == selfId) { host.HubApply(action, value); reply(true, ""); return; }
             if (!clients.TryGetValue(id, out var target)) { reply(false, "那一隻還沒出來，等一下再試"); return; }
             var rid = ++nextRid;
@@ -583,10 +592,11 @@ namespace Claudia
         }
 
         /// <summary>這幾隻從名單裡去掉並揮手走（連著的告訴它，沒連著的等它報到時再叫它走）。負責人自己也在裡面：交給名單上的下一隻</summary>
-        bool Leave(List<string> ids)
+        bool Leave(List<string> ids, Action<bool> answer = null)
         {
             var keep = roster.Where(i => !ids.Contains(i)).ToList();
-            if (!SaveRoster(keep)) return false;   // 沒記下來就先不走：不然下次開啟又會把它叫回來
+            if (!SaveRoster(keep)) { answer?.Invoke(false); return false; }   // 沒記下來就先不走：不然下次開啟又會把它叫回來
+            answer?.Invoke(true);
             if (keep.Count == 0) host.HubUserQuit();   // 最後一隻也走了：之後 Claude 先不把她叫出來
             foreach (var id in ids) if (clients.TryGetValue(id, out var link)) Cmd(link, 0, "dismiss", "");
             BroadcastRoster();

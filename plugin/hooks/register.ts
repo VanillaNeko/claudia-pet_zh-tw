@@ -102,6 +102,8 @@ function notify($: EngineInterface, kind: 'complete' | 'error' | 'waiting'): Pro
 }
 async function writeNotice($: EngineInterface, kind: 'complete' | 'error' | 'waiting'): Promise<void> {
   try {
+    // 桌寵自己的聊天視窗（app/src/ClaudeChat.cs 設 CLAUDIA_CHAT=1）：你就在她的視窗裡，不跳「回到 Claude 看一下」的通知
+    if (await $.env.get('CLAUDIA_CHAT')) return
     const d = await stateDir($); if (!d) return
     let sid = 'default'; try { sid = await $.session.id() } catch {}
     const file = `${d}${sep}claude-notify-${encodeURIComponent(sid).slice(0, 100)}.json`
