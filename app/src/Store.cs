@@ -145,7 +145,7 @@ namespace Claudia
         // ---- 所有桌寵共用的設定（2026-11-27）----
         // 隱藏快速鍵、三項任務通知、滑鼠穿透、待在桌面上時的層級不跟著某一隻走：放在 app.json。第一次從原來第一隻的設定裡搬過來
         static string AppFile => Path.Combine(Data, "app.json");
-        static readonly string[] AppKeys = { "hideHotkey", "notifyResults", "notifyWaiting", "notifyBackgroundOnly", "clickThrough", "deskLayer", "checkUpdates", "activityBubble", "activityFull" };
+        static readonly string[] AppKeys = { "hideHotkey", "notifyResults", "notifyWaiting", "notifyBackgroundOnly", "clickThrough", "deskLayer", "checkUpdates", "activityBubble", "activityFull", "weather" };
         public static Dictionary<string, object> App = new Dictionary<string, object>();
         public static void LoadApp()
         {
@@ -201,7 +201,7 @@ namespace Claudia
         {
             object value;
             error = "這一項設定沒認出來";
-            if (key == "notifyResults" || key == "notifyWaiting" || key == "notifyBackgroundOnly" || key == "clickThrough" || key == "checkUpdates" || key == "activityBubble" || key == "activityFull")
+            if (key == "notifyResults" || key == "notifyWaiting" || key == "notifyBackgroundOnly" || key == "clickThrough" || key == "checkUpdates" || key == "activityBubble" || key == "activityFull" || key == "weather")
             {
                 if (text != "true" && text != "false") return false;
                 value = text == "true";
@@ -214,8 +214,8 @@ namespace Claudia
             App = next; error = "";
             return true;
         }
-        /// <summary>沒寫過的開關：通知、檢查更新預設開，滑鼠穿透、氣泡顯示完整內容預設關</summary>
-        public static bool AppOn(string key) => App.TryGetValue(key, out var v) && v is bool b ? b : key != "clickThrough" && key != "activityFull";
+        /// <summary>沒寫過的開關：通知、檢查更新預設開，滑鼠穿透、氣泡顯示完整內容、跟著天氣（會聯網，見 Weather.cs）預設關</summary>
+        public static bool AppOn(string key) => App.TryGetValue(key, out var v) && v is bool b ? b : key != "clickThrough" && key != "activityFull" && key != "weather";
 
         // ---- 設定 ----
         public static Dictionary<string, object> Settings = new Dictionary<string, object>();

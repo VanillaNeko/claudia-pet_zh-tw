@@ -144,6 +144,7 @@ namespace Claudia
             if (Host != null) Host.ForcePassThrough = concealed || ClickThrough;
             UpdateDeskLayer();   // 待在桌面上時的層級
             if (isLeader) RegisterHideHotKey();
+            PushWeather();   // 天氣開關變了，或負責人剛問到新的天氣
             PushSettings();
         }
         /// <summary>不是負責人時：負責人發來的工作階段狀態（變化，或者剛連上時的完整一份）</summary>

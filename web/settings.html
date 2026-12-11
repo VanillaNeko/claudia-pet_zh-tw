@@ -142,6 +142,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
   <h2>閒著時</h2>
   <div class="item"><div class="label">隨機小動作<small>不會打斷工作、拖曳或手動點播</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="idleEnabled" aria-label="隨機小動作"><span></span></label></div></div>
   <div class="item"><div class="label">活躍程度<small>大約每 90 / 45 / 20 秒一次</small></div><div class="ctl"><div class="seg" id="idleFrequency"><button data-v="quiet">安靜</button><button data-v="normal">標準</button><button data-v="lively">活潑</button></div></div></div>
+  <div class="item hidden" data-only="weather"><div class="label">跟著天氣（所有桌寵一起）<small>下雨才撐傘、接雨滴，熱天多搖扇、吃刨冰，冷天多抱暖手爐。會聯網：一小時最多一次，按 IP 查大概位置（geojs.io），再查那裡的天氣（Open-Meteo）；關著時照月份</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="weather" aria-label="跟著天氣"><span></span></label></div></div>
 </div>
 
 <div class="card" data-tab="pets">

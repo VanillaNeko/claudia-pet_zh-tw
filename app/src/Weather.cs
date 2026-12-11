@@ -1,0 +1,79 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
+
+namespace Claudia
+{
+    /// <summary>窗外的天氣（2026-12-12 使用者定：預設關，在設定「互動 → 閒著時」打開）。移植自 DeskShardling 的 Weather.cs。
+    /// 用來讓時令小動作跟著實際天氣走：下雨才撐傘、接雨滴，熱天多搖扇、吃刨冰，冷天多抱暖手爐（規則在網頁 whenOk / idleWeight）。
+    /// 兩步、都不用金鑰：先按 IP 問大概的位置（geojs.io，每任負責人只問一次，經緯度只放記憶體），再問那裡現在的天氣（Open-Meteo）。
+    /// 除了這兩個請求不送別的；User-Agent 只寫程式名。
+    /// 由負責人做（一台電腦只問一次）：開著時一小時最多一次，當上負責人 10 秒後才第一次問。
+    /// 結果記在資料目錄的 weather.json：{checkedAt 上次問的時間（秒）, at 上次問到的時間（秒）, rain 在下雨, temp 氣溫 °C, code WMO 天氣代碼, error 上次沒問成的原因}。
+    /// 每隻讀這個檔案交給自己的網頁（setWeather）；問到的超過 3 小時就當不知道，網頁退回原來按月份的規則</summary>
+    static class Weather
+    {
+        const string PlaceUrl = "https://get.geojs.io/v1/ip/geo.json";
+        const string WeatherUrl = "https://api.open-meteo.com/v1/forecast?latitude={0}&longitude={1}&current=temperature_2m,weather_code";
+        public const int IntervalS = 3600, FirstDelayS = 10, StaleS = 3 * 3600;
+        static string StateFile => Path.Combine(Store.Data, "weather.json");
+
+        static (double lat, double lon)? place;   // 這一任負責人問到的位置，不寫進檔案
+
+        /// <summary>WMO 天氣代碼裡的毛毛雨、雨、凍雨、陣雨、雷雨</summary>
+        public static bool Raining(int code) => (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+
+        public static Dictionary<string, object> Load() => Store.ReadJson(StateFile) ?? new Dictionary<string, object>();
+        public static void Save(Dictionary<string, object> state) { try { Store.WriteJson(StateFile, state); } catch (Exception e) { Store.Log("記不下天氣: " + e.Message); } }
+
+        /// <summary>給網頁的一份：沒開、沒問到過或太舊是 null，否則 {rain, temp, at（毫秒）}</summary>
+        public static string ForWeb()
+        {
+            if (!Store.AppOn("weather")) return "null";
+            var d = Load();
+            var at = UpdateCheck.Num(d, "at");
+            if (at <= 0 || DateTimeOffset.UtcNow.ToUnixTimeSeconds() - at > StaleS || !d.ContainsKey("temp")) return "null";
+            return Store.Json.Serialize(new Dictionary<string, object>
+            {
+                ["rain"] = d.TryGetValue("rain", out var r) && r is bool b && b,
+                ["temp"] = UpdateCheck.Num(d, "temp"),
+                ["at"] = (long)at * 1000,
+            });
+        }
+
+        /// <summary>背景問一次（不在介面執行緒上等）。成功返回 (在下雨, 氣溫, 代碼)；沒問成返回 null，error 是原因</summary>
+        public static async Task<((bool rain, double temp, int code)? now, string error)> Fetch()
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;   // .NET Framework 預設可能還沒開 TLS 1.2
+                using (var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) })
+                {
+                    http.DefaultRequestHeaders.UserAgent.ParseAdd("claudia-pet");
+                    if (place == null)
+                    {
+                        var geo = Store.Json.DeserializeObject(await http.GetStringAsync(PlaceUrl).ConfigureAwait(false)) as Dictionary<string, object>;
+                        // geojs 的經緯度是字串
+                        if (geo == null || !(Coord(geo, "latitude") is double lat) || !(Coord(geo, "longitude") is double lon)) return (null, "沒認出 IP 對應的位置");
+                        place = (lat, lon);
+                    }
+                    var url = string.Format(CultureInfo.InvariantCulture, WeatherUrl, place.Value.lat, place.Value.lon);
+                    var doc = Store.Json.DeserializeObject(await http.GetStringAsync(url).ConfigureAwait(false)) as Dictionary<string, object>;
+                    if (doc == null || !(doc.TryGetValue("current", out var c) && c is Dictionary<string, object> cur)
+                        || !cur.TryGetValue("temperature_2m", out var t) || t == null || !cur.TryGetValue("weather_code", out var w) || w == null)
+                        return (null, "沒認出天氣資料");
+                    var code = Convert.ToInt32(w, CultureInfo.InvariantCulture);
+                    return ((Raining(code), Convert.ToDouble(t, CultureInfo.InvariantCulture), code), null);
+                }
+            }
+            catch (Exception e) { return (null, "沒問到天氣（" + e.GetBaseException().Message + "）"); }
+        }
+
+        static double? Coord(Dictionary<string, object> d, string key) =>
+            d.TryGetValue(key, out var v) && v != null && double.TryParse(Convert.ToString(v, CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out var x) ? x : (double?)null;
+    }
+}

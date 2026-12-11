@@ -510,6 +510,19 @@ function manifest() {
     list = await at('2027-01-15T09:00:00')
     for (const p of ['snow_step', 'sweet_potato', 'hand_warmer', 'warm_breath', 'snowflake']) assert.ok(list.includes(p), `${p} missing in January`)
     for (const p of ['cicada', 'shaved_ice', 'soda']) assert.ok(!list.includes(p), `${p} should not be in January`)
+    // 2026-12-12 跟著天氣：知道天氣時下雨的動作只看下不下雨（不看月份），熱 / 冷只偏權重；不知道或太舊時照月份、權重不變
+    const wx = (s, w) => page.evaluate(([s, w]) => { const d = new Date(s); setWeather(w && { ...w, at: d.getTime() - 600e3 })
+      setBehavior({ idleEnabled: false }); idleSettings.actions = ['food', 'season', 'play']; clearTimeout(idleTimer)
+      const list = idleAnimations(d), weight = p => idleWeight(char().animations[p], d)
+      return { umbrella: list.includes('clear_umbrella'), raindrop: list.includes('raindrop'), fan: list.includes('fan'), fanW: weight('fan'), warmW: weight('hand_warmer') } }, [s, w])
+    assert.deepEqual(await wx('2026-12-20T15:00:00', null), { umbrella: false, raindrop: false, fan: false, fanW: 1, warmW: 1 })
+    assert.deepEqual(await wx('2026-12-20T15:00:00', { rain: true, temp: 12 }), { umbrella: true, raindrop: true, fan: false, fanW: .3, warmW: 3 })
+    assert.deepEqual(await wx('2026-04-10T15:00:00', null), { umbrella: true, raindrop: true, fan: false, fanW: 1, warmW: 1 })
+    assert.deepEqual(await wx('2026-04-10T15:00:00', { rain: false, temp: 22 }), { umbrella: false, raindrop: false, fan: false, fanW: .3, warmW: .3 })
+    assert.deepEqual(await wx('2026-07-10T15:00:00', { rain: false, temp: 33 }), { umbrella: false, raindrop: false, fan: true, fanW: 3, warmW: .3 })
+    const stale = await page.evaluate(() => { setWeather({ rain: true, temp: 33, at: Date.now() - 4 * 3600e3 }); return weatherAt() })
+    assert.equal(stale, null, 'weather older than 3 hours counts as unknown')
+    await page.evaluate(() => setWeather(null))
     // 2026-11-10 起這些歸問候：早安=刷牙、中午好=午餐、下午好=咖啡/可可、晚上好=晚餐、晚安=拍枕頭；凌晨不再打招呼。
     // 2026-12-12 起問候的動畫在自己的時段裡也偶爾當隨機動作（權重 0.5，換了姿態名所以不說問候台詞，hidden 不進選單）
     const slotIdle = { toothbrush: 'morning', lunch: 'noon', teatime: 'afternoon', dinner: 'evening', pillow: 'night' }

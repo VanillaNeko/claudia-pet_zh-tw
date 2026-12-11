@@ -28,7 +28,7 @@ namespace Claudia
         {
             isLeader = true;
             Store.Log("當負責人");
-            leaderSince = DateTime.UtcNow; updateCheckedAt = UpdateCheck.Num(UpdateCheck.Load(), "checkedAt");
+            leaderSince = DateTime.UtcNow; updateCheckedAt = UpdateCheck.Num(UpdateCheck.Load(), "checkedAt"); weatherCheckedAt = UpdateCheck.Num(Weather.Load(), "checkedAt");
             try { Directory.CreateDirectory(Store.State); File.WriteAllText(Path.Combine(Store.State, "pet.pid"), Process.GetCurrentProcess().Id.ToString()); } catch { }
             hub?.Close();
             hub = new PetHubServer(this, sessions: sessionBook);
@@ -74,6 +74,7 @@ namespace Claudia
             PollTaskNotices();
             CleanStaleState();
             UpdateTick();
+            WeatherTick();
         }
 
         // ---- 檢查更新（規則見 UpdateCheck.cs）：負責人一天最多問一次 GitHub，有新版本讓她說一次 ----
@@ -123,6 +124,36 @@ namespace Claudia
             PushSettings();
         }
         public void HubCheckUpdate() { if (isLeader) CheckUpdateNow(); }
+
+        // ---- 天氣（規則見 Weather.cs）：開著時負責人一小時最多問一次，問到了叫大家重讀 weather.json ----
+        double weatherCheckedAt;   // 上次問的時間（秒），當上負責人時從 weather.json 讀
+        bool weatherFetching;
+        void WeatherTick()
+        {
+            if (weatherFetching || !Store.AppOn("weather") || sessionLocked) return;
+            if ((DateTime.UtcNow - leaderSince).TotalSeconds < Weather.FirstDelayS) return;
+            if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() - weatherCheckedAt < Weather.IntervalS) return;
+            weatherFetching = true;
+            weatherCheckedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();   // 沒問成也算問過：一小時後再試
+            Weather.Fetch().ContinueWith(t => ui.BeginInvoke(new Action(() => WeatherDone(t.Result.now, t.Result.error))));
+        }
+        void WeatherDone((bool rain, double temp, int code)? now, string error)
+        {
+            weatherFetching = false;
+            var d = Weather.Load();
+            d["checkedAt"] = weatherCheckedAt;
+            if (now.HasValue)
+            {
+                d["at"] = weatherCheckedAt; d["rain"] = now.Value.rain; d["temp"] = now.Value.temp; d["code"] = now.Value.code; d.Remove("error");
+                Store.Log($"天氣：{now.Value.temp:0.#}°C、代碼 {now.Value.code}{(now.Value.rain ? "（下雨）" : "")}");
+            }
+            else { d["error"] = error; Store.Log("天氣沒問成：" + error); }
+            Weather.Save(d);
+            (hub as PetHubServer)?.TellAppChanged();   // 別的幾隻重讀
+            PushWeather();
+        }
+        /// <summary>把 weather.json 交給自己的網頁（關掉、沒有或太舊時交 null）</summary>
+        void PushWeather() { if (ready) Js($"setWeather({Weather.ForWeb()})"); }
 
         /// <summary>各個 Claude Code 工作階段的狀態：只有負責人掃目錄，掃到的變化自己用、經 PetHub 發給大家</summary>
         void ScanSessions()

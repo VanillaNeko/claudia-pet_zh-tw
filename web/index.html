@@ -546,9 +546,19 @@ function lunarMD(d) {
   return String(m).padStart(2, '0') + '-' + String(day).padStart(2, '0')
 }
 const inRange = (md, r) => r[0] <= r[1] ? md >= r[0] && md <= r[1] : md >= r[0] || md <= r[1]
+// weather "rain" / "hot" / "cold"：窗外的天氣（設定裡「跟著天氣」，外殼問到後 setWeather 交來，見 app/src/Weather.cs）。
+// 知道天氣時照天氣判斷、同一條裡的 months 不看（十二月下雨也撐傘）；不知道（沒開、離線、超過 3 小時）時不看 weather，照 months。
+// 寫在 prefer 裡時，不知道天氣就不偏（×1）
+let weatherNow = null
+function setWeather(w) { weatherNow = w && typeof w.temp === 'number' ? w : null }
+const WEATHER_STALE = 3 * 3600e3, HOT_C = 30, COLD_C = 15
+function weatherAt(d = new Date()) { return weatherNow && Math.abs(d - weatherNow.at) <= WEATHER_STALE ? weatherNow : null }
+function weatherIs(kind, wx) { return kind === 'rain' ? !!wx.rain : kind === 'hot' ? wx.temp >= HOT_C : kind === 'cold' ? wx.temp <= COLD_C : false }
 function whenOk(w, d = new Date()) {
   if (!w) return true
-  if (w.months && !w.months.includes(d.getMonth() + 1)) return false
+  const wx = w.weather ? weatherAt(d) : null
+  if (wx && !weatherIs(w.weather, wx)) return false
+  if (w.months && !wx && !w.months.includes(d.getMonth() + 1)) return false
   if (w.hours && !w.hours.some(([a, b]) => d.getHours() >= a && d.getHours() < b)) return false
   if (w.dates && !inRange(ymd(d).slice(5), w.dates)) return false
   if (w.lunar) { const md = lunarMD(d); if (!md || !inRange(md, w.lunar)) return false }
@@ -558,7 +568,8 @@ function whenOk(w, d = new Date()) {
 // 例：吃白飯偏在飯點，半夜偶爾也吃一口（2026-12-12 使用者定：用餐時段從硬限制改成偏好）
 const PREFER_IN = 3, PREFER_OUT = .3
 function idleWeight(a, d = new Date()) {
-  return (a?.weight || 1) * (a?.prefer ? (whenOk(a.prefer, d) ? PREFER_IN : PREFER_OUT) : 1)
+  const p = a?.prefer, unknown = p?.weather && !weatherAt(d)
+  return (a?.weight || 1) * (p && !unknown ? (whenOk(p, d) ? PREFER_IN : PREFER_OUT) : 1)
 }
 
 // ---- 自己走路：網頁定方向、速度、走多久，外殼逐幀平移視窗（不出 Claude 視窗），走完記下新位置 ----
