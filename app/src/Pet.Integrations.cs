@@ -19,7 +19,7 @@ namespace Claudia
                 ["size"] = Scale, ["textSize"] = TextScale, ["textLinked"] = TextLinked, ["showName"] = ShowName, ["footPanel"] = FootPanel,
                 ["aura"] = AuraMode, ["quotaStyle"] = QuotaStyle, ["sysLoad"] = SysLoadShown, ["sysLoadReact"] = SysLoadReact,
                 ["clickBounce"] = SettingOn("clickBounce"), ["tumbleActions"] = SettingOn("tumbleActions"), ["idleEnabled"] = SettingOn("idleEnabled"), ["idleFrequency"] = IdleFrequency,
-                ["notifyResults"] = Store.AppOn("notifyResults"), ["notifyWaiting"] = Store.AppOn("notifyWaiting"), ["notifyBackgroundOnly"] = Store.AppOn("notifyBackgroundOnly"), ["activityBubble"] = Store.AppOn("activityBubble"), ["activityFull"] = Store.AppOn("activityFull"), ["weather"] = Store.AppOn("weather"), ["weatherShow"] = Store.AppOn("weatherShow"),
+                ["notifyResults"] = Store.AppOn("notifyResults"), ["notifyWaiting"] = Store.AppOn("notifyWaiting"), ["notifyBackgroundOnly"] = Store.AppOn("notifyBackgroundOnly"), ["activityBubble"] = Store.AppOn("activityBubble"), ["activityFull"] = Store.AppOn("activityFull"), ["weather"] = Store.AppOn("weather"), ["weatherShow"] = Store.AppOn("weatherShow"), ["weatherPlace"] = WeatherPlaceState(),
                 ["physicsEnabled"] = PhysicsEnabled, ["ceilingBounce"] = CeilingBounce,
                 ["physics"] = PhysicsRanges.ToDictionary(k => k.Key, k => PhysicsValue(k.Key)), ["physicsRanges"] = PhysicsRangesForPage(),
                 ["hideHotkey"] = HideHotkey, ["hotkeyFailed"] = hotkeyFailed && isLeader,
@@ -82,6 +82,7 @@ namespace Claudia
                             if (value is string qs && (qs == "text" || qs == "bars")) { Store.Settings["quotaStyle"] = qs; Store.SaveSettings(); Js($"setQuotaStyle({Q(qs)})"); }
                             break;
                         case "sysLoad": case "sysLoadReact": SetSysLoad(key, value); break;
+                        case "weatherPlace": wxSearch = null; SetApp("weatherPlace", value as string ?? ""); break;   // 共用設定：空字串改回按 IP 判斷
                         case "runMode":   // 所有幾隻共用（Store.SetStandalone），別的那幾只一秒內跟上
                             if (value is string rm && (rm == "claude" || rm == "standalone")) { Store.SetStandalone(rm == "standalone"); CheckRunMode(); }
                             break;
@@ -110,6 +111,7 @@ namespace Claudia
                     }
                     break;
                 case "pet": HandlePetCommand(msg); break;
+                case "weatherSearch": SearchWeatherPlace(msg.TryGetValue("q", out var wq) ? (wq as string ?? "").Trim() : ""); break;
                 case "integrate":
                     if (msg.TryGetValue("target", out var t) && t is string target && msg.TryGetValue("action", out var a) && a is string action)
                         ClaudeIntegrate(target, action == "install");
@@ -131,6 +133,36 @@ namespace Claudia
                     break;
             }
             PushSettings();
+        }
+
+        /// <summary>設定頁「天氣的位置」：手動指定了沒有、指定的名字、IP 判斷出來的城市名（weather.json 的 place）、這一頁的搜尋結果</summary>
+        Dictionary<string, object> WeatherPlaceState()
+        {
+            var manual = Weather.Manual;
+            var d = Weather.Load();
+            return new Dictionary<string, object>
+            {
+                ["manual"] = manual.HasValue, ["name"] = manual?.name,
+                ["detected"] = UpdateCheck.Str(d, "for") == "ip" ? UpdateCheck.Str(d, "place") : null,
+                ["search"] = wxSearch,
+            };
+        }
+
+        /// <summary>設定裡搜尋城市（Weather.Search）：結果放在 wxSearch，交給這一隻的設定頁；空字串是收起結果</summary>
+        Dictionary<string, object> wxSearch;
+        int wxSearchSeq;
+        void SearchWeatherPlace(string q)
+        {
+            var seq = ++wxSearchSeq;
+            if (q == "") { wxSearch = null; return; }
+            if (q.Length > 60) q = q.Substring(0, 60);
+            wxSearch = new Dictionary<string, object> { ["q"] = q, ["busy"] = true };
+            Weather.Search(q).ContinueWith(t => ui.BeginInvoke(new Action(() =>
+            {
+                if (seq != wxSearchSeq) return;   // 又搜了別的
+                wxSearch = new Dictionary<string, object> { ["q"] = q, ["results"] = t.Result.results, ["error"] = t.Result.error };
+                PushSettings();
+            })));
         }
 
         /// <summary>背景光暈：auto（跟著系統深淺色，深色模式下關）/ on / off</summary>

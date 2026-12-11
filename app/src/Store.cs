@@ -145,7 +145,7 @@ namespace Claudia
         // ---- 所有桌寵共用的設定（2026-11-27）----
         // 隱藏快速鍵、三項任務通知、滑鼠穿透、待在桌面上時的層級不跟著某一隻走：放在 app.json。第一次從原來第一隻的設定裡搬過來
         static string AppFile => Path.Combine(Data, "app.json");
-        static readonly string[] AppKeys = { "hideHotkey", "notifyResults", "notifyWaiting", "notifyBackgroundOnly", "clickThrough", "deskLayer", "checkUpdates", "activityBubble", "activityFull", "weather", "weatherShow" };
+        static readonly string[] AppKeys = { "hideHotkey", "notifyResults", "notifyWaiting", "notifyBackgroundOnly", "clickThrough", "deskLayer", "checkUpdates", "activityBubble", "activityFull", "weather", "weatherShow", "weatherPlace" };
         public static Dictionary<string, object> App = new Dictionary<string, object>();
         public static void LoadApp()
         {
@@ -208,8 +208,25 @@ namespace Claudia
             }
             else if (key == "hideHotkey" && (text == "p" || text == "h" || text == "off")) value = text;
             else if (key == "deskLayer" && (text == "top" || text == "yield" || text == "normal")) value = text;
+            else if (key == "weatherPlace")
+            {
+                // 天氣的位置（Weather.cs）：空字串 = 改回按 IP 判斷；否則 {"name","lat","lon"} 的 JSON
+                if (text == "") value = null;
+                else
+                {
+                    Dictionary<string, object> d;
+                    try { d = Json.DeserializeObject(text) as Dictionary<string, object>; } catch { d = null; }
+                    double lat, lon;
+                    try { lat = Convert.ToDouble(d?["lat"], System.Globalization.CultureInfo.InvariantCulture); lon = Convert.ToDouble(d?["lon"], System.Globalization.CultureInfo.InvariantCulture); }
+                    catch { error = "位置沒認出來"; return false; }
+                    if (double.IsNaN(lat) || double.IsNaN(lon) || Math.Abs(lat) > 90 || Math.Abs(lon) > 180) { error = "座標超出範圍"; return false; }
+                    var name = (d.TryGetValue("name", out var n) ? n as string ?? "" : "").Trim();
+                    value = new Dictionary<string, object> { ["name"] = name.Length > 60 ? name.Substring(0, 60) : name, ["lat"] = Math.Round(lat, 4), ["lon"] = Math.Round(lon, 4) };
+                }
+            }
             else return false;
             var next = new Dictionary<string, object>(App) { [key] = value };
+            if (value == null) next.Remove(key);
             if (!SaveApp(next)) { error = "設定沒能儲存，還是原來的樣子"; return false; }
             App = next; error = "";
             return true;

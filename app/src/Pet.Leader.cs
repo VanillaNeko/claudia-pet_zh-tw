@@ -28,7 +28,7 @@ namespace Claudia
         {
             isLeader = true;
             Store.Log("當負責人");
-            leaderSince = DateTime.UtcNow; updateCheckedAt = UpdateCheck.Num(UpdateCheck.Load(), "checkedAt"); weatherCheckedAt = UpdateCheck.Num(Weather.Load(), "checkedAt");
+            leaderSince = DateTime.UtcNow; updateCheckedAt = UpdateCheck.Num(UpdateCheck.Load(), "checkedAt"); var wx = Weather.Load(); weatherCheckedAt = UpdateCheck.Num(wx, "checkedAt"); weatherFor = UpdateCheck.Str(wx, "for");
             try { Directory.CreateDirectory(Store.State); File.WriteAllText(Path.Combine(Store.State, "pet.pid"), Process.GetCurrentProcess().Id.ToString()); } catch { }
             hub?.Close();
             hub = new PetHubServer(this, sessions: sessionBook);
@@ -127,21 +127,26 @@ namespace Claudia
 
         // ---- 天氣（規則見 Weather.cs）：跟著天氣或頭上顯示天氣開著時負責人一小時最多問一次，問到了叫大家重讀 weather.json ----
         double weatherCheckedAt;   // 上次問的時間（秒），當上負責人時從 weather.json 讀
+        string weatherFor;         // 上次問的是哪個位置（Weather.PlaceKey）：設定裡換了位置就馬上重問，不等一小時
         bool weatherFetching;
         void WeatherTick()
         {
             if (weatherFetching || !Weather.Wanted || sessionLocked) return;
             if ((DateTime.UtcNow - leaderSince).TotalSeconds < Weather.FirstDelayS) return;
-            if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() - weatherCheckedAt < Weather.IntervalS) return;
-            weatherFetching = true;
+            var key = Weather.PlaceKey();
+            if (key == weatherFor && DateTimeOffset.UtcNow.ToUnixTimeSeconds() - weatherCheckedAt < Weather.IntervalS) return;
+            weatherFetching = true; weatherFor = key;
             weatherCheckedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();   // 沒問成也算問過：一小時後再試
-            Weather.Fetch().ContinueWith(t => ui.BeginInvoke(new Action(() => WeatherDone(t.Result.now, t.Result.error))));
+            Weather.Fetch().ContinueWith(t => ui.BeginInvoke(new Action(() => WeatherDone(t.Result.now, t.Result.placeName, t.Result.error, key))));
         }
-        void WeatherDone((bool rain, double temp, int code, bool day)? now, string error)
+        void WeatherDone((bool rain, double temp, int code, bool day)? now, string placeName, string error, string key)
         {
             weatherFetching = false;
             var d = Weather.Load();
-            d["checkedAt"] = weatherCheckedAt;
+            // 換了位置卻沒問成：舊位置的天氣不能當成新位置的用，整份清掉
+            if (!now.HasValue && UpdateCheck.Str(d, "for") != key) foreach (var k in new[] { "at", "temp", "rain", "code", "day", "place" }) d.Remove(k);
+            d["checkedAt"] = weatherCheckedAt; d["for"] = key;
+            if (placeName != null) d["place"] = placeName;
             if (now.HasValue)
             {
                 d["at"] = weatherCheckedAt; d["rain"] = now.Value.rain; d["temp"] = now.Value.temp; d["code"] = now.Value.code; d["day"] = now.Value.day; d.Remove("error");

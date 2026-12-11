@@ -69,6 +69,30 @@ const root = path.resolve(__dirname, '..');
       }
       await page.screenshot({path:path.join(root,`build/${tab}-settings.png`),fullPage:true});
     }
+    // 天氣的位置（2026-12-12）：貼座標直接設定，打城市名送去搜尋，結果帶縣市和國家、點一個就設定，「用 IP 判斷」改回自動
+    await page.evaluate(s => { setState({ ...s, weather: true, weatherPlace: { manual: false, detected: 'Taipei, Taiwan', search: null } }); showTab('physics'); messages.length = 0 }, state);
+    assert.match(await page.locator('#wxPlaceNote').textContent(), /按 IP 判斷（現在判斷是 Taipei, Taiwan）/);
+    assert.equal(await page.locator('#wxPlaceAuto').isDisabled(), true);
+    await page.fill('#wxPlaceQ', '24.8138， 120.9675'); await page.press('#wxPlaceQ', 'Enter');
+    assert.deepEqual(await page.evaluate(() => messages.at(-1)), { cmd: 'set', key: 'weatherPlace', value: JSON.stringify({ name: '24.814, 120.968', lat: 24.8138, lon: 120.9675 }) });
+    await page.fill('#wxPlaceQ', '91, 10'); await page.click('#wxPlaceFind');
+    assert.equal(await page.evaluate(() => messages.at(-1).key), 'weatherPlace', 'out-of-range coordinates are not sent');
+    await page.fill('#wxPlaceQ', 'Hsinchu'); await page.click('#wxPlaceFind');
+    assert.deepEqual(await page.evaluate(() => messages.at(-1)), { cmd: 'weatherSearch', q: 'Hsinchu' });
+    await page.evaluate(s => setState({ ...s, weather: true, weatherPlace: { manual: true, name: '新竹市', search: { q: 'Hsinchu', results: [
+      { name: '新竹市', label: '新竹市 · 台湾', lat: 24.80361, lon: 120.96861 }, { name: '新竹縣', label: '新竹縣 · 台湾', lat: 24.7, lon: 121.1 }] } } }), state);
+    assert.match(await page.locator('#wxPlaceNote').textContent(), /手動指定：新竹市/);
+    assert.deepEqual(await page.locator('#wxPlaceResults button').allTextContents(), ['新竹市 · 台湾（24.80, 120.97）', '新竹縣 · 台湾（24.70, 121.10）']);
+    for (const width of [388, 528]) {
+      await page.setViewportSize({ width, height: 760 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `weather place overflow at ${width}`);
+    }
+    await page.screenshot({ path: path.join(root, 'build/weather-place-settings.png'), fullPage: true });
+    await page.locator('#wxPlaceResults button').first().click();
+    assert.deepEqual(JSON.parse(await page.evaluate(() => messages.at(-1).value)), { name: '新竹市', lat: 24.80361, lon: 120.96861 });
+    await page.click('#wxPlaceAuto');
+    assert.deepEqual(await page.evaluate(() => messages.at(-1)), { cmd: 'set', key: 'weatherPlace', value: '' });
+    await page.evaluate(s => setState(s), state);
     await page.evaluate(() => showTab('physics'));
     await page.locator('#idleFrequency [data-v="lively"]').click();
     assert.ok(await page.evaluate(() => messages.some(m => m.key === 'idleFrequency' && m.value === 'lively')));
