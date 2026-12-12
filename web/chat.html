@@ -143,18 +143,27 @@
   const webUrl = u => /^https?:\/\//i.test(u)
   function inline(text) {
     // 行內程式碼先拿出來，裡面的 * _ [ 不當語法
-    const codes = []
-    let s = text.replace(/`([^`\n]+)`/g, (_, c) => { codes.push(c); return `\u0000${codes.length - 1}\u0000` })
+    // 程式碼和連結都先換成佔位符 \u0000c0\u0000、\u0000a0\u0000，粗體、斜體、刪除線不會改到網址裡的 __init__、**、~~（2026-12-12 實測）。
+    // 原文本身的 U+0000 先換掉：不然會被當成佔位符，查不到對應的那段就拋例外，整則回覆都顯示不出來
+    const codes = [], links = []
+    const hold = (list, tag, html) => { list.push(html); return `\u0000${tag}${list.length - 1}\u0000` }
+    let s = text.replace(/\u0000/g, '�').replace(/`([^`\n]+)`/g, (_, c) => hold(codes, 'c', `<code>${esc(c)}</code>`))
     s = esc(s)
     s = s.replace(/\[([^\]\n]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g, (m, label, url) => {
       const u = url.replace(/&amp;/g, '&')
-      return webUrl(u) ? `<a href="${esc(u)}">${label}</a>` : label
+      return webUrl(u) ? hold(links, 'a', `<a href="${esc(u)}">${emphasis(label)}</a>`) : label
     })
-    s = s.replace(/(^|[\s(（])((?:https?):\/\/[^\s<>()（）]+[^\s<>()（）.,;:!?。，；：！？'"])/g, (m, pre, url) => `${pre}<a href="${url}">${url}</a>`)
+    // 自動連結：網址到空白、括號或全形標點為止（中文句子裡「請看 https://a.com/x，然後」不把「，然後」算進網址）；
+    // 前面接全形標點（網址：https://…、「https://…」）、粗體記號也認
+    s = s.replace(/(^|[\s(（*，。；：！？、「『【《])(https?:\/\/[^\s<>()（），。；：！？、「」『』【】《》]+[^\s<>()（）.,;:!?。，；：！？、「」『』【】《》'"*_~])/g,
+      (m, pre, url) => pre + hold(links, 'a', `<a href="${url}">${url}</a>`))
+    s = emphasis(s)
+    return s.replace(/\u0000a(\d+)\u0000/g, (_, i) => links[+i]).replace(/\u0000c(\d+)\u0000/g, (_, i) => codes[+i])
+  }
+  function emphasis(s) {
     s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/__([^_\n]+)__/g, '<strong>$1</strong>')
     s = s.replace(/(^|[^*\w])\*([^*\s][^*\n]*?)\*(?!\w)/g, '$1<em>$2</em>')
-    s = s.replace(/~~([^~\n]+)~~/g, '<del>$1</del>')
-    return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[+i])}</code>`)
+    return s.replace(/~~([^~\n]+)~~/g, '<del>$1</del>')
   }
   function cells(row) { return row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim()) }
   function markdown(src) {
@@ -238,7 +247,10 @@
     const h = input.scrollHeight + 2
     input.style.height = Math.max(38, Math.min(h, 200)) + 'px'
     input.style.overflowY = h > 200 ? 'auto' : 'hidden'
+    sendLabel()
   }
+  // 按鈕寫的就是按下去會做的：Claude 在忙、輸入框是空的才是「停止」，打了字就是送出下一句（2026-12-12 實測：原來寫著停止卻送出）
+  function sendLabel() { send.textContent = busy && !input.value.trim() ? '停止' : '送出' }
   function submit() {
     const text = input.value
     if (!text.trim()) return
@@ -432,7 +444,7 @@
       }
       case 'busy':
         busy = m.on
-        send.textContent = busy ? '停止' : '送出'
+        sendLabel()
         status.textContent = m.text || ''
         break
       case 'insert': {

@@ -111,6 +111,23 @@ const {pathToFileURL}=require('url');
     await page.evaluate(()=>userActive(300,'x - three - Visual Studio Code'));
     b=await bubble();assert.equal(b.unseen,1);assert.ok(b.text.includes('two')&&!b.text.includes('three'),`after seeing one: ${b.text}`);
 
+    // ---- 換衣服冒煙的 0.33 秒裡剛好做完一輪：換好要補演完成、留下提示（原來 charId 是 null，整個 Stop 被丟掉，2026-12-12 實測） ----
+    await reset();
+    await page.evaluate(()=>{markSeen();const ts=Date.now()/1000;
+      applyCharState('claude',{sid:'swap',pose:'writing',event:'PreToolUse',ts:ts-2});
+      refreshLook('claude');
+      setTimeout(()=>applyCharState('claude',{sid:'swap',pose:'happy',event:'Stop',ts:Date.now()/1000}),100);});
+    await page.waitForFunction(()=>charId==='claude'&&!characterTarget,null,{timeout:3000});
+    assert.deepEqual(await page.evaluate(()=>({pose,unseen:unseen.size,done:!!doneLines.swap})),{pose:'happy',unseen:1,done:true},'Stop during the costume swap was dropped');
+    // 冒煙時收到 Stop、但換好之前又開始下一輪：不補演舊的那個完成
+    await reset();
+    await page.evaluate(()=>{markSeen();const ts=Date.now()/1000;
+      refreshLook('claude');
+      applyCharState('claude',{sid:'swap2',pose:'happy',event:'Stop',ts});
+      applyCharState('claude',{sid:'swap2',pose:'listening',event:'UserPromptSubmit',ts:ts+.01});});
+    await page.waitForFunction(()=>charId==='claude'&&!characterTarget,null,{timeout:3000});
+    assert.notEqual(await page.evaluate(()=>pose),'happy','replayed a Stop that a newer state had replaced');
+
     // ---- 8 小時後自己收 ----
     await page.evaluate(()=>{for(const u of unseen.values())u.ts-=UNSEEN_MAX;refreshSticky()});
     assert.equal((await bubble()).unseen,0,'kept past 8 hours');

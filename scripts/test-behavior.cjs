@@ -145,6 +145,11 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
   // 不該遮的照舊
   for (const keep of ['git log --author=Takashi', 'npm run design=x', 'git show a1f2981', 'mkdir -p build/out'])
     assert.equal(redact(keep), keep);
+  // 一長串沒有空白的字（hex、base64）：遮機密是同步做的，原來 O(n²)，10 萬字卡 7 秒（2026-12-12 實測）
+  for (const long of ['echo ' + 'ab12'.repeat(25000), 'x'.repeat(100000), 'a_b.c-'.repeat(17000), 'https://' + 'h'.repeat(100000)]) {
+    const t0 = Date.now(); redact(long); const spent = Date.now() - t0;
+    assert.ok(spent < 300, `redact took ${spent} ms on ${long.length} chars`);
+  }
   // Claude 呼叫工具前說的話（完整模式才用）
   assert.equal(narrationOf([{ role: 'user', text: 'hi' }, { role: 'assistant', text: '先看 **register.ts** 的 `detailOf`。\n\n第二段' }, { role: 'assistant', text: '' }]), '先看 register.ts 的 detailOf。');
   assert.equal(narrationOf([{ role: 'assistant', text: 'old' }, { role: 'user', text: '' }, { role: 'assistant', text: '' }]), '');
@@ -229,6 +234,26 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
     await handlers['tool.call'](hung, { tool: 'Read', file_path: 'a.cs' }, async e => ({ ...e, isError: false }));
     const spent = Date.now() - t0;
     assert.ok(spent < 2000, `tool.call waited ${spent} ms on a hung write`);
+  }
+  // 寫檔卡得比 JOB_MS 還久、最後還是寫進去了：佇列不等它，後面的先寫好；它晚到不能把舊狀態蓋回去（2026-12-12 實測停在 listening）。
+  // 另外載一份模組：上面那筆永遠卡住的寫入還掛在原來那份的佇列上
+  {
+    const fresh = await import('data:text/javascript;base64,' + Buffer.from(source + '\n// late-write').toString('base64'));
+    const h = {}; fresh.register((name, fn) => { h[name] = fn; });
+    const disk = new Map(); let stall = true;
+    const slow = { ...engine, session: { ...engine.session, id: async () => 'late' },
+      fs: { ...engine.fs, read: async p => { if (!disk.has(p)) throw Error('missing'); return disk.get(p) },
+        write: (p, s) => {
+          if (stall && p.endsWith('claude-state.json')) { stall = false; return new Promise(r => setTimeout(() => { disk.set(p, s); r() }, 5800)) }
+          disk.set(p, s); return Promise.resolve()
+        } } };
+    await h['prompt.submit'](slow, {}, async e => e);
+    await h['tool.call'](slow, { tool: 'Read', file_path: 'a.cs' }, async e => ({ ...e, isError: false }));
+    await h['turn.complete'](slow, { reason: 'answer' }, async e => e);
+    await new Promise(r => setTimeout(r, 6500));
+    const st = JSON.parse(disk.get(prefix + 'claude-state.json'));
+    assert.equal(st.event, 'Stop', `late write put back ${st.pose}/${st.event}`);
+    assert.equal(JSON.parse(disk.get(prefix + 'claude-session-late.json')).event, 'Stop');
   }
   // Claude Code 載入外掛前先掃原始碼（$ 只能傳給頂層函式、$.env.get 只收字面字串……），不合規矩整個模組不載入、所有 hook 都不跑，
   // 上面的測試看不出來（2026-12-09 就這樣壞過一次）。找得到 Claude Code（PATH 裡的 claude，或 VS Code 擴充套件自帶的）就跑一次它的檢查

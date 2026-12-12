@@ -636,6 +636,23 @@ function manifest() {
     await page.evaluate(() => { messages.length = 0; setMotionActive(true) })
     assert.ok(await page.evaluate(() => messages.some(m => 'walk' in m && m.walk === null)))
     await page.evaluate(() => { setMotionActive(false); clearTimeout(revertTimer); setPose('idle', true) })
+    // 起步途中影片卡住（看門狗叫 videoTrouble）：重讀出來的新 sheet 要接著等邁步，不然 onCycle 丟了，她原地一直跑（2026-12-12 實測）
+    await waitSheet()
+    await page.evaluate(() => { messages.length = 0; startWalk('run_left') })
+    await page.waitForFunction(() => pose === 'run_left' && sheet?.video && sheet.img && !sheet.cycled)
+    await page.evaluate(() => videoTrouble(sheet, 'stall'))
+    await page.waitForFunction(() => messages.some(m => m.walk), null, { timeout: 8000 })
+      .catch(() => { throw new Error('walk never started after the start-up video was reloaded') })
+    await page.evaluate(() => { messages.length = 0; walkEnded('blocked'); stopWalk(); clearTimeout(revertTimer); setPose('idle', true) })
+    // 起步途中影片讀不到、改播待機：一步都沒走出去，起步期限到了就收回待機，不一直掛著走路姿態（閒置動作、睡覺都等著它）
+    await waitSheet()
+    await page.evaluate(() => { messages.length = 0; startWalk('run_left') })
+    await page.waitForFunction(() => pose === 'run_left' && sheet?.video && !sheet.cycled)
+    await page.evaluate(() => { const w = anim('idle'); playSheet(w, null) })   // 和 sheet-player 讀不到時的退路一樣：姿態不變，換播待機
+    await page.waitForFunction(() => pose !== 'run_left', null, { timeout: 8000 })
+      .catch(() => { throw new Error('stuck in run_left after the walk animation failed to start') })
+    assert.equal(await page.evaluate(() => ({ walking: !!walking, sent: messages.some(m => m.walk) })).then(x => x.walking || x.sent), false)
+    await page.evaluate(() => { clearTimeout(revertTimer); setPose('idle', true) })
 
     // 影片讀不到：報給外殼、隔 0.4 秒重讀，連著三次不行改播待機影片，不露靜態立繪
     await page.evaluate(() => { messages.length = 0; char().videos['被吓一跳'] += '.missing'; pose = null; setPose('surprised', true) })

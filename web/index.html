@@ -354,6 +354,7 @@ let charId = null, pose = null, poseSince = 0, currentUrl = '', swappedAt = 0
 let active = document.getElementById('a'), spare = document.getElementById('b')
 let shownAt = 0, pending = null, thinkTimer = null, revertTimer = null
 let characterGeneration = 0, characterTimer = null, characterTarget = null
+let swapStop = null   // 換角色 / 換衣服冒煙的 0.33 秒裡收到的「一輪結束」：換好再演（見 applyCharState）
 function characterTimeout(fn, ms, owner = charId, generation = characterGeneration) {
   return setTimeout(() => { if (owner === charId && generation === characterGeneration) fn() }, ms)
 }
@@ -678,9 +679,18 @@ function startWalk(p, dir = 0, retried = false) {
     clearTimeout(walkTimer)
     walkTimer = setTimeout(() => { if (walking === w) walkEnded('done') }, ms + 3000)   // 外殼沒回話也別一直原地踏步
   }
-  if (!sheet || sheet.cycled) go(); else sheet.onCycle = go
+  if (!sheet || sheet.cycled) go()
+  else {
+    sheet.onCycle = go
+    // 起步期限：影片卡住、讀不到時播放器會換上別的 sheet（重讀、改播待機），掛在舊 sheet 上的 onCycle 就丟了，
+    // go() 不會被叫，她一直停在走路姿態原地踏步，閒置、睡覺都不再來（2026-12-12 實測）。起步該演完的時間再寬限 3 秒，還沒邁步就收回待機
+    const lead = a.cycle ? Math.max(0, a.cycle[0] - (a.from ?? 0)) / (a.fps || SHEET.fps) * 1000 : 0
+    clearTimeout(walkTimer)
+    walkTimer = setTimeout(() => { if (walking === w) walkEnded('stalled') }, Math.round(lead) + WALK_START_GRACE)
+  }
   return true
 }
+const WALK_START_GRACE = 3000
 // 外殼報告走完：done 走夠了 / edge 走到邊了 / blocked 這邊沒地方走（換個方向，或者換一種能往那邊走的）
 function walkEnded(reason) {
   const w = walking
@@ -695,7 +705,8 @@ function walkEnded(reason) {
   if (pose !== w.pose) return
   // 走完：先演動畫自己的收尾（停步、書飛回懷裡、轉回正面，跳過去用兩塊畫布交叉淡入），播到最後一幀標準站姿再接待機
   const a = anim(w.pose)
-  if (a?.outro != null && reason !== 'blocked') {
+  // stalled：一步都沒走出去（起步期限到了），收尾那段多半也播不出來，直接回待機
+  if (a?.outro != null && reason !== 'blocked' && reason !== 'stalled') {
     const end = a.to ?? SHEET.frames - 1
     playSheet({ ...a, from: a.outro, to: end, cycle: null, loop: false, keepUrl: true }, framesFor(w.pose)[0])
     clearTimeout(revertTimer)
@@ -1123,6 +1134,7 @@ function setCharacter(id, quiet) {
   if (id === charId && !characterTimer) return
   const generation = ++characterGeneration
   clearTimeout(characterTimer)
+  swapStop = null
   // 上一個角色還沒跑完的定時動作（聽完轉思考、工具結束回思考、排隊等著換的動作、演完回待機）全部作廢：
   // 不然會落到換上來的角色身上——她明明閒著，卻突然開始思考 / 寫東西（PR #26 @KQYaili 報的「串臺」）
   const dropTimers = () => { clearTimeout(thinkTimer); clearTimeout(pending); clearTimeout(revertTimer); clearTimeout(stuckTimer) }
@@ -1160,6 +1172,10 @@ function setCharacter(id, quiet) {
     // 這個時段 / 節日還沒打過招呼：演專屬的登場動作；打過了就用平常那句（30 分鐘冷卻）
     if (quiet) say('')
     else if (!timeGreet(id, busy)) say(greetDue(id) ? (c.greeting || `${c.name} 在這兒～`) : '')
+    // 冒煙時 Claude 剛好做完一輪：上面只補回「還在工作」的樣子，完成的動作、台詞、留到你回來的提示要另外補（2026-12-12 實測）
+    const ended = swapStop
+    swapStop = null
+    if (ended && charState[id] === ended) applyCharState(id, ended)
     renderQuota()
     // 新立繪載入好再淡入，避免先看到空白
     const reveal = () => stage.classList.remove('swap')
@@ -1812,6 +1828,7 @@ function longLine(secs) {
 
 function applyCharState(id, s) {
   charState[id] = s
+  if (id !== charId && id === characterTarget && s.event === 'Stop' && s.pose) swapStop = s
   if (id !== charId || !s.pose) return
   clickSequence.cancel()
   queueMicrotask(() => motionMood.attempt())

@@ -467,7 +467,8 @@ function videoTrouble(s, why) {
     // 直接指定原來那一段：上面已經 sheet = null，keepUrl 看不到正在播的是哪段，一個姿態有好幾段時會抽到別段、從舊幀號接著播（2026-12-12 review）
     const urls = r.a.urls?.includes(s.url) ? [s.url] : r.a.urls
     playSheet({ ...r.a, urls, from: Math.max(r.a.from ?? 0, Math.min(frame, s.to)), keepUrl: true }, r.still, s.key)
-    if (sheet) sheet.tries = tries
+    // 起步還沒演完就卡住：等著邁步的那個回撥（走路的 go）跟到重讀的這一份上，不然重讀好了也不會開始走
+    if (sheet) { sheet.tries = tries; if (!s.cycled) sheet.onCycle = s.onCycle }
   }, 400)
 }
 setInterval(() => {

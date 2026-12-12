@@ -22,7 +22,20 @@ async function stateDir($: EngineInterface): Promise<string | undefined> {
 async function write($: EngineInterface, file: string, data: unknown): Promise<void> {
   const d = await stateDir($)
   if (!d) return
-  await $.fs.write(`${d}${sep}${file}`, typeof data === 'string' ? data : JSON.stringify(data))
+  await writeLatest($, `${d}${sep}${file}`, typeof data === 'string' ? data : JSON.stringify(data))
+}
+// 每個檔案最後交出去的那份內容。一筆寫入卡超過 JOB_MS 時佇列不等它，後面的先寫好了；它晚到會把舊內容蓋回去
+// （實測：最後停在 listening，其實已經 Stop 了，2026-12-12）。寫完發現後面還有更新的，就把最新的那份再寫一次
+let writeSeq = 0
+const latest = new Map<string, { seq: number; text: string }>()
+async function writeLatest($: EngineInterface, path: string, text: string): Promise<void> {
+  let mine = ++writeSeq
+  latest.set(path, { seq: mine, text })
+  await $.fs.write(path, text)
+  for (let last = latest.get(path); last && last.seq !== mine; last = latest.get(path)) {
+    mine = last.seq
+    await $.fs.write(path, last.text)
+  }
 }
 
 // 寫檔排成一列：先後不亂（她演哪個動作看最後寫進去的那一筆，notify 的讀改寫也不會互相蓋掉），
@@ -110,7 +123,7 @@ async function writeNotice($: EngineInterface, kind: 'complete' | 'error' | 'wai
     const ts = Date.now() / 1000
     events = events.filter(e => ts - e.ts < 120).slice(-31)
     events.push({ id: `${sid}:${Date.now()}:${++noticeSequence}`, kind, ts })
-    await $.fs.write(file, JSON.stringify({ events }))
+    await writeLatest($, file, JSON.stringify({ events }))
   } catch {} // Notification failure must never affect a Claude session.
 }
 
@@ -167,6 +180,8 @@ function hostOf(u: unknown): string { try { return new URL(String(u)).host } cat
 
 // 遮掉看起來像機密的字串，換成 ***：已知格式的 token、Authorization 標頭、網址裡的帳密、
 // 名字帶 password / token / secret / key 的變數和參數。照樣式認，認不出的（例如裸的一串亂碼）還是會顯示
+// 開頭可以是任意一串字元的樣式（[\w.-]*、\w+）前面加 (?<!…)：只從一串字元的開頭起跑。不加的話一長串沒有空白的字
+// （4 萬字的 hex）每個位置都重掃到底，O(n²)，10 萬字要 7 秒，hook 是同步卡住的（2026-12-12 實測）。比對本來就取最左邊的，遮的結果不變
 const SECRET_NAME = String.raw`[\w.-]*(?:passw(?:or)?d|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|credential|auth(?!or)|cookie|session[_-]?id|signature)[\w.-]*`
 const SECRET_FORMATS: [RegExp, string][] = [
   [/\b(?:sk|rk|pk)-[A-Za-z0-9_-]{16,}/g, '***'],                         // OpenAI / Anthropic / Stripe 類
@@ -177,12 +192,12 @@ const SECRET_FORMATS: [RegExp, string][] = [
   [/\bAIza[\w-]{30,}/g, '***'],                                             // Google API key
   [/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}/g, '***'],                         // JWT
   [/\b(Bearer|Basic|Token)\s+[\w.~+/=-]{6,}/gi, '$1 ***'],                   // Authorization 標頭
-  [/(\w+:\/\/)[^\s/:@]+:[^\s/@]+@/g, '$1***@'],                             // https://user:pass@host
+  [/(?<!\w)(\w+:\/\/)[^\s/:@]+:[^\s/@]+@/g, '$1***@'],                             // https://user:pass@host
   [/((?:^|\s)(?:-u|--user)\s+)([^\s:]+):\S+/g, '$1$2:***'],                 // curl -u user:pass
   // --password xxx、-Token xxx、/p:Password=xxx 這類參數（一個或兩個減號、斜線都算）
   [new RegExp(String.raw`((?:^|\s)(?:--?|/)${SECRET_NAME}(?:\s+|[=:]))("[^"]*"|'[^']*'|[^\s"'」）]+)`, 'gi'), '$1***'],
   // PASSWORD=xxx、$env:API_KEY = "xxx"、token: xxx、?access_token=xxx
-  [new RegExp(String.raw`(${SECRET_NAME}\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s"'&;,)」）]+)`, 'gi'), '$1***'],
+  [new RegExp(String.raw`((?<![\w.-])${SECRET_NAME}\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s"'&;,)」）]+)`, 'gi'), '$1***'],
 ]
 export function redact(text: string): string {
   for (const [re, to] of SECRET_FORMATS) text = text.replace(re, to)
@@ -347,7 +362,7 @@ async function writeDay($: EngineInterface, book: DayBook): Promise<void> {
     if (!sid) return
     const file = `${dir}${sep}claude-day-${encodeURIComponent(sid).slice(0, 100)}.json`
     if (!book.loaded) { book.loaded = true; try { book.day = mergeDay(bookDay(book), JSON.parse(await $.fs.read(file))) } catch {} }
-    await $.fs.write(file, JSON.stringify(bookDay(book)))
+    await writeLatest($, file, JSON.stringify(bookDay(book)))
   } catch {}   // 記不了就算了：不能影響 Claude
 }
 
