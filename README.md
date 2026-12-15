@@ -6,7 +6,7 @@ claudia-pet 是一個 Claude 的桌寵，執行在 Windows 上（目前只在 Wi
 
 claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/claudia-pet) fork 出來的繁體中文（台灣）版：台詞、選單、設定頁、說明文件和程式碼註解都改成台灣用語的繁體中文。程式本身仍叫 claudia-pet，執行檔、安裝目錄和資料目錄的名稱都沒有改。
 
-除了翻譯，本倉庫在上游 0.5.2 之上另外加了幾項功能（上游沒有）：
+本倉庫目前的版本是 1.0.0。版本號是本倉庫自己編的，和上游的版本號無關；本倉庫是從上游 0.5.2 fork 出來的。除了翻譯，本倉庫在上游 0.5.2 之上另外加了幾項功能（上游沒有）：
 
 - 氣泡裡說一句 Claude 正在做什麼
 - 測試、建置、commit、push 的結果和一輪跑很久時的反應
@@ -17,7 +17,7 @@ claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/
 - 雙擊額度 / 電腦負載開啟「跟 Claude 聊天」視窗（移植自 [DeskShardling](https://github.com/ifchen0/DeskShardling)）
 - 時令小動作和台詞跟著窗外的天氣：下雨才撐傘，熱天多搖扇，冷天多抱暖手爐，問候後接一句天氣，下起雨會說；頭上可以掛一個天氣小貼紙（都預設關，會連網）
 
-本倉庫沒有自己的釋出包，所以關掉了檢查更新（不然會提示去下載上游的簡體版）。翻譯和上面這些功能的問題到本倉庫反饋，其他問題請以上游倉庫為準。
+本倉庫目前還沒有自己的釋出包，所以關掉了檢查更新（不然會提示去下載上游的簡體版）。有任何問題請直接到本倉庫的 [Issues](https://github.com/VanillaNeko/claudia-pet_zh-tw/issues) 回報，不用再回上游。
 
 上游 claudia-pet 基於 [CrossPet](https://github.com/lokicorvus/crosspet)（lokicorvus）修改而來，並參考了 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet)（PC2005-cloud）。本倉庫的聊天視窗移植自 [DeskShardling](https://github.com/ifchen0/DeskShardling)（ifchen0）。程式碼、立繪、圖示各自的來源和授權寫在本文末尾的「來源與授權」和 [NOTICE.md](NOTICE.md) 裡。這是非官方同人專案，與 Anthropic 無關。
 
@@ -187,7 +187,7 @@ Windows 的勿擾模式和通知設定會影響任務通知能不能彈出來。
 
 目前只在 Windows 11 上測試過。執行需要 .NET Framework 4.8（Windows 自帶）和 Microsoft Edge WebView2 執行時（Windows 11 自帶）。
 
-**直接下載**：在上游的 [Releases](https://github.com/kirito1207/claudia-pet/releases) 下載（上游釋出包是簡體中文版，要繁體中文版請用下面「自己建置」從本倉庫建置） `claudia-pet-版本號-win.zip`，解壓到一個以後不會挪動的資料夾（比如 `%LOCALAPPDATA%\Programs\claudia-pet`），按兩下裡面的 `claudia-pet.exe`：第一次開啟、還沒接入 Claude 時，她以「獨立執行」待在桌面上。想讓她跟著 Claude 出現、待在 Claude 視窗裡，按下面「接入 Claude」接入，再在「設定…」→「接入 Claude」把執行方式改成「跟著 Claude」、在「位置與多開」裡把待在哪改成「Claude 視窗裡」。Claude 的接入配置裡記著程式所在的位置，以後挪了資料夾，要重新接入一次。
+**直接下載**：在本倉庫的 [Releases](https://github.com/VanillaNeko/claudia-pet_zh-tw/releases) 下載 `claudia-pet-版本號-win.zip`（Releases 裡還沒有釋出包時，請用下面「自己建置」），解壓到一個以後不會挪動的資料夾（比如 `%LOCALAPPDATA%\Programs\claudia-pet`），按兩下裡面的 `claudia-pet.exe`：第一次開啟、還沒接入 Claude 時，她以「獨立執行」待在桌面上。想讓她跟著 Claude 出現、待在 Claude 視窗裡，按下面「接入 Claude」接入，再在「設定…」→「接入 Claude」把執行方式改成「跟著 Claude」、在「位置與多開」裡把待在哪改成「Claude 視窗裡」。Claude 的接入配置裡記著程式所在的位置，以後挪了資料夾，要重新接入一次。
 
 **自己建置**：建置只需要 PowerShell 7，不用裝 .NET SDK 或 Visual Studio。第一次建置會從 nuget.org 下載 WebView2 SDK。在專案根目錄執行：
 
@@ -220,7 +220,7 @@ pwsh -NoProfile -File scripts/uninstall.ps1
 ### 連網
 
 - claudia-pet 自己不向任何模型 API 發請求，動作和台詞都是預設的。唯一的例外是「跟 Claude 聊天」：你在聊天視窗送出訊息時，由 Claude Code 指令列把對話送到 Anthropic，和你平常用 Claude Code 一樣。不開聊天視窗就不會啟動指令列。
-- 上游版本會一天最多一次向 GitHub 查最新版本號；本倉庫沒有自己的釋出包，這個檢查更新已經關掉。
+- 上游版本會一天最多一次向 GitHub 查最新版本號；本倉庫目前還沒有自己的釋出包，這個檢查更新已經關掉。
 - **跟著天氣**（設定「互動 → 閒著時」）和**頭上顯示天氣**（設定「外觀」），都預設關：任一個開著時一小時最多一次，先按你的 IP 向 [geojs.io](https://www.geojs.io/) 查大概的位置，再把這個經緯度送到 [Open-Meteo](https://open-meteo.com/) 查現在的氣溫、天氣代碼和是不是白天。這兩個請求只帶程式名當 User-Agent，不帶別的資料；經緯度只放在記憶體裡，資料目錄的 `weather.json` 只記氣溫、天氣代碼、下不下雨、是不是白天、查詢的時間，和位置的名字（IP 判斷出來的城市名或你指定的名字，設定頁顯示用）。查到的超過 3 小時，動作和台詞就不用、照月份，頭上的貼紙變淡。IP 定位可能不準（公司網路、VPN 時可能定到別的城市）。不準的話在設定「互動 → 天氣的位置」手動指定：打城市名搜尋（送到 Open-Meteo 的地名搜尋，只送你打的字；中文常搜到同名的小地方，結果會列出縣市和國家，中文搜不到時試英文），或直接貼上座標（例如 Google 地圖按右鍵複製的「25.03, 121.56」，不送出去）。指定了位置就不再向 geojs.io 查 IP 位置，換了位置會馬上重查。多開時只有一隻去查。
 - 上面這兩項都不開時，執行時不會主動連網（只有建置時會下載 WebView2 SDK）。
 
