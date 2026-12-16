@@ -99,7 +99,7 @@ const root = path.resolve(__dirname, '..');
     assert.equal(await page.locator('[data-idle-action]').count(), 0);
     // 檢查更新（2026-11-28）：「關於」頁顯示新版本和下載頁按鈕，「現在檢查」交給外殼，問完顯示已是最新
     await page.evaluate(s => { setState({ ...s, appVersion: '0.5.1', checkUpdates: true,
-      update: { latest: '0.6.0', newer: true, url: 'https://github.com/kirito1207/claudia-pet/releases/tag/v0.6.0', checkedAt: 1764300000, checking: false } }); showTab('about') }, state);
+      update: { latest: '0.6.0', newer: true, url: 'https://github.com/VanillaNeko/claudia-pet_zh-tw/releases/tag/v0.6.0', checkedAt: 1764300000, checking: false } }); showTab('about') }, state);
     assert.equal(await page.locator('#openRelease').isVisible(), true, 'download button shows for a newer release');
     assert.match(await page.locator('#updateNote').textContent(), /0\.6\.0/);
     assert.equal(await page.locator('[data-key="checkUpdates"]').isChecked(), true);
@@ -112,7 +112,7 @@ const root = path.resolve(__dirname, '..');
     assert.match(await page.locator('#updateNote').textContent(), /已是最新/);
     assert.equal(await page.locator('#openRelease').isVisible(), false);
     assert.equal(await page.locator('#checkNow').isDisabled(), false);
-    // 外殼關了檢查更新（zh-TW fork）：只剩當前版本，開關、現在檢查、下載頁都不顯示
+    // 外殼關了檢查更新（UpdateCheck.Enabled = false）：只剩當前版本，開關、現在檢查、下載頁都不顯示
     await page.evaluate(s => setState({ ...s, appVersion: '0.5.2', update: { enabled: false, latest: '0.6.0', newer: true, checkedAt: 1764300100 } }), state);
     assert.equal(await page.locator('#currentVersion').textContent(), '0.5.2');
     for (const id of ['#updateAuto', '#checkNow', '#openRelease', '#updateNote']) assert.equal(await page.locator(id).isVisible(), false, id + ' hidden when disabled');

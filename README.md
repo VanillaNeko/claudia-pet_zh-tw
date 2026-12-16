@@ -17,7 +17,7 @@ claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/
 - 雙擊額度 / 電腦負載開啟「跟 Claude 聊天」視窗（移植自 [DeskShardling](https://github.com/ifchen0/DeskShardling)）
 - 時令小動作和台詞跟著窗外的天氣：下雨才撐傘，熱天多搖扇，冷天多抱暖手爐，問候後接一句天氣，下起雨會說；頭上可以掛一個天氣小貼紙（都預設關，會連網）
 
-釋出包在本倉庫的 [Releases](https://github.com/VanillaNeko/claudia-pet_zh-tw/releases) 下載。程式裡的檢查更新仍是關的（上游的檢查會提示去下載上游的簡體版），有新版請到 Releases 看。有任何問題請直接到本倉庫的 [Issues](https://github.com/VanillaNeko/claudia-pet_zh-tw/issues) 回報，不用再回上游。
+釋出包在本倉庫的 [Releases](https://github.com/VanillaNeko/claudia-pet_zh-tw/releases) 下載。程式裡的檢查更新查的是本倉庫的 Releases（不是上游），有新版時她會說一聲，設定「關於」頁也會顯示。有任何問題請直接到本倉庫的 [Issues](https://github.com/VanillaNeko/claudia-pet_zh-tw/issues) 回報，不用再回上游。
 
 上游 claudia-pet 基於 [CrossPet](https://github.com/lokicorvus/crosspet)（lokicorvus）修改而來，並參考了 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet)（PC2005-cloud）。本倉庫的聊天視窗移植自 [DeskShardling](https://github.com/ifchen0/DeskShardling)（ifchen0）。程式碼、立繪、圖示各自的來源和授權寫在本文末尾的「來源與授權」和 [NOTICE.md](NOTICE.md) 裡。這是非官方同人專案，與 Anthropic 無關。
 
@@ -177,7 +177,7 @@ claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/
 | 位置與多開 | 每隻一格：名字、待在 Claude 視窗裡還是桌面上、送走；**待在桌面上時**（始終最上面 / 全螢幕時讓開 / 不置頂，所有桌寵共用）；再來一隻（最多 5 隻） |
 | 接入 Claude | Claude Code 外掛、Claude 桌面端（MCP）的接入和撤銷，並顯示外掛上次發來訊息的時間；**執行方式**（跟著 Claude / 獨立執行，見上文）；**系統通知**：完成或出錯、等你授權或回答、只在 Claude 不在前景時，三項預設都開啟 |
 | 通用 | **隱藏快速鍵**、**滑鼠穿透**（這兩項和系統通知所有桌寵共用）；開啟**角色**資料夾和**資料和記錄檔**資料夾 |
-| 關於 | 版本、專案來源、素材授權和商標說明（本倉庫關掉了檢查更新，這裡只顯示當前版本） |
+| 關於 | 版本、專案來源、素材授權和商標說明；**自動檢查更新**開關（預設開）、**現在檢查**，有新版時出現**開啟下載頁** |
 
 Windows 的勿擾模式和通知設定會影響任務通知能不能彈出來。
 
@@ -220,9 +220,9 @@ pwsh -NoProfile -File scripts/uninstall.ps1
 ### 連網
 
 - claudia-pet 自己不向任何模型 API 發請求，動作和台詞都是預設的。唯一的例外是「跟 Claude 聊天」：你在聊天視窗送出訊息時，由 Claude Code 指令列把對話送到 Anthropic，和你平常用 Claude Code 一樣。不開聊天視窗就不會啟動指令列。
-- 上游版本會一天最多一次向 GitHub 查最新版本號；本倉庫關掉了這個檢查更新（它查的是上游），新版請到本倉庫的 Releases 看。
+- **檢查更新**（設定「關於」，預設開）：一天最多一次（啟動一分鐘後才第一次）向 GitHub 問本倉庫 Releases 的最新版本號，只帶程式名當 User-Agent，不上傳資料、不自動下載；有新版時她說一次，同一個版本只說一次。多開時只有一隻去問。
 - **跟著天氣**（設定「互動 → 閒著時」）和**頭上顯示天氣**（設定「外觀」），都預設關：任一個開著時一小時最多一次，先按你的 IP 向 [geojs.io](https://www.geojs.io/) 查大概的位置，再把這個經緯度送到 [Open-Meteo](https://open-meteo.com/) 查現在的氣溫、天氣代碼和是不是白天。這兩個請求只帶程式名當 User-Agent，不帶別的資料；經緯度只放在記憶體裡，資料目錄的 `weather.json` 只記氣溫、天氣代碼、下不下雨、是不是白天、查詢的時間，和位置的名字（IP 判斷出來的城市名或你指定的名字，設定頁顯示用）。查到的超過 3 小時，動作和台詞就不用、照月份，頭上的貼紙變淡。IP 定位可能不準（公司網路、VPN 時可能定到別的城市）。不準的話在設定「互動 → 天氣的位置」手動指定：打城市名搜尋（送到 Open-Meteo 的地名搜尋，只送你打的字；中文常搜到同名的小地方，結果會列出縣市和國家，中文搜不到時試英文），或直接貼上座標（例如 Google 地圖按右鍵複製的「25.03, 121.56」，不送出去）。指定了位置就不再向 geojs.io 查 IP 位置，換了位置會馬上重查。多開時只有一隻去查。
-- 上面這兩項都不開時，執行時不會主動連網（只有建置時會下載 WebView2 SDK）。
+- 上面這幾項都不開時，執行時不會主動連網（只有建置時會下載 WebView2 SDK）。
 
 ### Claude Code 外掛寫了什麼
 

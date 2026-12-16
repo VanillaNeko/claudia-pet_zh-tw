@@ -244,7 +244,7 @@ let checkClickedAt = 0, checkSeenAt = 0   // 點了「現在檢查」：負責�
 function showUpdate(s) {
   const u = s.update || {}, note = $('updateNote')
   $('currentVersion').textContent = s.appVersion || ''
-  // 外殼關了檢查更新（zh-TW fork 沒有自己的 release）：只顯示當前版本
+  // 外殼關了檢查更新（UpdateCheck.Enabled = false）：只顯示當前版本
   const on = u.enabled !== false
   $('updateAuto').classList.toggle('hidden', !on)
   $('checkNow').classList.toggle('hidden', !on)
@@ -252,7 +252,7 @@ function showUpdate(s) {
   if (!on) { $('openRelease').classList.add('hidden'); return }
   if (u.checkedAt !== checkSeenAt) checkClickedAt = 0
   const checking = u.checking || (checkClickedAt && Date.now() - checkClickedAt < 20000)
-  const when = u.checkedAt ? new Date(u.checkedAt * 1000).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
+  const when = u.checkedAt ? new Date(u.checkedAt * 1000).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
   note.textContent = checking ? '正在檢查…'
     : u.newer ? `有新版本 ${u.latest}，可以去下載頁看看`
     : u.error && u.checkedAt ? `上次檢查沒成（${when}）：${u.error}`

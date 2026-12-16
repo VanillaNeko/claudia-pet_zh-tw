@@ -450,12 +450,14 @@ namespace Claudia
             var newer = new[] { ("v0.5.2", "0.5.1", true), ("0.10.0", "0.9.9", true), ("1.0", "0.9.9", true), ("0.5.1", "0.5.1", false),
                 ("0.5.1-beta", "0.5.1", false), ("0.4.2", "0.5.1", false), ("latest", "0.5.1", false), ("0.5.2", "dev", false) };
             foreach (var (a, b, want) in newer) if (UpdateCheck.Newer(a, b) != want) throw new Exception($"Newer({a}, {b}) should be {want}");
-            var ok = UpdateCheck.Parse("{\"tag_name\": \"v0.6.0\", \"html_url\": \"https://github.com/kirito1207/claudia-pet/releases/tag/v0.6.0\"}");
-            if (ok?.version != "0.6.0" || ok?.url != "https://github.com/kirito1207/claudia-pet/releases/tag/v0.6.0") throw new Exception("Release not parsed");
-            if (UpdateCheck.Parse("{\"tag_name\": \"0.6.0\", \"html_url\": \"https://evil.example/x\"}")?.url != UpdateCheck.ReleasesPage) throw new Exception("A non-GitHub page was kept");
+            var ok = UpdateCheck.Parse("{\"tag_name\": \"v1.1.0\", \"html_url\": \"https://github.com/VanillaNeko/claudia-pet_zh-tw/releases/tag/v1.1.0\"}");
+            if (ok?.version != "1.1.0" || ok?.url != "https://github.com/VanillaNeko/claudia-pet_zh-tw/releases/tag/v1.1.0") throw new Exception("Release not parsed");
+            if (UpdateCheck.Parse("{\"tag_name\": \"1.1.0\", \"html_url\": \"https://evil.example/x\"}")?.url != UpdateCheck.ReleasesPage) throw new Exception("A non-GitHub page was kept");
+            if (UpdateCheck.Parse("{\"tag_name\": \"1.1.0\", \"html_url\": \"https://github.com/kirito1207/claudia-pet/releases/tag/v1.1.0\"}")?.url != UpdateCheck.ReleasesPage) throw new Exception("An upstream page was kept");
+            if (!UpdateCheck.Api.Contains("/repos/VanillaNeko/claudia-pet_zh-tw/") || !UpdateCheck.Ours(UpdateCheck.ReleasesPage) || !UpdateCheck.Enabled) throw new Exception("Update check does not ask this repo");
             if (UpdateCheck.Parse("{\"message\": \"Not Found\"}") != null || UpdateCheck.Parse("not json") != null || UpdateCheck.Parse("{\"tag_name\": \"nightly\"}") != null)
                 throw new Exception("An unreadable answer was taken as a release");
-            Console.WriteLine("PASS: update check compares version numbers and only takes GitHub release pages");
+            Console.WriteLine("PASS: update check asks this repo, compares version numbers and only takes its release pages");
         }
 
         static void TestZOrder()

@@ -84,7 +84,7 @@ namespace Claudia
         string updateToSay;       // 有新版本、還沒說：等她露著臉、網頁好了再說
         void UpdateTick()
         {
-            if (!UpdateCheck.Enabled) return;   // 先關掉（見 UpdateCheck.Enabled）
+            if (!UpdateCheck.Enabled) return;   // 總開關（見 UpdateCheck.Enabled）
             if (updateToSay != null && ready && !concealed && !userHidden && !Paused)
             {
                 var v = updateToSay; updateToSay = null;

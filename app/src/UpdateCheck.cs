@@ -15,12 +15,14 @@ namespace Claudia
     /// 每隻的設定頁都讀這個檔案顯示；有新版本時負責人讓她在氣泡裡說一次（同一個版本只說一次）</summary>
     static class UpdateCheck
     {
-        /// <summary>總開關。這個 repo 是 claudia-pet 的 zh-TW fork，自己沒有發布 release；Api 指的還是上游，
-        /// 上游一發新版就會叫使用者去下載上游（簡體）版本，所以先關掉：不問 GitHub、不說話、設定頁不顯示檢查更新。
-        /// 以後這個 fork 自己發 release 時，把 Api / ReleasesPage 改成這個 repo 再打開</summary>
-        public static readonly bool Enabled = false;
-        public const string Api = "https://api.github.com/repos/kirito1207/claudia-pet/releases/latest";
-        public const string ReleasesPage = "https://github.com/kirito1207/claudia-pet/releases/latest";
+        /// <summary>總開關。這個 repo 是 claudia-pet 的 zh-TW fork：從 1.0.0 起自己發 release，所以 Api / ReleasesPage 指這個 repo，不指上游
+        /// （上游的版本號和這裡無關，查上游會叫使用者去下載簡體版）。關掉時不問 GitHub、不說話、設定頁不顯示檢查更新</summary>
+        public static readonly bool Enabled = true;
+        public const string Repo = "https://github.com/VanillaNeko/claudia-pet_zh-tw/";
+        public const string Api = "https://api.github.com/repos/VanillaNeko/claudia-pet_zh-tw/releases/latest";
+        public const string ReleasesPage = Repo + "releases/latest";
+        /// <summary>是這個 repo 裡的頁面：下載頁只開這種，別的（上游、別的網站）都換成 ReleasesPage</summary>
+        public static bool Ours(string url) => url != null && url.StartsWith(Repo, StringComparison.Ordinal);
         public const int IntervalS = 24 * 3600, FirstDelayS = 60;
         static string StateFile => Path.Combine(Store.Data, "update.json");
 
@@ -54,11 +56,19 @@ namespace Claudia
             Dictionary<string, object> d;
             try { d = Store.Json.DeserializeObject(json) as Dictionary<string, object>; } catch { return null; }
             if (d == null || !(d.TryGetValue("tag_name", out var t) && t is string tag) || Parts(tag) == null) return null;
-            var url = d.TryGetValue("html_url", out var u) && u is string s && s.StartsWith("https://github.com/", StringComparison.Ordinal) ? s : ReleasesPage;
+            var url = d.TryGetValue("html_url", out var u) && u is string s && Ours(s) ? s : ReleasesPage;
             return (tag.Trim().TrimStart('v', 'V'), url);
         }
 
-        public static Dictionary<string, object> Load() => Store.ReadJson(StateFile) ?? new Dictionary<string, object>();
+        /// <summary>讀 update.json。從上游裝過來的資料目錄裡可能留著上游問到的結果（url 指上游）：整份不算，
+        /// 不然設定頁會顯示上游的版本號，checkedAt 也會讓第一次問這個 repo 晚上一天</summary>
+        public static Dictionary<string, object> Load()
+        {
+            var d = Store.ReadJson(StateFile);
+            if (d == null) return new Dictionary<string, object>();
+            var url = Str(d, "url");
+            return url != null && !Ours(url) ? new Dictionary<string, object>() : d;
+        }
         public static void Save(Dictionary<string, object> state) { try { Store.WriteJson(StateFile, state); } catch (Exception e) { Store.Log("記不下檢查更新的結果: " + e.Message); } }
         public static double Num(Dictionary<string, object> d, string key) { try { return d.TryGetValue(key, out var v) && v != null ? Convert.ToDouble(v) : 0; } catch { return 0; } }
         public static string Str(Dictionary<string, object> d, string key) => d.TryGetValue(key, out var v) ? v as string : null;

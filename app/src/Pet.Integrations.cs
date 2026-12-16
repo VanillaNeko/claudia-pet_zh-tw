@@ -126,9 +126,9 @@ namespace Claudia
                         case "openAboutmePets": Open("https://github.com/hunmer/aboutme-pets"); break;
                         case "openOpenMeteo": Open("https://open-meteo.com/"); break;
                         case "checkUpdate": if (isLeader) CheckUpdateNow(); else hub?.Request("checkUpdate"); break;   // 現在檢查：負責人去問
-                        case "openRelease":   // 下載頁：只開 GitHub 上的地址
+                        case "openRelease":   // 下載頁：只開這個 repo 裡的地址
                             var page = UpdateCheck.Str(UpdateCheck.Load(), "url");
-                            Open(page != null && page.StartsWith("https://github.com/", StringComparison.Ordinal) ? page : UpdateCheck.ReleasesPage); break;
+                            Open(UpdateCheck.Ours(page) ? page : UpdateCheck.ReleasesPage); break;
                     }
                     break;
             }
