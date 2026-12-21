@@ -19,7 +19,7 @@ namespace Claudia
                 ["size"] = Scale, ["showQuota"] = ShowQuota,
                 ["aura"] = AuraOn, ["sysLoad"] = SysLoadShown,
                 ["clickBounce"] = SettingOn("clickBounce"), ["tumbleActions"] = SettingOn("tumbleActions"), ["idleEnabled"] = SettingOn("idleEnabled"), ["idleFrequency"] = IdleFrequency,
-                ["notifyResults"] = Store.AppOn("notifyResults"), ["notifyWaiting"] = Store.AppOn("notifyWaiting"), ["notifyBackgroundOnly"] = Store.AppOn("notifyBackgroundOnly"), ["activityBubble"] = Store.AppOn("activityBubble"), ["activityFull"] = Store.AppOn("activityFull"), ["weather"] = Store.AppOn("weather"), ["weatherShow"] = Store.AppOn("weatherShow"), ["weatherPlace"] = WeatherPlaceState(),
+                ["notify"] = Store.AppOn("notify"), ["activityBubble"] = Store.AppOn("activityBubble"), ["activityFull"] = Store.AppOn("activityFull"), ["weather"] = Store.AppOn("weather"), ["weatherShow"] = Store.AppOn("weatherShow"), ["weatherPlace"] = WeatherPlaceState(),
                 ["physicsEnabled"] = PhysicsEnabled, ["ceilingBounce"] = CeilingBounce,
                 ["physics"] = PhysicsRanges.ToDictionary(k => k.Key, k => PhysicsValue(k.Key)), ["physicsRanges"] = PhysicsRangesForPage(),
                 ["hideHotkey"] = HideHotkey, ["hotkeyFailed"] = hotkeyFailed,
@@ -44,7 +44,7 @@ namespace Claudia
                     switch (key)
                     {
                         case "clickBounce": case "tumbleActions": case "idleEnabled": case "idleFrequency": SetBehavior(key, value); break;
-                        case "notifyResults": case "notifyWaiting": case "notifyBackgroundOnly": case "checkUpdates": case "activityBubble": case "activityFull": case "weather": case "weatherShow":   // 程式層級的設定（app.json）
+                        case "notify": case "checkUpdates": case "activityBubble": case "activityFull": case "weather": case "weatherShow":   // 程式層級的設定（app.json）
                             if (value is bool) SetApp(key, value); break;
                         case "physicsEnabled": case "ceilingBounce":
                         case "throwPower": case "gravity": case "restitution": case "groundFriction": case "elasticity":

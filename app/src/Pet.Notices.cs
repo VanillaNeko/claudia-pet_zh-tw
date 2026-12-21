@@ -12,9 +12,8 @@ namespace Claudia
         readonly TaskNoticePolicy taskNotices = new TaskNoticePolicy(NoticeNow);
         void TaskNotice(string id, string kind, double timestamp)
         {
-            var enabled = Store.AppOn(kind == "waiting" ? "notifyWaiting" : "notifyResults");
-            if (!taskNotices.Accept(id, kind, timestamp, NoticeNow, enabled,
-                SessionHostInFront(), Store.AppOn("notifyBackgroundOnly"))) return;
+            // 正看著那個工作階段所在的視窗時不彈：結果就在眼前，氣泡也留著那句話
+            if (!taskNotices.Accept(id, kind, timestamp, NoticeNow, Store.AppOn("notify"), SessionHostInFront())) return;
             var title = kind == "waiting" ? "Claude 需要你確認" : kind == "error" ? "Claude 任務出錯" : "Claude 任務已完成";
             var text = kind == "waiting" ? "有授權申請或問題等待你處理，回到 Claude 看一下吧。" :
                 kind == "error" ? "這一輪未能正常完成，請回到 Claude 檢視。" : "這一輪工作已結束，可以回到 Claude 檢視結果。";
@@ -28,16 +27,6 @@ namespace Claudia
             foreach (var s in sessionBook.Values)
                 try { if (s.TryGetValue("host", out var h) && h != null && Convert.ToUInt32(h) == front) return true; } catch { }
             return false;
-        }
-        void NoticeFromState(Dictionary<string, object> state)
-        {
-            // New plugin versions use per-session event files; fallback supports already-open old sessions.
-            if (state.ContainsKey("noticeV") || !state.TryGetValue("ts", out var ts)) return;
-            var pose = state.TryGetValue("pose", out var p) ? p as string : null;
-            var ev = state.TryGetValue("event", out var e) ? e as string : null;
-            var kind = pose == "asking" ? "waiting" : ev == "Stop" && (pose == "happy" || pose == "proud") ? "complete" :
-                ev == "Stop" && pose == "oops" ? "error" : null;
-            if (kind != null) TaskNotice("state:" + ts + ":" + kind, kind, Convert.ToDouble(ts));
         }
         void PollTaskNotices()
         {

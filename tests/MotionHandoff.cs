@@ -13,15 +13,14 @@ namespace Claudia
         public static void TestHandoff()
         {
             var policy = new TaskNoticePolicy(100);
-            Check(!policy.Accept("old", "complete", 99, 101, true, false, true), "Startup replay was not suppressed");
-            Check(!policy.Accept("front", "waiting", 101, 101, true, true, true), "Foreground notification was not suppressed");
-            Check(!policy.Accept("front", "waiting", 101, 102, true, false, true), "Suppressed event replayed later");
-            Check(policy.Accept("one", "complete", 102, 102, true, false, true), "Fresh completion was suppressed");
-            Check(!policy.Accept("one", "complete", 102, 112, true, false, true), "Duplicate event replayed");
-            Check(!policy.Accept("burst", "complete", 103, 103, true, false, true), "Burst was not coalesced");
-            Check(!policy.Accept("off", "error", 104, 104, false, false, true), "Disabled category notified");
-            Check(policy.Accept("anywhere", "waiting", 113, 113, true, true, false), "Always-notify option failed");
-            Console.WriteLine("PASS: notification freshness, foreground gating, duplicate/burst suppression and category switches");
+            Check(!policy.Accept("old", "complete", 99, 101, true, false), "Startup replay was not suppressed");
+            Check(!policy.Accept("front", "waiting", 101, 101, true, true), "Foreground notification was not suppressed");
+            Check(!policy.Accept("front", "waiting", 101, 102, true, false), "Suppressed event replayed later");
+            Check(policy.Accept("one", "complete", 102, 102, true, false), "Fresh completion was suppressed");
+            Check(!policy.Accept("one", "complete", 102, 112, true, false), "Duplicate event replayed");
+            Check(!policy.Accept("burst", "complete", 103, 103, true, false), "Burst was not coalesced");
+            Check(!policy.Accept("off", "error", 104, 104, false, false), "Notified while switched off");
+            Console.WriteLine("PASS: notification freshness, foreground gating, duplicate/burst suppression and the on/off switch");
             Store.Settings = new Dictionary<string, object>(); // Test process only; no user files touched.
 
             // Hit rectangles arrive in canvas pixels and must reach the window in physical pixels (window width / canvas width).

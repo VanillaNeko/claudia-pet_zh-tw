@@ -58,7 +58,6 @@ namespace Claudia
                 if (Paused) continue;
                 if (kind == "state")
                 {
-                    NoticeFromState(value);
                     Js($"applyCharState({Q(id)}, {json})");
                 }
                 else Js($"setQuota({Q(id)}, {json}, {new DateTimeOffset(fi.LastWriteTimeUtc).ToUnixTimeSeconds()})");   // 帶上修改時間：網頁據此標「多久前的資料」

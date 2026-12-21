@@ -104,7 +104,7 @@ namespace Claudia
         // ---- 程式層級的設定（app.json）----
         // 隱藏快速鍵、任務通知、滑鼠穿透、桌面上的層級、檢查更新、氣泡說明、天氣。多開拿掉前是所有桌寵共用的，照舊單獨放在 app.json
         static string AppFile => Path.Combine(Data, "app.json");
-        static readonly string[] AppKeys = { "hideHotkey", "notifyResults", "notifyWaiting", "notifyBackgroundOnly", "clickThrough", "deskLayer", "checkUpdates", "activityBubble", "activityFull", "weather", "weatherShow", "weatherPlace" };
+        static readonly string[] AppKeys = { "hideHotkey", "notify", "clickThrough", "deskLayer", "checkUpdates", "activityBubble", "activityFull", "weather", "weatherShow", "weatherPlace" };
         public static Dictionary<string, object> App = new Dictionary<string, object>();
         public static void LoadApp()
         {
@@ -128,6 +128,15 @@ namespace Claudia
                 SaveApp(d);
             }
             App = d;
+            // 系統通知以前三個開關（完成或出錯、等你回答、只在不在前景時），2026-12-21 起一個（notify）：前兩項有一項開著就算開；
+            // 「只在不在前景時」固定生效（見 Pet.TaskNotice）。這兩項沒寫過時預設是開的
+            if (!App.ContainsKey("notify") && (App.ContainsKey("notifyResults") || App.ContainsKey("notifyWaiting") || App.ContainsKey("notifyBackgroundOnly")))
+            {
+                bool Was(string k) => !(App.TryGetValue(k, out var v) && v is bool b && !b);
+                App["notify"] = Was("notifyResults") || Was("notifyWaiting");
+                foreach (var k in new[] { "notifyResults", "notifyWaiting", "notifyBackgroundOnly" }) App.Remove(k);
+                SaveApp();
+            }
             SyncActivityFlag();
         }
         /// <summary>氣泡顯示 Claude 正在做什麼（activityBubble，預設開）：開著時在狀態目錄放 activity-detail，
@@ -158,7 +167,7 @@ namespace Claudia
         {
             object value;
             error = "這一項設定沒認出來";
-            if (key == "notifyResults" || key == "notifyWaiting" || key == "notifyBackgroundOnly" || key == "clickThrough" || key == "checkUpdates" || key == "activityBubble" || key == "activityFull" || key == "weather" || key == "weatherShow")
+            if (key == "notify" || key == "clickThrough" || key == "checkUpdates" || key == "activityBubble" || key == "activityFull" || key == "weather" || key == "weatherShow")
             {
                 if (text != "true" && text != "false") return false;
                 value = text == "true";

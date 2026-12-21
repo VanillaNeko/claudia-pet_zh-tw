@@ -143,9 +143,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 </div>
 <div class="card" data-tab="claude">
   <h2>系統通知</h2>
-  <div class="item"><div class="label">任務完成或出錯<small>Claude Code 一輪幹完時；中斷不提醒</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="notifyResults" aria-label="任務完成或出錯通知"><span></span></label></div></div>
-  <div class="item"><div class="label">等你授權或回答</div><div class="ctl"><label class="switch"><input type="checkbox" data-key="notifyWaiting" aria-label="等待授權或回答通知"><span></span></label></div></div>
-  <div class="item"><div class="label">只在工作階段的視窗不在前景時<small>正看著那個工作階段的視窗（VS Code、終端機……）時不打擾；系統勿擾也會擋住通知</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="notifyBackgroundOnly" aria-label="僅在背景通知"><span></span></label></div></div>
+  <div class="item"><div class="label">Windows 通知<small>一輪幹完、出錯，或等你授權、回答時彈一則；正看著那個工作階段的視窗（VS Code、終端機……）時不打擾。中斷不提醒，系統勿擾也會擋住</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="notify" aria-label="Windows 通知"><span></span></label></div></div>
 </div>
 
 <div class="card" data-tab="general">
