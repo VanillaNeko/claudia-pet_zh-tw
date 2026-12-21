@@ -28,16 +28,12 @@ namespace Claudia
         static bool ShowQuota => !(Store.Settings.TryGetValue("showQuota", out var v) && v is bool b && !b);
         /// <summary>腳下要不要留底欄：額度和電腦負載都關時不留，畫布矮一截、人物站在視窗底邊</summary>
         static bool FootShown => ShowQuota || SysLoadShown;
-        /// <summary>文字大小（只在解鎖時用）和鎖：沒存過 = 鎖著，文字跟著人物，和以前一樣</summary>
-        static double TextScale => Store.Settings.TryGetValue("textSize", out var v) && (v is double || v is int || v is decimal) &&
-                                   Convert.ToDouble(v) >= 0.6 && Convert.ToDouble(v) <= 1.6 ? Convert.ToDouble(v) : 1;
-        static bool TextLinked => !(Store.Settings.TryGetValue("textLinked", out var v) && v is bool b && !b);
         static string Num(double d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         /// <summary>調整大小時的視窗錨點：
-        /// Corner = 啟動 / 網頁過載，存下的位置本來就是這個畫布的視窗，左上角不動只換大小（不然解鎖的人每次啟動都往旁邊漂）；
-        /// Bottom = 改人物大小，底邊中點不動，和以前一樣（螢幕上的底欄高 = 62 × 文字大小，沒變）；
-        /// Feet = 改文字大小，底欄在螢幕上變高 / 變矮多少，視窗底邊就往下 / 往上挪多少，人物不動</summary>
+        /// Corner = 啟動 / 網頁過載，存下的位置本來就是這個畫布的視窗，左上角不動只換大小；
+        /// Bottom = 改大小，底邊中點不動；
+        /// Feet = 底欄留 / 不留（額度、電腦負載開關），底欄在螢幕上變高 / 變矮多少，視窗底邊就往下 / 往上挪多少，人物不動</summary>
         enum Anchor { Corner, Bottom, Feet }
 
         /// <summary>純計算，物理畫素、y 向下。oldFoot / newFoot：底欄在螢幕上的高</summary>
@@ -122,8 +118,8 @@ namespace Claudia
             SavePosition();   // 夾回工作區裡，記下新位置
         }
 
-        /// <summary>人物大小 / 文字大小變了：交給網頁算畫布（規則在 app/web/text-size.js），按回來的尺寸設視窗。
-        /// target：人物大小要動畫到哪（底邊不動）；null = 文字變了（Feet）或網頁剛載入完（Corner），按現在的人物大小重設一次</summary>
+        /// <summary>大小或底欄變了：交給網頁算畫布（見 index.html 的 setSizes），按回來的尺寸設視窗。
+        /// target：大小要動畫到哪（底邊不動）；null = 底欄變了（Feet）或網頁剛載入完（Corner），按現在的大小重設一次</summary>
         int sizeRequest;   // 拖滑塊時好幾次在路上：只按最後一次的結果設視窗（2026-11-27）
         // 被後來的請求作廢時，它要去的人物大小不能跟著丟：「還原」先發大小 100%、緊接著發鎖上文字，
         // 後一條作廢前一條，原來就停在舊大小上（2026-11-27 Codex 複審）。目標留到真正設視窗的那一次
@@ -137,7 +133,7 @@ namespace Claudia
             {
                 try
                 {
-                    var json = await Eval($"setSizes({Num(pendingTarget ?? Scale)}, {Num(TextScale)}, {(TextLinked ? "true" : "false")}, {(FootShown ? "true" : "false")})");
+                    var json = await Eval($"setSizes({(FootShown ? "true" : "false")})");
                     if (request != sizeRequest) return;   // 後面又來了新的，這次的結果作廢
                     if (Store.Json.DeserializeObject(Store.Json.Deserialize<string>(json)) is Dictionary<string, object> o)
                     {
@@ -145,7 +141,7 @@ namespace Claudia
                         pageW = w; pageH = h; pageFoot = foot;
                     }
                 }
-                catch (Exception e) { Store.Log("文字大小：算畫布失敗 " + e.Message); }
+                catch (Exception e) { Store.Log("算畫布失敗 " + e.Message); }
             }
             var goal = pendingTarget; pendingTarget = null;
             if (goal is double t) { AnimateScale(t); return; }

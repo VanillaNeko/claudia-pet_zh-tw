@@ -94,8 +94,6 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
   assert.ok([...files].filter(([p])=>p.includes('claude-notify-')).every(([,s])=>JSON.parse(s).events.length<=32));
   assert.equal(JSON.parse(files.get('TEST-HOME\\.claudia\\state\\claude-state.json')).noticeV,1);
   const prefix = 'TEST-HOME\\.claudia\\state\\';
-  const legacy = JSON.stringify({ legacy: { pose:'reading', event:'PreToolUse', ts:Date.now()/1000 } });
-  files.set(prefix + 'claude-sessions.json', legacy);
   await Promise.all(['concurrent-a', 'concurrent/b'].map(id => {
     const sessionEngine = {...engine, session:{id:async () => id}};
     return handlers['prompt.submit'](sessionEngine, {}, async e => e);
@@ -105,7 +103,6 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
     assert.equal(record.sid, id);
     assert.equal(record.pose, 'listening');
   }
-  assert.equal(files.get(prefix + 'claude-sessions.json'), legacy, 'new writers must leave legacy sessions intact');
   // 心跳檔案（設定頁「上次收到訊息」）最多 30 秒寫一次：上面幾十次狀態寫入只寫了一次（2026-11-27）
   assert.equal(seenWrites, 1, `heartbeat written ${seenWrites} times`);
   // 氣泡說明，精簡模式（預設）：不寫指令參數、搜尋字串和關鍵字（2026-12-09）

@@ -15,10 +15,8 @@ namespace Claudia
         // （多個目錄用分號隔開，別人的照留）。Claudia 自己改配置，不跑任何指令碼；改之前先備份（<檔案>.bak-claudia-<時間>）。
         // 新開的 Code 工作階段生效：傳工作狀態和額度，工作階段開始時叫她出來。
         // 桌面端 MCP（claude_desktop_config.json 的 mcpServers 裡的 claudia-pet → claudia-pet.exe --mcp）2026-12-21 拿掉了：
-        // 以前接入過的，啟動時撤掉（RemoveMcp）。0.1.0 叫 Claudia：裝在 Programs\Claudia、MCP 配置項叫 claudia，一起清掉
+        // 以前接入過的，啟動時撤掉（RemoveMcp）
         static string PluginDir => Path.Combine(Store.Install, "plugin");
-        static string OldPluginDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Claudia", "plugin");
-        const string OldMcpKey = "claudia";
         static string ClaudeSettings => Path.Combine(Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR") is string d && d != "" ? d
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude"), "settings.json");
 
@@ -54,7 +52,7 @@ namespace Claudia
         {
             var cfg = Store.ReadJson(DesktopConfig);
             return cfg != null && cfg.TryGetValue("mcpServers", out var m) && m is Dictionary<string, object> servers
-                && (servers.ContainsKey(Store.AppName) || servers.ContainsKey(OldMcpKey));
+                && servers.ContainsKey(Store.AppName);
         }
 
         static string SeenText()
@@ -102,7 +100,7 @@ namespace Claudia
             var settings = Store.ReadJson(file);
             if (settings == null && File.Exists(file)) throw new InvalidDataException("讀不懂 " + file + "，這次沒有改。");
             settings = settings ?? new Dictionary<string, object>();
-            var dirs = PluginDirs(settings).Where(d => !SamePath(d, PluginDir) && !SamePath(d, OldPluginDir)).ToList();
+            var dirs = PluginDirs(settings).Where(d => !SamePath(d, PluginDir)).ToList();
             if (install) dirs.Add(PluginDir);
             if (!(settings.TryGetValue("env", out var e) && e is Dictionary<string, object> env)) settings["env"] = env = new Dictionary<string, object>();
             if (dirs.Count > 0) env["CLAUDE_CODE_PLUGIN_DIRS"] = string.Join(";", dirs); else env.Remove("CLAUDE_CODE_PLUGIN_DIRS");
@@ -120,7 +118,6 @@ namespace Claudia
             var file = DesktopConfig;
             var cfg = Store.ReadJson(file);
             if (!(cfg?.TryGetValue("mcpServers", out var m) == true && m is Dictionary<string, object> servers)) return null;
-            servers.Remove(OldMcpKey);
             servers.Remove(Store.AppName);
             if (servers.Count == 0) cfg.Remove("mcpServers");
             var backup = Backup(file);

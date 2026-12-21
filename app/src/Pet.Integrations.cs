@@ -16,8 +16,8 @@ namespace Claudia
             return new Dictionary<string, object>
             {
                 ["version"] = Store.Version + " Windows", ["platform"] = "windows", ["appVersion"] = Store.Version,
-                ["size"] = Scale, ["textSize"] = TextScale, ["textLinked"] = TextLinked, ["showQuota"] = ShowQuota,
-                ["aura"] = AuraMode, ["sysLoad"] = SysLoadShown,
+                ["size"] = Scale, ["showQuota"] = ShowQuota,
+                ["aura"] = AuraOn, ["sysLoad"] = SysLoadShown,
                 ["clickBounce"] = SettingOn("clickBounce"), ["tumbleActions"] = SettingOn("tumbleActions"), ["idleEnabled"] = SettingOn("idleEnabled"), ["idleFrequency"] = IdleFrequency,
                 ["notifyResults"] = Store.AppOn("notifyResults"), ["notifyWaiting"] = Store.AppOn("notifyWaiting"), ["notifyBackgroundOnly"] = Store.AppOn("notifyBackgroundOnly"), ["activityBubble"] = Store.AppOn("activityBubble"), ["activityFull"] = Store.AppOn("activityFull"), ["weather"] = Store.AppOn("weather"), ["weatherShow"] = Store.AppOn("weatherShow"), ["weatherPlace"] = WeatherPlaceState(),
                 ["physicsEnabled"] = PhysicsEnabled, ["ceilingBounce"] = CeilingBounce,
@@ -54,11 +54,6 @@ namespace Claudia
                             // 拖滑塊時每一下都會來：只改記憶體、跟著縮放，檔案停下來再寫；這一頁自己已經顯示了新值，不用整頁重推
                             Store.Settings["size"] = v; Store.SaveSettingsSoon(); ApplySizes(v);
                             return;
-                        case "textSize":   // 單獨調文字：同時記為解鎖
-                            Store.Settings["textSize"] = Math.Min(1.6, Math.Max(0.6, Math.Round(Convert.ToDouble(value) * 100) / 100));
-                            Store.Settings["textLinked"] = false; Store.SaveSettingsSoon(); ApplySizes();
-                            return;   // 同上；解鎖狀態這一頁自己已經改了
-                        case "textLinked": Store.Settings["textLinked"] = !(value is bool lb) || lb; Store.SaveSettings(); ApplySizes(); break;
                         case "showQuota": Store.Settings["showQuota"] = on; Store.SaveSettings(); Js($"setShowQuota({(on ? "true" : "false")})"); ApplySizes(); break;   // 底欄可能跟著留 / 不留
                         case "hideHotkey": if (value is string hk) SetApp("hideHotkey", hk); break;   // 存好了重新註冊
                         case "sysLoad": SetSysLoad(key, value); break;
@@ -66,7 +61,7 @@ namespace Claudia
                         case "deskLayer": SetDeskLayer(value); break;
                         case "clickThrough": if (value is bool) SetClickThrough(on); break;
                         case "aura":
-                            if (value is string m && (m == "auto" || m == "on" || m == "off")) { Store.Settings["auraMode"] = m; Store.SaveSettings(); Js($"setAuraMode({Q(m)})"); }
+                            if (value is bool) { Store.Settings["aura"] = on; Store.SaveSettings(); Js($"setAura({(on ? "true" : "false")})"); }
                             break;
                     }
                     break;
@@ -131,7 +126,8 @@ namespace Claudia
         }
 
         /// <summary>背景光暈：auto（跟著系統深淺色，深色模式下關）/ on / off</summary>
-        static string AuraMode => Store.Settings.TryGetValue("auraMode", out var v) && v is string s && (s == "on" || s == "off") ? s : "auto";
+        /// <summary>背景光暈開關（Store.LoadSettings 把以前的三檔換算過來）；沒存過 = 開</summary>
+        static bool AuraOn => !(Store.Settings.TryGetValue("aura", out var v) && v is bool b && !b);
 
         static void Open(string target) { try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); } catch (Exception e) { Store.Log("開啟失敗: " + e.Message); } }
     }

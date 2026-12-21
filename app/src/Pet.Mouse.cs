@@ -18,7 +18,7 @@ namespace Claudia
             if (Host == null || !ready || hitRects == null) return;
             var width = Host.Width;   // 物理畫素
             if (hitRects == appliedHitRects && width == appliedHitWidth) return;
-            var zoom = width / pageW;   // 畫布畫素 → 視窗裡的物理畫素（畫布可能因為文字大小比 380 寬）
+            var zoom = width / pageW;   // 畫布畫素 → 視窗裡的物理畫素
             Host.SetHitRects(HitRectsToWindow(hitRects, zoom));
             appliedHitRects = hitRects; appliedHitWidth = width;
         }

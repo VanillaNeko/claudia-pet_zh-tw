@@ -262,7 +262,7 @@ function manifest() {
     await page.waitForFunction(width => sheetFront.width === width, normalWidth)
 
     const pausedFrame = await page.evaluate(() => {
-      setAuraMode('on')
+      setAura(true)
       setPageHidden(true)
       return sheet.frame
     })
@@ -285,9 +285,9 @@ function manifest() {
     assert.ok(held.spriteStopped && held.auraRunning, 'the final sprite frame did not hand over to the aura timer')
     await page.waitForFunction(aura => $('aura').style.transform !== aura, held.aura)
     assert.equal(await page.evaluate(() => sheet.frame), 2, 'a completed sheet advanced past the final frame')
-    await page.evaluate(() => setAuraMode('off'))
+    await page.evaluate(() => setAura(false))
     assert.ok(await page.evaluate(() => sheet.timer === null && auraTimer === null), 'hidden aura kept a timer')
-    await page.evaluate(() => setAuraMode('auto'))
+    await page.evaluate(() => setAura(true))
 
     // 動畫姿態不畫我們的特效；臨時狀態停滿整段
     await page.evaluate(() => show('hum', true)); await waitSheet()

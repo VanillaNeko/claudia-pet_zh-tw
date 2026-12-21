@@ -74,7 +74,6 @@ namespace Claudia
                 if (instance == null) { Pet.SignalShow(); return; }
 
                 Directory.CreateDirectory(Store.Data);
-                Store.MigrateOldData();
                 RenderRecovery.Started();
                 try { File.Delete(Pet.UserQuitFlag); } catch { }   // 開啟了：外掛又可以叫她出來
                 Store.Log($"啟動 {Store.Version}，{Environment.OSVersion}，64 位程序 = {Environment.Is64BitProcess}");

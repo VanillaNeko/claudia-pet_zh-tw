@@ -39,10 +39,10 @@ namespace Claudia
         {
             BackgroundTick();   // 系統匣通知、工作階段、天氣這些不看網頁好沒好
             if (!ready) return;
-            // Claudia 只有 Claude 一個角色：外掛寫 claude-state.json（當前動作）、claude-quota.json（額度）、
-            // claude-sessions.json 是仍在執行的舊外掛寫的多工作階段狀態。
+            // Claudia 只有 Claude 一個角色：外掛寫 claude-state.json（當前動作）、claude-quota.json（額度）。
+            // 各工作階段的 claude-session-*.json 由 ScanSessions 掃（Pet.Background.cs）
             const string id = "claude";
-            foreach (var kind in new[] { "state", "quota", "sessions" })
+            foreach (var kind in new[] { "state", "quota" })
             {
                 var file = Path.Combine(Store.State, $"{id}-{kind}.json");
                 FileInfo fi;
@@ -56,7 +56,6 @@ namespace Claudia
                 stamps[key] = stamp;
                 var json = Store.Json.Serialize(value);
                 if (Paused) continue;
-                if (kind == "sessions") { Js($"setSessions({Q(id)}, {json})"); continue; }
                 if (kind == "state")
                 {
                     NoticeFromState(value);

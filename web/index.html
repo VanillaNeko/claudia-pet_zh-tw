@@ -2,25 +2,24 @@
 <html><head><meta charset="utf-8">
 <style>
 @property --aura { syntax: '<color>'; inherits: true; initial-value: #ffd9b0; }
-/* --k：文字區域（氣泡、額度）相對人物再放大多少，外殼調 setSizes 設；鎖著時 1 */
-:root { --aura: #ffd9b0; --aura-o: .35; --k: 1; }
+:root { --aura: #ffd9b0; --aura-o: .35; }
 html, body { margin: 0; background: transparent; overflow: hidden; -webkit-user-select: none; cursor: default;
   font-family: -apple-system, "PingFang SC", sans-serif; }
 /* 從下往上排：底欄（額度 + 電腦負載）固定高度貼著視窗底邊，人物在它上面，氣泡從人物頭頂往上長。
    這樣額度有幾行、台詞有多長，人物都不挪位置，額度也不會被長台詞擠出視窗。
-   額度和電腦負載都關著時沒有底欄（html.no-foot），畫布也跟著矮一截（text-size.js），人物站在視窗底邊 */
+   額度和電腦負載都關著時沒有底欄（html.no-foot），畫布也跟著矮一截（見 setSizes），人物站在視窗底邊 */
 #wrap { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: var(--fit-h, 100vh); }
 #wrap > * { flex-shrink: 0; }
 #fit { transform-origin: 0 0; }   /* 網頁實際拿到的大小和畫布對不上時整體等比縮放（見 refit） */
 /* 底欄最小高度按 max(1, k)：字比人小時不縮，人物不往下掉 */
-#foot { min-height: calc(62px * max(1, var(--k))); flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
+#foot { min-height: 62px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
 html.no-foot #foot { display: none; }
 /* margin-bottom pulls the bubble down into the stage: #body starts 21.1% (~51px) below the stage top and the
-   head touches the top of #body, so -40px leaves ~11px between the bubble and the head. Stage px, not scaled by --k. */
-#bubble { position: relative; z-index: 3; margin-bottom: -40px; max-width: calc(228px * var(--k)); min-height: calc(18px * var(--k));
-  margin-top: calc(4px * var(--k)); padding: calc(5px * var(--k)) calc(11px * var(--k)); border-radius: calc(12px * var(--k));
-  background: rgba(255,255,255,.95); border: calc(1.5px * var(--k)) solid var(--accent, #e0b48a); color: #4a2418;
-  font-size: calc(13px * var(--k)); line-height: 1.35; text-align: center; overflow-wrap: anywhere; box-shadow: 0 2px 6px rgba(0,0,0,.12);
+   head touches the top of #body, so -40px leaves ~11px between the bubble and the head. */
+#bubble { position: relative; z-index: 3; margin-bottom: -40px; max-width: 228px; min-height: 18px;
+  margin-top: 4px; padding: 5px 11px; border-radius: 12px;
+  background: rgba(255,255,255,.95); border: 1.5px solid var(--accent, #e0b48a); color: #4a2418;
+  font-size: 13px; line-height: 1.35; text-align: center; overflow-wrap: anywhere; box-shadow: 0 2px 6px rgba(0,0,0,.12);
   transition: opacity .3s, transform .3s; }
 #bubble.hide { opacity: 0; transform: translateY(4px); }
 #stage { position: relative; width: 250px; height: 241px; transition: transform .32s ease, opacity .32s ease; }
@@ -29,10 +28,8 @@ html.no-foot #foot { display: none; }
   border-radius: 50%; opacity: var(--aura-o);
   background: radial-gradient(circle closest-side, var(--aura) 0%, color-mix(in srgb, var(--aura) 45%, transparent) 45%, transparent 100%);
   transition: --aura 0.8s, opacity .8s; }   /* 呼吸（放大 4%）由指令碼按 12 幀設，見 auraPulse */
-/* 背景光暈：淺色背景上是柔和的氛圍，深色背景上會變成一圈發亮的圓盤（像佛光）。
-   html 上的 aura-on / aura-off 由宿主按右鍵選單的選擇設；都沒有（自動）時跟著系統深淺色，深色模式下不顯示 */
+/* 背景光暈：淺色背景上是柔和的氛圍，深色背景上會變成一圈發亮的圓盤（像佛光）。設定頁一個開關，關掉時 html 上有 aura-off */
 html.aura-off #aura, html.aura-off .aura-rings { display: none; }
-@media (prefers-color-scheme: dark) { html:not(.aura-on) #aura, html:not(.aura-on) .aura-rings { display: none; } }
 #shadow { position: absolute; left: 50%; bottom: 7px; width: 110px; height: 10px; margin-left: -55px;
   border-radius: 50%; background: rgba(0,0,0,.13); }
 #impact { position: absolute; inset: 0; transform-origin: 50% 94%; }
@@ -87,12 +84,12 @@ html.frozen *, html.frozen *::before, html.frozen *::after { animation-play-stat
 
 /* 頭上的天氣貼紙（設定「外觀 → 頭上顯示天氣」，見 renderWeatherBadge）：頭的右上角，只是顯示、不接滑鼠；
    超過 3 小時沒更新變淡；好幾個工作階段的卡片出來時讓開 */
-#wxbadge { position: absolute; right: 34px; top: 44px; z-index: 2; display: flex; align-items: center; gap: calc(2px * var(--k));
-  padding: calc(1px * var(--k)) calc(6px * var(--k)) calc(1px * var(--k)) calc(4px * var(--k)); border-radius: calc(9px * var(--k));
-  background: rgba(255,255,255,.86); border: calc(1px * var(--k)) solid var(--accent, #e0b48a); color: #6b3a26;
-  font: 600 calc(11px * var(--k))/1.35 "Segoe UI", sans-serif; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.12);
+#wxbadge { position: absolute; right: 34px; top: 44px; z-index: 2; display: flex; align-items: center; gap: 2px;
+  padding: 1px 6px 1px 4px; border-radius: 9px;
+  background: rgba(255,255,255,.86); border: 1px solid var(--accent, #e0b48a); color: #6b3a26;
+  font: 600 11px/1.35 "Segoe UI", sans-serif; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.12);
   pointer-events: none; transition: opacity .3s; }
-#wxbadge svg { width: calc(14px * var(--k)); height: calc(14px * var(--k)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#wxbadge svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #wxbadge.off, #stage:has(.scard.on) #wxbadge { opacity: 0; }
 #wxbadge.stale { opacity: .5; }
 #fx.hide { opacity: 0; }
@@ -109,42 +106,42 @@ html.frozen *, html.frozen *::before, html.frozen *::after { animation-play-stat
 @keyframes dash { 0%, 55% { transform: none; } 100% { transform: translateX(28%) rotate(4deg); opacity: 0; } }
 /* 額度和電腦負載畫在深色半透明底上（#panel），字和條用淺色 */
 #quota, #sysload { --lt: #f3e3d6; --lt-dim: #c9b3a3; --lt-low: #ff7a66; --lt-rule: rgba(255,240,230,.25); }
-#quota { max-width: calc(236px * var(--k)); text-align: center; line-height: 1.35; margin-top: calc(2px * var(--k)); padding: calc(1px * var(--k)) calc(8px * var(--k));
-  border-radius: calc(7px * var(--k)); background: transparent; color: var(--lt); font-weight: 600; font-size: calc(10px * var(--k)); }
+#quota { max-width: 236px; text-align: center; line-height: 1.35; margin-top: 2px; padding: 1px 8px;
+  border-radius: 7px; background: transparent; color: var(--lt); font-weight: 600; font-size: 10px; }
 #quota:empty { display: none; }
 #quota div { white-space: nowrap; }
 #quota.low { color: var(--lt-low); background: transparent; }
 #quota .notice { color: var(--lt); font-weight: 600; }   /* 重置提醒那一行：不跟著額度緊張變紅 */
 /* 額度條樣式（quota-bars.js）：每個額度一行——名字、條、已用百分比、重置時間（照 Claude 自己的樣子顯示用了多少）。
    條統一用 Claude 橙；已用 ≥ 90% 時百分比標紅（2026-11-07 使用者定，原來按剩餘分藍 / 橙 / 紅三檔） */
-#quota.bars:not(:empty) { text-align: left; min-width: calc(170px * var(--k)); }
+#quota.bars:not(:empty) { text-align: left; min-width: 170px; }
 /* 5 小時、本週併成一行，跟下面電腦負載一樣排成兩欄等寬的格子（間距、左右留白相同）：本週對齊 RAM（2026-12-09） */
-#quota .qline { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: calc(8px * var(--k)); }
+#quota .qline { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 8px; }
 #quota .qline .qbar { display: flex; align-items: center; white-space: nowrap; min-width: 0; }
-#quota .ql { padding-right: calc(4px * var(--k)); white-space: nowrap; }
-#quota .qtrack { flex: 1; min-width: calc(20px * var(--k)); height: calc(5px * var(--k)); border-radius: calc(3px * var(--k)); background: rgba(255,255,255,.18); overflow: hidden; }
+#quota .ql { padding-right: 4px; white-space: nowrap; }
+#quota .qtrack { flex: 1; min-width: 20px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; }
 #quota .qtrack i { display: block; height: 100%; border-radius: inherit; background: var(--bar); }
-#quota .qp { padding-left: calc(4px * var(--k)); font-weight: 700; color: var(--bar); text-align: right; white-space: nowrap; }
-#quota .qt { padding-left: calc(4px * var(--k)); font-size: calc(8.5px * var(--k)); color: var(--lt-dim); white-space: nowrap; }
-#quota .qc.qbarcell { display: flex; align-items: center; gap: calc(3px * var(--k)); }   /* 合併顯示裡的短條格子 */
+#quota .qp { padding-left: 4px; font-weight: 700; color: var(--bar); text-align: right; white-space: nowrap; }
+#quota .qt { padding-left: 4px; font-size: 8.5px; color: var(--lt-dim); white-space: nowrap; }
+#quota .qc.qbarcell { display: flex; align-items: center; gap: 3px; }   /* 合併顯示裡的短條格子 */
 #quota .qc.qbarcell .ql { padding-right: 0; }
-#quota .qc.qbarcell .qtrack { width: calc(34px * var(--k)); min-width: 0; flex: none; }
-#quota.tight .qc.qbarcell .qtrack { width: calc(20px * var(--k)); }   /* 四家都開、併成三格時放不下：條短一點 */
+#quota .qc.qbarcell .qtrack { width: 34px; min-width: 0; flex: none; }
+#quota.tight .qc.qbarcell .qtrack { width: 20px; }   /* 四家都開、併成三格時放不下：條短一點 */
 #quota .qc.qbarcell .qp { padding-left: 0; }
 #quota .ok, #quota .low { --bar: #ec8c6c; }
 #quota .qbar.low .qp { color: var(--lt-low); }
-#quota .qbar .qt { padding-left: calc(3px * var(--k)); }
-#quota .qnote { font-size: calc(8.5px * var(--k)); color: var(--lt-dim); }
+#quota .qbar .qt { padding-left: 3px; }
+#quota .qnote { font-size: 8.5px; color: var(--lt-dim); }
 /* 峰谷時段（設定裡選款式）。時間條：一天 24 小時，紅 = 高峰、綠 = 空閒，豎線 = 現在（北京時間）；顏色要夠深，淺色桌面上也看得清 */
-#quota .peak { padding: calc(2px * var(--k)) 0 0; }
-#quota .peakbar { position: relative; width: calc(150px * var(--k)); height: calc(6px * var(--k)); margin: 0 auto; border-radius: calc(3px * var(--k)); overflow: hidden; background: #7cc493; box-shadow: inset 0 0 0 calc(.5px * var(--k)) rgba(74,36,24,.35); }
+#quota .peak { padding: 2px 0 0; }
+#quota .peakbar { position: relative; width: 150px; height: 6px; margin: 0 auto; border-radius: 3px; overflow: hidden; background: #7cc493; box-shadow: inset 0 0 0 .5px rgba(74,36,24,.35); }
 #quota .peakbar i { position: absolute; top: 0; bottom: 0; }
 #quota .peakbar i.peak-on { background: #ec8174; }
 #quota .peakbar i.valley-on { background: #7cc493; }
-#quota .peaknow { position: absolute; top: calc(-1px * var(--k)); width: calc(150px * var(--k)); left: 50%; margin-left: calc(-75px * var(--k)); height: calc(8px * var(--k)); pointer-events: none; }
-#quota .peaknow b { position: absolute; top: 0; bottom: 0; width: calc(2px * var(--k)); margin-left: calc(-1px * var(--k)); background: #3a2219; border-radius: 1px; box-shadow: 0 0 0 calc(1px * var(--k)) #fff; }
+#quota .peaknow { position: absolute; top: -1px; width: 150px; left: 50%; margin-left: -75px; height: 8px; pointer-events: none; }
+#quota .peaknow b { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #3a2219; border-radius: 1px; box-shadow: 0 0 0 1px #fff; }
 #quota .peakwrap { position: relative; }
-#quota .peakticks { position: relative; width: calc(150px * var(--k)); height: calc(11px * var(--k)); margin: 0 auto; font-size: calc(8px * var(--k)); color: var(--lt); }
+#quota .peakticks { position: relative; width: 150px; height: 11px; margin: 0 auto; font-size: 8px; color: var(--lt); }
 #quota .peakticks span { position: absolute; top: 0; transform: translateX(-50%); }
 #quota .peakticks span:first-child { transform: none; }
 #quota .peakticks span:last-child { transform: translateX(-100%); }
@@ -152,21 +149,21 @@ html.frozen *, html.frozen *::before, html.frozen *::after { animation-play-stat
 #quota .peaktext { font-weight: 600; }
 #quota .peaktext.peak-on { color: #ff8a7c; }
 #quota .peaktext.valley-on { color: #7fd69a; }
-#quota .peaktext::before { content: ''; display: inline-block; width: calc(7px * var(--k)); height: calc(7px * var(--k)); margin-right: calc(4px * var(--k)); border-radius: 50%; background: currentColor; vertical-align: calc(.5px * var(--k)); }
+#quota .peaktext::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: currentColor; vertical-align: .5px; }
 /* 電腦負載（sys-load.js）：額度下面兩行，CPU / 記憶體、系統碟 / 網路，字比額度小一號；條的顏色和 Claude 橙分開（CPU 灰藍、記憶體藍、系統碟綠）。
    網路只寫收 / 送速度不畫條（2026-12-09） */
 #sysload { display: flex; flex-direction: column; align-items: center; white-space: nowrap; color: var(--lt); font-weight: 600;
-  font-size: calc(8.5px * var(--k)); line-height: 1.3; font-variant-numeric: tabular-nums; }
+  font-size: 8.5px; line-height: 1.3; font-variant-numeric: tabular-nums; }
 #sysload:empty { display: none; }
-#sysload .slline { display: flex; justify-content: center; gap: calc(8px * var(--k)); }
+#sysload .slline { display: flex; justify-content: center; gap: 8px; }
 #foot.squeeze #quota { line-height: 1.12; }   /* 放不下時收緊行距（見 footFits） */
 #foot.squeeze #sysload { line-height: 1.1; }
-#sysload .sl { display: flex; align-items: center; gap: calc(3px * var(--k)); }
+#sysload .sl { display: flex; align-items: center; gap: 3px; }
 #sysload .sl.cpu { --bar: #a9bcd3; }
 #sysload .sl.mem { --bar: #7fb0f0; }
 #sysload .sl.disk { --bar: #8fd0a0; }
 #sysload .sl.net { --bar: #e0b88a; }
-#sysload .sltrack { width: calc(28px * var(--k)); height: calc(4px * var(--k)); border-radius: calc(2px * var(--k)); background: rgba(255,255,255,.18); overflow: hidden; }
+#sysload .sltrack { width: 28px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.18); overflow: hidden; }
 #sysload .sltrack i { display: block; height: 100%; border-radius: inherit; background: var(--bar); }
 #sysload .slp { color: var(--bar); min-width: 3ch; text-align: right; }
 #sysload .sld, #sysload .slu { color: var(--bar); }
@@ -174,10 +171,10 @@ html.frozen *, html.frozen *::before, html.frozen *::after { animation-play-stat
 /* 額度條樣式下負載兩行排成兩欄等寬的格子（.slline 不佔格），上下兩行對齊；每欄至少容得下網路那格（「Net」+ 兩個 4.1em 的速度）。
    數字格固定寬、靠右：字數變了（9% → 100%、85KB → 1.2MB）條長不跟著變（2026-12-09 使用者要求）。額度那行也撐到同寬，頭尾對齊 */
 #panel > #sysload.bars, #panel > #quota.bars { align-self: stretch; }
-#panel > #sysload.bars { display: grid; grid-template-columns: repeat(2, minmax(10.8em, 1fr)); column-gap: calc(8px * var(--k)); padding: 0 calc(8px * var(--k)); }
+#panel > #sysload.bars { display: grid; grid-template-columns: repeat(2, minmax(10.8em, 1fr)); column-gap: 8px; padding: 0 8px; }
 #sysload.bars .slline { display: contents; }
 #sysload.bars .sl { min-width: 0; }
-#sysload.bars .sltrack { flex: 1; width: auto; min-width: calc(14px * var(--k)); }
+#sysload.bars .sltrack { flex: 1; width: auto; min-width: 14px; }
 #sysload.bars .slp { width: 2.7em; min-width: 0; flex: none; }   /* 「100%」最寬 */
 #sysload.bars .sld, #sysload.bars .slu { display: inline-block; width: 4.1em; text-align: right; }   /* 「↓999KB」「↓9.9MB」 */
 #sysload.bars .sl.net .sll { margin-right: auto; }
@@ -186,20 +183,20 @@ html.frozen *, html.frozen *::before, html.frozen *::after { animation-play-stat
    底色用實心、整塊用 opacity 變半透明：字直接畫在半透明底上時，透明視窗合成後字邊會多一圈白邊（2026-12-09 實測）；
    先畫在實心底上再整塊淡出就沒有 */
 #panel { display: flex; flex-direction: column; align-items: center; }
-#panel:has(> :not(:empty)) { margin-top: calc(2px * var(--k)); padding: calc(2px * var(--k)) calc(4px * var(--k));
-  border-radius: calc(8px * var(--k)); background: #2a1e18; opacity: .8; box-shadow: inset 0 0 0 1px #4a3d36; }
+#panel:has(> :not(:empty)) { margin-top: 2px; padding: 2px 4px;
+  border-radius: 8px; background: #2a1e18; opacity: .8; box-shadow: inset 0 0 0 1px #4a3d36; }
 #panel #quota { margin-top: 0; }
 /* 額度合併顯示：一家 AI 一行，名字一列、每個額度視窗一列（quota-aggregate.js），只有緊張的百分比變紅 */
 #quota.agg:not(:empty) { display: grid; justify-content: center; text-align: left; font-variant-numeric: tabular-nums; }
-#quota .qn { white-space: nowrap; padding-right: calc(7px * var(--k)); font-weight: 600; }
-#quota .qc { white-space: nowrap; padding: 0 calc(6px * var(--k)); }
+#quota .qn { white-space: nowrap; padding-right: 7px; font-weight: 600; }
+#quota .qc { white-space: nowrap; padding: 0 6px; }
 #quota .qn + .qc { padding-left: 0; }
 #quota .qc + .qc { border-left: 1px solid var(--lt-rule); }
 #quota .qc .low { color: var(--lt-low); font-weight: 700; }
 /* 四家都有時 4 行要塞進底欄（#foot 的 62px 預算裡額度小窗最多約 43px），人物才不會被頂上去；字放大時預算也按 k 放大 */
-#quota.tight { font-size: calc(9px * var(--k)); line-height: 1.1; }
-#quota.tight .qc { padding: 0 calc(4px * var(--k)); }
-#quota.tight .qn { padding-right: calc(5px * var(--k)); }
+#quota.tight { font-size: 9px; line-height: 1.1; }
+#quota.tight .qc { padding: 0 4px; }
+#quota.tight .qn { padding-right: 5px; }
 
 /* 身體動作：切換時用 animation 平滑接上 */
 .m-bob   { animation: bob 3.2s ease-in-out infinite; }
@@ -275,7 +272,6 @@ addEventListener('error', e => {
 addEventListener('unhandledrejection', e => window.chrome?.webview?.postMessage({ jsError: 'promise: ' + (e.reason?.message || e.reason) }))
 </script>
 <script src="effects.js"></script>
-<script src="text-size.js"></script>
 <script src="quota-bars.js"></script>
 <script src="sys-load.js"></script>
 <script src="dsh-physics.js"></script>
@@ -722,15 +718,16 @@ function quotaTier(q) {
 // 額度顯示開關（設定頁，預設開）。底欄要不要留（額度和電腦負載都關時不留）由外殼經 setSizes 交來
 let showQuota = true
 function setShowQuota(on) { showQuota = !!on; renderQuota(); scheduleHitRects() }
-// 文字大小（設定裡和人物大小分開調）：外殼交來人物大小、文字大小、鎖沒鎖；這裡定好文字區域放大多少（--k），
-// 把畫布尺寸交回外殼去設視窗（視窗 = 畫布 × 人物大小）。規則在 text-size.js；鎖著時 k = 1，和以前一樣
-function setSizes(size, textSize, linked, foot = true) {
-  const L = TextSize.layout(size, TextSize.effectiveText(size, textSize, linked), foot)
-  document.documentElement.style.setProperty('--k', String(L.k))
+// 畫布（網頁的 CSS 尺寸）：寬 380；人物上方 59 給氣泡，下方 62 給額度和電腦負載（底欄）。外殼交來要不要留底欄（額度和電腦負載
+// 都關時不留，畫布矮 62，人物站在畫布底邊），這裡把畫布尺寸交回外殼去設視窗（視窗 = 畫布 × 人物大小）。
+// 寬 380：2026-11-24 從 260 加寬到 330、11-26 再加到 380，派任務的幫手跑到人物兩邊。文字跟著人物一起縮放，不單獨調（2026-12-21）
+const CANVAS = { w: 380, h: 362, foot: 62 }
+function setSizes(foot = true) {
+  const L = foot ? CANVAS : { w: CANVAS.w, h: CANVAS.h - CANVAS.foot, foot: 0 }
   document.documentElement.classList.toggle('no-foot', !foot)
   canvasW = L.w; canvasH = L.h
   refit()
-  return JSON.stringify({ w: L.w, h: L.h, foot: L.foot })
+  return JSON.stringify(L)
 }
 // ---- 網頁自己鋪滿視窗（照 CrossPet 1.3.9 的 refit）----
 // 外殼按「畫布 × 人物大小」設視窗、按人物大小設網頁縮放，正常時網頁正好是畫布大小。Windows 上 WebView2 偶爾多乘或少乘一個比例
@@ -795,11 +792,9 @@ function setPointerBridge(on) { pointerBridge = !!on }
   for (const t of ['click', 'dblclick', 'auxclick']) addEventListener(t, swallow, true)
   addEventListener('contextmenu', e => { if (!pointerBridge) return; swallow(e); toShell({ pointer: 'menu' }) }, true)
 }
-// 背景光暈：'auto'（跟著系統深淺色）/ 'on' / 'off'，由宿主呼叫
-function setAuraMode(mode) {
-  const c = document.documentElement.classList
-  c.toggle('aura-on', mode === 'on')
-  c.toggle('aura-off', mode === 'off')
+// 背景光暈開關（設定頁），由宿主呼叫
+function setAura(on) {
+  document.documentElement.classList.toggle('aura-off', !on)
   updateAnimationTimers()
 }
 // 能點到的區域（畫布畫素，[x, y, 寬, 高]；畫面被等比縮放時換算回畫布座標，見 refit）：桌寵本體、氣泡、額度。視窗其餘透明的地方讓點選穿過去，
@@ -935,8 +930,7 @@ function renderQuota() {
 }
 // 底欄（額度、電腦負載）有高度預算：超了人物會被頂上去。超了先收緊行距（.squeeze）再量一次；放得下返回 true
 function footFits() {
-  const foot = $('foot'), k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k')) || 1
-  const budget = 62 * Math.max(1, k) + 0.5
+  const foot = $('foot'), budget = CANVAS.foot + 0.5
   foot.classList.remove('squeeze')
   if (foot.offsetHeight <= budget) return true
   foot.classList.add('squeeze')
@@ -1401,9 +1395,9 @@ bodyObserver.observe($('cards'), { childList: true, subtree: true, attributes: t
 // 實測待機時外殼約 15%、顯示卡程序 13–24% 單核幾乎全花在這（2026-11-06）。改成指令碼每秒設 12 次：
 // 精靈圖在換幀時順便更新光暈。沒有幀可換時，只給可見的光暈單獨計時。
 const AURA_PERIOD = 3000, AURA_GROW = .04
-const auraEl = $('aura'), DARK = matchMedia('(prefers-color-scheme: dark)')
+const auraEl = $('aura')
 let auraTimer = null
-const auraShown = () => { const c = document.documentElement.classList; return !c.contains('aura-off') && (c.contains('aura-on') || !DARK.matches) }
+const auraShown = () => !document.documentElement.classList.contains('aura-off')
 function auraPulse(now = performance.now()) {
   if (pageHidden || !auraShown()) return
   const t = (now % AURA_PERIOD) / AURA_PERIOD, u = t < .5 ? t * 2 : 2 - t * 2
@@ -1423,7 +1417,6 @@ function updateAnimationTimers() {
   if (playSheetFrames) startSheetClock(sheet, sheetTick)
   videoSync()
 }
-DARK.addEventListener('change', updateAnimationTimers)
 updateAnimationTimers()
 function setPageHidden(h) {
   const wasHidden = pageHidden
@@ -1444,20 +1437,14 @@ function setPageHidden(h) {
 applyFxRate()
 
 // ---- 多工作階段：同一個 AI 好幾個對話同時在工作 ----
-// 外殼把新外掛的獨立工作階段狀態和舊外掛的聚合狀態交過來。兩個以上同時在工作時她「手忙腳亂」：
+// 外殼把外掛寫的各工作階段狀態交過來（setSessionStates）。兩個以上同時在工作時她「手忙腳亂」：
 // 左右兩幀來回切（busy_left / busy_right；三個以上換更崩潰的 swamped_*），每個對話一張小卡片演它正在做的事，
 // 她轉向哪邊，哪邊的卡片就亮。幹完的卡片打綠勾、出錯的變紅抖一下，停幾秒後消失；有對話在等你回答時她換成「等你回答」
-const sessions = {}         // 舊外掛的聚合狀態
-const sessionStates = new Map()      // 角色 → Map(工作階段 ID → 新外掛的狀態)
+const sessionStates = new Map()      // 角色 → Map(工作階段 ID → 外掛寫的狀態)
 const SESSION_DONE_SHOW = 4  // 幹完 / 出錯的卡片停幾秒
 const SESSION_FLIP = 1500    // 左右兩幀多久換一次
 let multi = null             // 正在演：{ side, flipTimer, cards: Map(工作階段id → {el, pose, shownAt, pending}), order: [工作階段id] }
 
-function setSessions(id, map) {
-  if (id === 'current') id = charId
-  sessions[id] = map || {}
-  refreshMulti()
-}
 function setSessionStates(id, updates) {
   if (!sessionStates.has(id)) sessionStates.set(id, new Map())
   const states = sessionStates.get(id)
@@ -1480,14 +1467,14 @@ function sessionKind(e, now, sid) {
   return age < STUCK_AFTER / 1000 ? 'work' : null   // 一輪中途某個工具出錯：還在工作，只是卡片變紅
 }
 function currentSessions() {
-  const out = new Map(Object.entries(sessions[charId] || {}))
+  const out = {}
   const states = sessionStates.get(charId)
   const cutoff = Date.now() / 1000 - 600
   for (const [sid, state] of states || []) {
     if (state.ts < cutoff && !unseen.has(sid)) states.delete(sid)   // 還沒回去看的留著（卡片、名字要用）
-    else if (!out.has(sid) || !(Number(out.get(sid)?.ts) > state.ts)) out.set(sid, state)
+    else out[sid] = state
   }
-  return Object.fromEntries(out)
+  return out
 }
 function refreshMulti() {
   const map = currentSessions(), now = Date.now() / 1000

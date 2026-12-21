@@ -37,13 +37,8 @@ input[type=text], select { font: inherit; color: var(--ink); background: var(--f
 input[type=text] { width: 150px; }
 input[type=range] { width: 150px; accent-color: var(--accent); }
 .val { width: 40px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
-/* 文字大小旁邊的鎖：像 PS 改影像大小的鎖鏈。鎖著 = 文字跟著人物 */
-.link { padding: 2px 6px; line-height: 0; color: var(--muted); }
-/* 鎖按鈕和上一行的「還原」一樣寬，兩根滑塊才對得齊（兩個平台字型不同，用最小寬度） */
-[data-reset-size], .link { min-width: 52px; }
-.link svg { width: 16px; height: 16px; }
+[data-reset-size] { min-width: 52px; }
 .srclink { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }   /* 說明文字裡的來源連結 */
-.link.on { color: var(--accent); border-color: var(--accent); }
 /* 開關 */
 .switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; }
 .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
@@ -98,11 +93,8 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 </nav>
 
 <div class="card" data-tab="look">
-  <div class="item"><div class="label">人物大小</div>
+  <div class="item"><div class="label">大小<small>人物、氣泡和額度一起縮放</small></div>
     <div class="ctl"><input type="range" id="size" min="0.6" max="1.6" step="0.01"><span class="val" id="sizeVal"></span><button data-reset-size>還原</button></div></div>
-  <div class="item"><div class="label">文字大小<small id="textNote">氣泡、額度的字；鎖著時跟人物一樣大</small></div>
-    <div class="ctl"><input type="range" id="textSize" min="0.6" max="1.6" step="0.01"><span class="val" id="textSizeVal"></span>
-      <button class="link" id="textLink" title="鎖著時文字跟著人物大小"></button></div></div>
 </div>
 <div class="card" data-tab="look">
   <div class="item"><div class="label">額度<small>腳下 Claude 的 5 小時 / 每週額度條，墊一塊深色半透明底；和電腦負載都關掉時腳下什麼都不留</small></div>
@@ -111,8 +103,8 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
     <div class="ctl"><label class="switch"><input type="checkbox" data-key="sysLoad" aria-label="電腦負載"><span></span></label></div></div>
   <div class="item hidden" data-only="weatherShow"><div class="label">頭上顯示天氣<small>頭的右上角一個小貼紙：天氣圖示和氣溫，超過 3 小時沒更新會變淡。會連網，和「互動 → 跟著天氣」用同一份天氣</small></div>
     <div class="ctl"><label class="switch"><input type="checkbox" data-key="weatherShow" aria-label="頭上顯示天氣"><span></span></label></div></div>
-  <div class="item"><div class="label">背景光暈<small>「自動」在深色模式下不顯示</small></div>
-    <div class="ctl"><div class="seg" id="aura"><button data-v="auto">自動</button><button data-v="on">始終顯示</button><button data-v="off">關閉</button></div></div></div>
+  <div class="item"><div class="label">背景光暈<small>人物後面一圈柔和的光；深色桌布上會比較顯眼</small></div>
+    <div class="ctl"><label class="switch"><input type="checkbox" data-key="aura" aria-label="背景光暈"><span></span></label></div></div>
 </div>
 
 <div class="card" data-tab="physics">
@@ -189,7 +181,6 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 
 <div id="toast"></div>
 
-<script src="text-size.js"></script>
 <script>
 // 和外殼（WebView2）通訊：頁面發 {cmd, ...}，外殼改完設定後調 setState(state) 把最新狀態推回來
 const post = msg => window.chrome?.webview?.postMessage(msg)
@@ -247,15 +238,9 @@ function setState(s) {
   $('version').textContent = `版本 ${s.version}`
   if (document.activeElement !== $('size')) $('size').value = s.size
   $('sizeVal').textContent = Math.round(s.size * 100) + '%'
-  // 文字大小：鎖著時顯示的就是人物大小（規則在 text-size.js）
-  const linked = s.textLinked !== false, text = TextSize.effectiveText(s.size, s.textSize, s.textLinked)
-  if (document.activeElement !== $('textSize')) $('textSize').value = text
-  $('textSizeVal').textContent = Math.round(text * 100) + '%'
-  showLink(linked)
   for (const el of document.querySelectorAll('input[data-key]')) el.checked = !!s[el.dataset.key]
   showUpdate(s)
   for (const el of document.querySelectorAll('[data-only]')) el.classList.toggle('hidden', s[el.dataset.only] === undefined || s[el.dataset.only] === null)
-  for (const b of $('aura').children) b.classList.toggle('on', b.dataset.v === s.aura)
   for (const b of deskLayerSeg.children) b.classList.toggle('on', b.dataset.v === (s.deskLayer || 'yield'))
   if (s.hotkeys) {
     $('hideHotkey').replaceChildren(...s.hotkeys.map(h => new Option(h.label, h.id, false, h.id === s.hideHotkey)))
@@ -343,40 +328,16 @@ $('wxPlaceQ').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.pr
 $('wxPlaceAuto').onclick = () => setWeatherPlace(null)
 
 for (const el of document.querySelectorAll('input[data-key]')) el.onchange = () => post({ cmd: 'set', key: el.dataset.key, value: el.checked })
-for (const b of $('aura').children) b.onclick = () => post({ cmd: 'set', key: 'aura', value: b.dataset.v })
 for (const b of deskLayerSeg.children) b.onclick = () => post({ cmd: 'set', key: 'deskLayer', value: b.dataset.v })
 for (const b of document.querySelectorAll('[data-action]')) b.onclick = () => post({ cmd: 'action', name: b.dataset.action })
-// 鎖鏈圖示：鎖著 = 兩節扣在一起；解開 = 斷開
-const LINK_ON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 013.5 3.5l-1 1M9 11.5l-1 1a2.5 2.5 0 01-3.5-3.5l1-1"/></svg>'
-const LINK_OFF = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M7 4.5l1-1a2.5 2.5 0 013.5 3.5l-1 1M9 11.5l-1 1a2.5 2.5 0 01-3.5-3.5l1-1M3 3l1.5 1.5M13 13l-1.5-1.5"/></svg>'
-function showLink(linked) {
-  const b = $('textLink'); b.innerHTML = linked ? LINK_ON : LINK_OFF; b.classList.toggle('on', linked)
-  b.title = linked ? '鎖著：文字跟著人物大小。點一下解開，單獨調文字' : '已解開：文字單獨調。點一下鎖上，文字回到和人物一樣大'
-}
 const pct = v => Math.round(v * 100) + '%'
+// 拖滑塊時外殼不整頁重推（每一下都會來，2026-11-27），數字自己改
 $('size').oninput = () => {
   const v = +$('size').value
   $('sizeVal').textContent = pct(v)
-  if (state?.textLinked !== false) { $('textSize').value = v; $('textSizeVal').textContent = pct(v) }   // 鎖著：文字滑塊跟著動
   post({ cmd: 'set', key: 'size', value: v })
 }
-// 單獨拖文字：外殼收到 textSize 就記為解鎖
-$('textSize').oninput = () => {
-  const v = +$('textSize').value
-  $('textSizeVal').textContent = pct(v); showLink(false)
-  if (state) state.textLinked = false
-  post({ cmd: 'set', key: 'textSize', value: v })
-}
-// 點鎖：鎖著時解開（文字先等於當前人物大小，看著不變）；解開時鎖上（文字回到和人物一樣）
-// 外殼收到大小、文字大小不再整頁重推（拖滑塊時每一下都會來，2026-11-27）：解鎖這一下自己改圖示
-$('textLink').onclick = () => {
-  if (state?.textLinked === false) return post({ cmd: 'set', key: 'textLinked', value: true })
-  if (state) state.textLinked = false
-  showLink(false)
-  post({ cmd: 'set', key: 'textSize', value: +$('size').value })
-}
-// 還原：人物、文字都回 100%，並鎖上
-document.querySelector('[data-reset-size]').onclick = () => { post({ cmd: 'set', key: 'size', value: 1 }); post({ cmd: 'set', key: 'textLinked', value: true }) }
+document.querySelector('[data-reset-size]').onclick = () => post({ cmd: 'set', key: 'size', value: 1 })
 for (const b of $('idleFrequency').children) b.onclick = () => post({ cmd: 'set', key: 'idleFrequency', value: b.dataset.v })
 $('hideHotkey').onchange = () => post({ cmd: 'set', key: 'hideHotkey', value: $('hideHotkey').value })
 

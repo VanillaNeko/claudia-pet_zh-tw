@@ -15,22 +15,6 @@ namespace Claudia
         // 會被重定向到 Packages\Claude_*\LocalCache，資源管理器看不到，換個方式啟動的 Claudia 也讀不到同一份
         public static readonly string Data = Env("CLAUDIA_DATA_DIR") ??
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claudia");
-        static string OldData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Claudia");
-
-        /// <summary>0.1.0 的資料在 %LOCALAPPDATA%\Claudia：新目錄還沒有設定時，把舊設定搬過來（只複製，不刪舊的）</summary>
-        public static void MigrateOldData()
-        {
-            try
-            {
-                var dst = Path.Combine(Data, "settings.json");
-                var src = Path.Combine(OldData, "settings.json");
-                if (Env("CLAUDIA_DATA_DIR") != null || File.Exists(dst) || !File.Exists(src)) return;
-                Directory.CreateDirectory(Data);
-                File.Copy(src, dst);
-                Log("從舊位置搬來設定：" + src);
-            }
-            catch (Exception e) { Log("搬舊設定失敗: " + e.Message); }
-        }
         public static readonly string State = Env("CLAUDIA_STATE_DIR") ?? Path.Combine(Data, "state");   // Claude Code 外掛往這裡寫狀態
         public static string Characters => Path.Combine(Data, "characters");
         public static string Version => ReadText(Path.Combine(Install, "VERSION"))?.Trim() ?? "0";
@@ -214,8 +198,23 @@ namespace Claudia
         public static void LoadSettings()
         {
             Settings = ReadJson(SettingsFile) ?? new Dictionary<string, object>();
-            // 拿掉的功能留下的設定：跟著 Claude 視窗的位置、待在哪、自訂名字（2026-12-21）
-            foreach (var k in new[] { "follow", "mode", "names" }) Settings.Remove(k);
+            // 拿掉的功能留下的設定（2026-12-21）：跟著 Claude 視窗的位置、待在哪、自訂名字、「新功能」小紅點和上次的版本、單獨的文字大小
+            foreach (var k in new[] { "follow", "mode", "names", "whatsNewSeen", "lastVersion", "textSize", "textLinked" }) Settings.Remove(k);
+            // 背景光暈以前三檔（auraMode：自動 / 始終顯示 / 關閉），2026-12-21 起一個開關（aura）。
+            // 「自動」是深色模式下不顯示：照換算當下的深淺色定開或關，畫面不變
+            if (Settings.TryGetValue("auraMode", out var am))
+            {
+                var mode = am as string;
+                Settings["aura"] = mode == "on" || mode != "off" && !SystemDark();
+                Settings.Remove("auraMode");
+                SaveSettings();
+            }
+        }
+        /// <summary>Windows 的 App 是不是用深色模式（個人化 → 色彩）</summary>
+        static bool SystemDark()
+        {
+            try { return Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is int v && v == 0; }
+            catch { return false; }
         }
         public static void SaveSettings()
         {

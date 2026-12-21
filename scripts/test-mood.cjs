@@ -50,8 +50,8 @@ const {pathToFileURL}=require('url');
     await reset();
     assert.deepEqual(await page.evaluate(()=>{
       const ts=Date.now()/1000;
-      setSessions('claude',{a:{pose:'reading',event:'PreToolUse',ts},b:{pose:'idle',event:'SessionStart',ts:ts-5}});
       setSessionStates('claude',[
+        {sid:'a',pose:'reading',event:'PreToolUse',ts},
         {sid:'b',pose:'writing',event:'PreToolUse',ts},
         {sid:'expired',pose:'asking',event:'Notification',ts:ts-601},
         {sid:'b',pose:'idle',event:'SessionStart',ts:ts-4},
@@ -61,8 +61,8 @@ const {pathToFileURL}=require('url');
     await shake();await page.evaluate(()=>setMotionActive(false));await page.waitForTimeout(1200);
     assert.equal(await page.evaluate(()=>!!multi),true);assert.equal(await page.evaluate(()=>motionMood.pending),true);
     await page.evaluate(()=>{
-      setSessionStates('claude',[{sid:'b',pose:'idle',event:'SessionStart',ts:Date.now()/1000}]);
-      setSessions('claude',{});
+      const now=Date.now()/1000;
+      setSessionStates('claude',[{sid:'a',pose:'idle',event:'SessionStart',ts:now},{sid:'b',pose:'idle',event:'SessionStart',ts:now}]);
     });await page.waitForFunction(()=>pose==='redhot');
     // ---- Edge hits (tumble.js): rolls[0] decides whether it triggers, rolls[1] picks fallen (<.6) or stagger ----
     await page.evaluate(()=>{const keep=setPose;window.setPose=(p,i)=>{if(p!==pose)(window.seen||=[]).push(p);return keep(p,i)};});
