@@ -82,6 +82,12 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
   await send('classic.Notification',{ notification_type:'permission_prompt' }); assert.equal(events().at(-1).kind,'waiting');
   await send('tool.call',{ tool:'AskUserQuestion' }); assert.equal(events().at(-1).kind,'waiting');
   await send('turn.complete',{ reason:'error' }); assert.equal(events().at(-1).kind,'error');
+  // 子代理還在背景跑：主對話這一輪完了也還沒輪到你，不發「完成」；它跑完、主對話被叫醒再結束一輪時才發
+  { const before = events().length
+    await send('tool.call',{ tool:'Read', agentId:'bg-1', file_path:'x' })
+    await send('turn.complete',{ reason:'answer' }); assert.equal(events().length,before,'completed while a subagent still ran')
+    await send('turn.complete',{ reason:'answer', agentId:'bg-1' }); assert.equal(events().length,before)
+    await send('turn.complete',{ reason:'answer' }); assert.equal(events().length,before+1); assert.equal(events().at(-1).kind,'complete') }
   sid='session-b'; await send('turn.complete',{ reason:'answer' });
   assert.equal([...files.keys()].filter(p=>p.includes('claude-notify-')).length,2);
   for(let i=0;i<40;i++) await send('turn.complete',{ reason:'answer' });

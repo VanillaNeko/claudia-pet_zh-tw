@@ -487,11 +487,14 @@ export const register: Register = on => {
     const d = dayNow()
     d.turns += 1; d.work += secs; d.longest = Math.max(d.longest, secs)
     void saveDay($, book)
-    if (liveSubagents() > 0) {   // 主對話這一輪完了、子代理還在跑：先演完成（after），再重新派任務
+    const running = liveSubagents()
+    if (running > 0) {   // 主對話這一輪完了、子代理還在跑：先演完成（after），再重新派任務
       const ts = now()
       await setState($, { pose: 'delegating', event: 'Stop', tool: '', ts, after: pose, afterTs: ts, ...long })
     } else await setState($, { pose, event: 'Stop', tool: '', ts: now(), ...long })
-    if (e.reason === 'answer') await notify($, 'complete')
+    // 子代理還在背景跑時還沒輪到你：不發「完成」通知。它們跑完時 Claude Code 會叫醒主對話再跑一輪，
+    // 那一輪的 Stop 才通知（DeskShardling 10db749）。背景的指令沒有結束事件可看，只能算子代理
+    if (e.reason === 'answer') { if (running === 0) await notify($, 'complete') }
     else if (e.reason !== 'aborted') await notify($, 'error')
     return r
   })
