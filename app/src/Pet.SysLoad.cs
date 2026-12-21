@@ -4,7 +4,7 @@ namespace Claudia
 {
     sealed partial class Pet
     {
-        // ---------------- 電腦負載：名牌下面的 CPU / 記憶體、系統碟 / 網路兩行、持續很忙時她的反應 ----------------
+        // ---------------- 電腦負載：額度下面的 CPU / 記憶體、系統碟 / 網路兩行、持續很忙時她的反應 ----------------
         // 兩個開關都預設關（設定頁「外觀」）。都關著時不取樣；看不見（藏起來、鎖定螢幕、Claude 視窗不在）時也不取樣。
         // 取樣方法見 SysLoad.cs；每秒一次，數字（取整的百分比）變了才交給網頁（setSysLoad）
 
@@ -40,9 +40,11 @@ namespace Claudia
         void SetSysLoad(string key, object value)
         {
             if (!(value is bool)) return;
+            var foot = FootShown;
             Store.Settings[key] = value; Store.SaveSettings();
             sentCpu = sentMem = sentDisk = -2; sentDown = sentUp = -2;   // 再開時馬上補交一次
             Js(SysLoadModeJs);
+            if (FootShown != foot) ApplySizes();   // 額度也關著：底欄跟著留 / 不留
         }
     }
 }

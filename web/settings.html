@@ -107,17 +107,13 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 <div class="card" data-tab="look">
   <div class="item"><div class="label">人物大小</div>
     <div class="ctl"><input type="range" id="size" min="0.6" max="1.6" step="0.01"><span class="val" id="sizeVal"></span><button data-reset-size>還原</button></div></div>
-  <div class="item"><div class="label">文字大小<small id="textNote">名牌、氣泡、額度的字；鎖著時跟人物一樣大</small></div>
+  <div class="item"><div class="label">文字大小<small id="textNote">氣泡、額度的字；鎖著時跟人物一樣大</small></div>
     <div class="ctl"><input type="range" id="textSize" min="0.6" max="1.6" step="0.01"><span class="val" id="textSizeVal"></span>
       <button class="link" id="textLink" title="鎖著時文字跟著人物大小"></button></div></div>
 </div>
 <div class="card" data-tab="look">
-  <div class="item"><div class="label">顯示名字</div>
-    <div class="ctl"><label class="switch"><input type="checkbox" data-key="showName" aria-label="顯示名字"><span></span></label></div></div>
-  <div class="item"><div class="label"><label for="customName">自訂名字</label><small>最多 20 個字，留空用預設名字</small></div>
-    <div class="ctl name-ctl"><input type="text" id="customName" maxlength="20" placeholder="claudia" autocomplete="off"><button id="saveName" disabled>儲存</button><button id="resetName" disabled>還原</button></div></div>
-  <div class="item"><div class="label">額度墊底<small>額度和電腦負載墊一塊深色半透明底，花俏的桌布上也看得清</small></div>
-    <div class="ctl"><label class="switch"><input type="checkbox" data-key="footPanel" aria-label="額度墊底"><span></span></label></div></div>
+  <div class="item"><div class="label">額度<small>腳下 Claude 的 5 小時 / 每週額度條，墊一塊深色半透明底；和電腦負載都關掉時腳下什麼都不留</small></div>
+    <div class="ctl"><label class="switch"><input type="checkbox" data-key="showQuota" aria-label="額度"><span></span></label></div></div>
   <div class="item hidden" data-only="sysLoad"><div class="label">電腦負載<small>額度下面兩行：CPU / 記憶體使用量，系統碟 I/O 忙碌程度 / 網路速度；90% 以上變紅</small></div>
     <div class="ctl"><label class="switch"><input type="checkbox" data-key="sysLoad" aria-label="電腦負載"><span></span></label></div></div>
   <div class="item hidden" data-only="sysLoadReact"><div class="label">電腦很忙時說一聲<small>CPU 持續 90% 以上超過 10 秒，閒著的她會說一句；10 分鐘最多一次</small></div>
@@ -270,10 +266,6 @@ function setState(s) {
   state = s
   renderWeatherPlace(s.weatherPlace)
   $('version').textContent = `版本 ${s.version}`
-  const character = s.characters?.find(c => c.id === s.character)
-  if (document.activeElement !== $('customName')) $('customName').value = character?.custom || ''
-  $('customName').placeholder = character?.defaultName || 'claudia'
-  $('saveName').disabled = $('resetName').disabled = !s.character
   if (document.activeElement !== $('size')) $('size').value = s.size
   $('sizeVal').textContent = Math.round(s.size * 100) + '%'
   // 文字大小：鎖著時顯示的就是人物大小（規則在 text-size.js）
@@ -451,15 +443,6 @@ $('textLink').onclick = () => {
 // 還原：人物、文字都回 100%，並鎖上
 document.querySelector('[data-reset-size]').onclick = () => { post({ cmd: 'set', key: 'size', value: 1 }); post({ cmd: 'set', key: 'textLinked', value: true }) }
 for (const b of $('idleFrequency').children) b.onclick = () => post({ cmd: 'set', key: 'idleFrequency', value: b.dataset.v })
-function saveCustomName(reset = false) {
-  if (!state?.character) return
-  const name = reset ? '' : $('customName').value.trim()
-  $('customName').value = name
-  post({cmd:'rename', id:state.character, name})
-}
-$('saveName').onclick = () => saveCustomName()
-$('resetName').onclick = () => saveCustomName(true)
-$('customName').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveCustomName() } }
 $('hideHotkey').onchange = () => post({ cmd: 'set', key: 'hideHotkey', value: $('hideHotkey').value })
 
 // 標籤頁：記住上次看的是哪一頁（存不下也沒關係）

@@ -16,7 +16,7 @@ namespace Claudia
             return new Dictionary<string, object>
             {
                 ["version"] = Store.Version + " Windows", ["platform"] = "windows", ["appVersion"] = Store.Version,
-                ["size"] = Scale, ["textSize"] = TextScale, ["textLinked"] = TextLinked, ["showName"] = ShowName, ["footPanel"] = FootPanel,
+                ["size"] = Scale, ["textSize"] = TextScale, ["textLinked"] = TextLinked, ["showQuota"] = ShowQuota,
                 ["aura"] = AuraMode, ["sysLoad"] = SysLoadShown, ["sysLoadReact"] = SysLoadReact,
                 ["clickBounce"] = SettingOn("clickBounce"), ["tumbleActions"] = SettingOn("tumbleActions"), ["idleEnabled"] = SettingOn("idleEnabled"), ["idleFrequency"] = IdleFrequency,
                 ["notifyResults"] = Store.AppOn("notifyResults"), ["notifyWaiting"] = Store.AppOn("notifyWaiting"), ["notifyBackgroundOnly"] = Store.AppOn("notifyBackgroundOnly"), ["activityBubble"] = Store.AppOn("activityBubble"), ["activityFull"] = Store.AppOn("activityFull"), ["weather"] = Store.AppOn("weather"), ["weatherShow"] = Store.AppOn("weatherShow"), ["weatherPlace"] = WeatherPlaceState(),
@@ -25,20 +25,6 @@ namespace Claudia
                 ["hideHotkey"] = HideHotkey, ["hotkeyFailed"] = hotkeyFailed && isLeader,
                 ["hotkeys"] = new[] { new Dictionary<string, object> { ["id"] = "off", ["label"] = "不用快速鍵" } }
                     .Concat(HotkeyChoices.Select(h => new Dictionary<string, object> { ["id"] = h.id, ["label"] = h.label })).ToList(),
-                ["character"] = current,
-                ["characters"] = Characters().Select(c =>
-                {
-                    // 預設名、配色用記憶體裡的角色清單（LoadCharacters 掃過一遍了），不再每次讀 character.json
-                    var info = manifest?["characters"] is Dictionary<string, object> all && all.TryGetValue(c.id, out var v) ? v as Dictionary<string, object> : null;
-                    var d = new Dictionary<string, object>
-                    {
-                        ["id"] = c.id, ["name"] = c.name,
-                        ["defaultName"] = info != null && info.TryGetValue("defaultName", out var dn) && dn is string dns ? dns : c.id,
-                        ["accent"] = info != null && info.TryGetValue("accent", out var ac) ? ac as string : null,
-                        ["custom"] = Store.Names.TryGetValue(c.id, out var n) ? n as string ?? "" : "",
-                    };
-                    return d;
-                }).ToList(),
                 ["integrations"] = ClaudeIntegrations(),
                 ["runMode"] = Store.Standalone ? "standalone" : "claude",
                 ["pets"] = PetList(), ["maxPets"] = Store.MaxPets,
@@ -75,8 +61,7 @@ namespace Claudia
                             Store.Settings["textLinked"] = false; Store.SaveSettingsSoon(); ApplySizes();
                             return;   // 同上；解鎖狀態這一頁自己已經改了
                         case "textLinked": Store.Settings["textLinked"] = !(value is bool lb) || lb; Store.SaveSettings(); ApplySizes(); break;
-                        case "showName": Store.Settings["showName"] = on; Store.SaveSettings(); Js($"setShowName({(on ? "true" : "false")})"); break;
-                        case "footPanel": Store.Settings["footPanel"] = on; Store.SaveSettings(); Js($"setFootPanel({(on ? "true" : "false")})"); break;
+                        case "showQuota": Store.Settings["showQuota"] = on; Store.SaveSettings(); Js($"setShowQuota({(on ? "true" : "false")})"); ApplySizes(); break;   // 底欄可能跟著留 / 不留
                         case "hideHotkey": if (value is string hk) SetApp("hideHotkey", hk); break;   // 共用設定：負責人重新註冊
                         case "sysLoad": case "sysLoadReact": SetSysLoad(key, value); break;
                         case "weatherPlace": wxSearch = null; SetApp("weatherPlace", value as string ?? ""); break;   // 共用設定：空字串改回按 IP 判斷
@@ -96,17 +81,6 @@ namespace Claudia
                     foreach (var setting in PhysicsRanges) if (setting.Key != "elasticity") Store.Settings.Remove(setting.Key);
                     Store.Settings.Remove("physicsEnabled"); Store.Settings.Remove("ceilingBounce");
                     Store.SaveSettings(); break;
-                case "rename":
-                    if (msg.TryGetValue("id", out var rid) && rid is string cid && Characters().Any(x => x.id == cid))
-                    {
-                        var name = (msg.TryGetValue("name", out var nm) ? nm as string ?? "" : "").Trim();
-                        if (name == "") Store.Names.Remove(cid); else Store.Names[cid] = name;
-                        Store.SaveSettings();
-                        RefreshCharacterName(cid);
-                        Js($"setName({Q(cid)}, {Q(Characters().First(x => x.id == cid).name)})");
-                        hub?.Report();   // 這個名字也是「位置與多開」裡這一隻的名字
-                    }
-                    break;
                 case "pet": HandlePetCommand(msg); break;
                 case "weatherSearch": SearchWeatherPlace(msg.TryGetValue("q", out var wq) ? (wq as string ?? "").Trim() : ""); break;
                 case "integrate":

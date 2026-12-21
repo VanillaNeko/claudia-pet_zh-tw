@@ -24,9 +24,10 @@ namespace Claudia
         // ---------------- 設定視窗（web/settings.html） ----------------
         static double Scale => Store.Settings.TryGetValue("size", out var v) && (v is double || v is int || v is decimal) &&
                                Convert.ToDouble(v) >= 0.6 && Convert.ToDouble(v) <= 1.6 ? Convert.ToDouble(v) : 1;
-        static bool ShowName => !(Store.Settings.TryGetValue("showName", out var v) && v is bool b && !b);
-        /// <summary>額度和電腦負載墊深色半透明底；沒存過 = 關</summary>
-        static bool FootPanel => Store.Settings.TryGetValue("footPanel", out var v) && v is bool b && b;
+        /// <summary>腳下的額度條；沒存過 = 開</summary>
+        static bool ShowQuota => !(Store.Settings.TryGetValue("showQuota", out var v) && v is bool b && !b);
+        /// <summary>腳下要不要留底欄：額度和電腦負載都關時不留，畫布矮一截、人物站在視窗底邊</summary>
+        static bool FootShown => ShowQuota || SysLoadShown;
         /// <summary>文字大小（只在解鎖時用）和鎖：沒存過 = 鎖著，文字跟著人物，和以前一樣</summary>
         static double TextScale => Store.Settings.TryGetValue("textSize", out var v) && (v is double || v is int || v is decimal) &&
                                    Convert.ToDouble(v) >= 0.6 && Convert.ToDouble(v) <= 1.6 ? Convert.ToDouble(v) : 1;
@@ -115,7 +116,7 @@ namespace Claudia
             Native.GetWindowRect(hwnd, out var now);
             int w = now.Right - now.Left, h = now.Bottom - now.Top;
             double footPx = pageFoot * w / pageW;   // 網頁畫素 → 物理畫素（含系統縮放）
-            var (x, y) = PlaceWindow(old, w, h, shownFootPx > 0 ? shownFootPx : footPx, footPx, anchor);
+            var (x, y) = PlaceWindow(old, w, h, shownFootPx >= 0 ? shownFootPx : footPx, footPx, anchor);
             shownFootPx = footPx;
             Native.MoveTo(hwnd, x, y);
             SavePosition();   // 會把她夾回 Claude 視窗裡，並記下新的相對位置
@@ -136,7 +137,7 @@ namespace Claudia
             {
                 try
                 {
-                    var json = await Eval($"setSizes({Num(pendingTarget ?? Scale)}, {Num(TextScale)}, {(TextLinked ? "true" : "false")})");
+                    var json = await Eval($"setSizes({Num(pendingTarget ?? Scale)}, {Num(TextScale)}, {(TextLinked ? "true" : "false")}, {(FootShown ? "true" : "false")})");
                     if (request != sizeRequest) return;   // 後面又來了新的，這次的結果作廢
                     if (Store.Json.DeserializeObject(Store.Json.Deserialize<string>(json)) is Dictionary<string, object> o)
                     {

@@ -47,8 +47,8 @@ namespace Claudia
         const double BaseWidth = 380, BaseHeight = 362;   // 380：派任務裡左邊的小人跑到最遠時 330 還會被切掉（2026-11-26）；之前 260 → 330 是為了派任務的小布偶（2026-11-24）
         // 文字大小：網頁按「人物大小、文字大小」算出的畫布（網頁 CSS 尺寸），視窗 = 畫布 × 人物大小（app/web/text-size.js）
         double pageW = BaseWidth, pageH = BaseHeight;
-        double pageFoot = 62;      // 畫布底欄高（網頁畫素）
-        double shownFootPx;        // 視窗現在的底欄在螢幕上多高（物理畫素）；0 = 還沒按畫布設過
+        double pageFoot = 62;      // 畫布底欄高（網頁畫素）；額度和電腦負載都關時 0
+        double shownFootPx = -1;   // 視窗現在的底欄在螢幕上多高（物理畫素）；底欄收起時是 0，-1 = 還沒按畫布設過
 
         public Pet(CoreWebView2Environment env) { this.env = env; }
 
@@ -64,8 +64,10 @@ namespace Claudia
             Store.Log($"執行方式：{(wasStandalone ? "獨立執行" : "跟著 Claude")}，{(desktopMode ? "待在桌面上" : "待在 Claude 視窗裡")}");
             current = Store.Settings.TryGetValue("character", out var c) && c is string s ? s : "claude";
 
+            // 不留底欄時畫布一開始就矮一截（同 text-size.js），還原位置時才不會先按舊高度夾回螢幕裡
+            if (!FootShown) { pageFoot = 0; pageH = BaseHeight - 62; }
             // 先放螢幕外，拿到視窗控制代碼後按畫素擺到儲存的位置（大小在 HandleCreated 裡按當時所在螢幕的縮放重設）
-            Host = new DirectHost(Store.AppName, (int)Math.Round(BaseWidth * Scale), (int)Math.Round(BaseHeight * Scale));
+            Host = new DirectHost(Store.AppName, (int)Math.Round(pageW * Scale), (int)Math.Round(pageH * Scale));
             web = Host.Web;
             Host.MessageHook = HotKeyHook;   // 快速鍵只有負責人註冊（RegisterHideHotKey），別的幾隻收不到 WM_HOTKEY
             Host.RawMessage += AppBarMessage;   // 全螢幕開啟 / 關閉的通知（Pet.Fullscreen）
@@ -142,7 +144,7 @@ namespace Claudia
                     ready = false;
                     if (!a.IsSuccess) { Store.Log("桌寵頁面載入失敗: " + a.WebErrorStatus); return; }
                     LoadCharacters();
-                    await core.ExecuteScriptAsync($"init({ManifestJson}); setCharacter({Q(current)}, true); setAuraMode({Q(AuraMode)}); setShowName({(ShowName ? "true" : "false")}); setFootPanel({(FootPanel ? "true" : "false")}); {SysLoadModeJs}; setBehavior({Store.Json.Serialize(BehaviorState())}); setWeather({Weather.WebArgs()}); setPointerBridge(true)");   // 滑鼠由網頁交給外殼（見 HandlePointer）
+                    await core.ExecuteScriptAsync($"init({ManifestJson}); setCharacter({Q(current)}, true); setAuraMode({Q(AuraMode)}); setShowQuota({(ShowQuota ? "true" : "false")}); {SysLoadModeJs}; setBehavior({Store.Json.Serialize(BehaviorState())}); setWeather({Weather.WebArgs()}); setPointerBridge(true)");   // 滑鼠由網頁交給外殼（見 HandlePointer）
                     // 剛更新完（上次開啟的是別的版本）：讓她說一聲
                     var last = Store.Settings.TryGetValue("lastVersion", out var lv) ? lv as string : null;
                     // 「新功能」頁看到哪一版了（設定裡的小紅點用）：沒記過時，老使用者按上次的版本算（有沒看過的就亮），新安裝按當前版本（不亮）。要在下面改掉 lastVersion 之前記

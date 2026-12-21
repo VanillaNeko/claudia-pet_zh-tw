@@ -2,18 +2,19 @@
 <html><head><meta charset="utf-8">
 <style>
 @property --aura { syntax: '<color>'; inherits: true; initial-value: #ffd9b0; }
-/* --k：文字區域（氣泡、名牌、額度）相對人物再放大多少，外殼調 setSizes 設；鎖著時 1 */
+/* --k：文字區域（氣泡、額度）相對人物再放大多少，外殼調 setSizes 設；鎖著時 1 */
 :root { --aura: #ffd9b0; --aura-o: .35; --k: 1; }
 html, body { margin: 0; background: transparent; overflow: hidden; -webkit-user-select: none; cursor: default;
   font-family: -apple-system, "PingFang SC", sans-serif; }
-/* 從下往上排：底欄（名牌 + 額度）固定高度貼著視窗底邊，人物在它上面，氣泡從人物頭頂往上長。
-   這樣名牌開關、額度有幾行、台詞有多長，人物都不挪位置，額度也不會被長台詞擠出視窗
-   （Windows 上微軟雅黑行高大，之前開著名牌、台詞折兩三行時額度會被擠出去） */
+/* 從下往上排：底欄（額度 + 電腦負載）固定高度貼著視窗底邊，人物在它上面，氣泡從人物頭頂往上長。
+   這樣額度有幾行、台詞有多長，人物都不挪位置，額度也不會被長台詞擠出視窗。
+   額度和電腦負載都關著時沒有底欄（html.no-foot），畫布也跟著矮一截（text-size.js），人物站在視窗底邊 */
 #wrap { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: var(--fit-h, 100vh); }
 #wrap > * { flex-shrink: 0; }
 #fit { transform-origin: 0 0; }   /* 網頁實際拿到的大小和畫布對不上時整體等比縮放（見 refit） */
 /* 底欄最小高度按 max(1, k)：字比人小時不縮，人物不往下掉 */
 #foot { min-height: calc(62px * max(1, var(--k))); flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
+html.no-foot #foot { display: none; }
 /* margin-bottom pulls the bubble down into the stage: #body starts 21.1% (~51px) below the stage top and the
    head touches the top of #body, so -40px leaves ~11px between the bubble and the head. Stage px, not scaled by --k. */
 #bubble { position: relative; z-index: 3; margin-bottom: -40px; max-width: calc(228px * var(--k)); min-height: calc(18px * var(--k));
@@ -106,14 +107,8 @@ html.frozen *, html.frozen *::before, html.frozen *::after { animation-play-stat
 #stage.leaving { animation: leave 1s ease-in forwards; }   /* 退出時整層一起走開：光暈、腳下影子跟著人走，不留在原地（2026-11-25 使用者反饋） */
 @keyframes leave { 0% { transform: none; } 100% { transform: translateX(28%) rotate(4deg); opacity: 0; } }
 @keyframes dash { 0%, 55% { transform: none; } 100% { transform: translateX(28%) rotate(4deg); opacity: 0; } }
-/* 名牌和額度不墊底、不描邊，用中間色調的棕橘字（2026-12-08）：原本深棕字加白色光暈，光暈在深色桌面上散成一團白霧；
-   改米白字後在白色背景上又淡得像只剩輪廓。中間色調在淺色、深色背景上都還看得清。 */
-#caption, #quota, #sysload { --lt: #a0705a; --lt-dim: #a8907f; --lt-low: #e0533f; --lt-rule: rgba(160,112,90,.35); }
-#caption { margin-top: calc(-2px * var(--k)); padding: calc(2px * var(--k)) calc(9px * var(--k)); border-radius: calc(8px * var(--k)); background: transparent;
-  color: var(--lt); font-weight: 600; font-size: calc(11px * var(--k)); min-height: calc(14px * var(--k));
-  max-width: calc(236px * var(--k)); box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#caption:empty { visibility: hidden; }
-html.no-name #caption { display: none; }
+/* 額度和電腦負載畫在深色半透明底上（#panel），字和條用淺色 */
+#quota, #sysload { --lt: #f3e3d6; --lt-dim: #c9b3a3; --lt-low: #ff7a66; --lt-rule: rgba(255,240,230,.25); }
 #quota { max-width: calc(236px * var(--k)); text-align: center; line-height: 1.35; margin-top: calc(2px * var(--k)); padding: calc(1px * var(--k)) calc(8px * var(--k));
   border-radius: calc(7px * var(--k)); background: transparent; color: var(--lt); font-weight: 600; font-size: calc(10px * var(--k)); }
 #quota:empty { display: none; }
@@ -127,7 +122,7 @@ html.no-name #caption { display: none; }
 #quota .qline { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: calc(8px * var(--k)); }
 #quota .qline .qbar { display: flex; align-items: center; white-space: nowrap; min-width: 0; }
 #quota .ql { padding-right: calc(4px * var(--k)); white-space: nowrap; }
-#quota .qtrack { flex: 1; min-width: calc(20px * var(--k)); height: calc(5px * var(--k)); border-radius: calc(3px * var(--k)); background: rgba(160,112,90,.25); overflow: hidden; }
+#quota .qtrack { flex: 1; min-width: calc(20px * var(--k)); height: calc(5px * var(--k)); border-radius: calc(3px * var(--k)); background: rgba(255,255,255,.18); overflow: hidden; }
 #quota .qtrack i { display: block; height: 100%; border-radius: inherit; background: var(--bar); }
 #quota .qp { padding-left: calc(4px * var(--k)); font-weight: 700; color: var(--bar); text-align: right; white-space: nowrap; }
 #quota .qt { padding-left: calc(4px * var(--k)); font-size: calc(8.5px * var(--k)); color: var(--lt-dim); white-space: nowrap; }
@@ -136,7 +131,7 @@ html.no-name #caption { display: none; }
 #quota .qc.qbarcell .qtrack { width: calc(34px * var(--k)); min-width: 0; flex: none; }
 #quota.tight .qc.qbarcell .qtrack { width: calc(20px * var(--k)); }   /* 四家都開、併成三格時放不下：條短一點 */
 #quota .qc.qbarcell .qp { padding-left: 0; }
-#quota .ok, #quota .low { --bar: #d97757; }
+#quota .ok, #quota .low { --bar: #ec8c6c; }
 #quota .qbar.low .qp { color: var(--lt-low); }
 #quota .qbar .qt { padding-left: calc(3px * var(--k)); }
 #quota .qnote { font-size: calc(8.5px * var(--k)); color: var(--lt-dim); }
@@ -155,8 +150,8 @@ html.no-name #caption { display: none; }
 #quota .peakticks span:last-child { transform: translateX(-100%); }
 /* 文字款：一行「● 高峰」或「● 空閒」 */
 #quota .peaktext { font-weight: 600; }
-#quota .peaktext.peak-on { color: #dc5f51; }
-#quota .peaktext.valley-on { color: #4aa265; }
+#quota .peaktext.peak-on { color: #ff8a7c; }
+#quota .peaktext.valley-on { color: #7fd69a; }
 #quota .peaktext::before { content: ''; display: inline-block; width: calc(7px * var(--k)); height: calc(7px * var(--k)); margin-right: calc(4px * var(--k)); border-radius: 50%; background: currentColor; vertical-align: calc(.5px * var(--k)); }
 /* 電腦負載（sys-load.js）：額度下面兩行，CPU / 記憶體、系統碟 / 網路，字比額度小一號；條的顏色和 Claude 橙分開（CPU 灰藍、記憶體藍、系統碟綠）。
    網路只寫收 / 送速度不畫條（2026-12-09） */
@@ -167,11 +162,11 @@ html.no-name #caption { display: none; }
 #foot.squeeze #quota { line-height: 1.12; }   /* 放不下時收緊行距（見 footFits） */
 #foot.squeeze #sysload { line-height: 1.1; }
 #sysload .sl { display: flex; align-items: center; gap: calc(3px * var(--k)); }
-#sysload .sl.cpu { --bar: #7a8fa8; }
-#sysload .sl.mem { --bar: #5b8fd6; }
-#sysload .sl.disk { --bar: #5f9e72; }
-#sysload .sl.net { --bar: #b0855a; }
-#sysload .sltrack { width: calc(28px * var(--k)); height: calc(4px * var(--k)); border-radius: calc(2px * var(--k)); background: rgba(160,112,90,.25); overflow: hidden; }
+#sysload .sl.cpu { --bar: #a9bcd3; }
+#sysload .sl.mem { --bar: #7fb0f0; }
+#sysload .sl.disk { --bar: #8fd0a0; }
+#sysload .sl.net { --bar: #e0b88a; }
+#sysload .sltrack { width: calc(28px * var(--k)); height: calc(4px * var(--k)); border-radius: calc(2px * var(--k)); background: rgba(255,255,255,.18); overflow: hidden; }
 #sysload .sltrack i { display: block; height: 100%; border-radius: inherit; background: var(--bar); }
 #sysload .slp { color: var(--bar); min-width: 3ch; text-align: right; }
 #sysload .sld, #sysload .slu { color: var(--bar); }
@@ -186,23 +181,14 @@ html.no-name #caption { display: none; }
 #sysload.bars .slp { width: 2.7em; min-width: 0; flex: none; }   /* 「100%」最寬 */
 #sysload.bars .sld, #sysload.bars .slu { display: inline-block; width: 4.1em; text-align: right; }   /* 「↓999KB」「↓9.9MB」 */
 #sysload.bars .sl.net .sll { margin-right: auto; }
-/* 額度 + 電腦負載的深色半透明底（設定「額度墊底」，2026-12-09）。12-08 拿掉的是淺色光暈，在深色桌面上散成白霧；
+/* 額度 + 電腦負載的深色半透明底（2026-12-09 加，2026-12-21 起固定有）。12-08 拿掉的是淺色光暈，在深色桌面上散成白霧；
    深底在淺色、深色桌面上都穩定。透明視窗裡 backdrop-filter 模糊不到桌面，只用純色半透明。沒內容時不畫底。
    底色用實心、整塊用 opacity 變半透明：字直接畫在半透明底上時，透明視窗合成後字邊會多一圈白邊（2026-12-09 實測）；
    先畫在實心底上再整塊淡出就沒有 */
 #panel { display: flex; flex-direction: column; align-items: center; }
-html.foot-panel #panel:has(> :not(:empty)) { margin-top: calc(2px * var(--k)); padding: calc(2px * var(--k)) calc(4px * var(--k));
+#panel:has(> :not(:empty)) { margin-top: calc(2px * var(--k)); padding: calc(2px * var(--k)) calc(4px * var(--k));
   border-radius: calc(8px * var(--k)); background: #2a1e18; opacity: .8; box-shadow: inset 0 0 0 1px #4a3d36; }
-html.foot-panel #panel #quota { margin-top: 0; }
-html.foot-panel #quota, html.foot-panel #sysload { --lt: #f3e3d6; --lt-dim: #c9b3a3; --lt-low: #ff7a66; --lt-rule: rgba(255,240,230,.25); }
-html.foot-panel #quota .qtrack, html.foot-panel #sysload .sltrack { background: rgba(255,255,255,.18); }
-html.foot-panel #quota .ok, html.foot-panel #quota .low { --bar: #ec8c6c; }
-html.foot-panel #sysload .sl.cpu { --bar: #a9bcd3; }
-html.foot-panel #sysload .sl.mem { --bar: #7fb0f0; }
-html.foot-panel #sysload .sl.disk { --bar: #8fd0a0; }
-html.foot-panel #sysload .sl.net { --bar: #e0b88a; }
-html.foot-panel #quota .peaktext.peak-on { color: #ff8a7c; }
-html.foot-panel #quota .peaktext.valley-on { color: #7fd69a; }
+#panel #quota { margin-top: 0; }
 /* 額度合併顯示：一家 AI 一行，名字一列、每個額度視窗一列（quota-aggregate.js），只有緊張的百分比變紅 */
 #quota.agg:not(:empty) { display: grid; justify-content: center; text-align: left; font-variant-numeric: tabular-nums; }
 #quota .qn { white-space: nowrap; padding-right: calc(7px * var(--k)); font-weight: 600; }
@@ -274,7 +260,7 @@ html.foot-panel #quota .peaktext.valley-on { color: #7fd69a; }
     <div id="cards"><div id="more"></div></div>
     <div id="poof"><i style="--dx:-60px;--dy:-30px"></i><i style="--dx:55px;--dy:-35px"></i><i style="--dx:-45px;--dy:40px"></i><i style="--dx:50px;--dy:35px"></i><i style="--dx:0;--dy:-60px"></i></div>
   </div>
-  <div id="foot"><div id="caption"></div><div id="panel"><div id="quota"></div><div id="sysload"></div></div></div>
+  <div id="foot"><div id="panel"><div id="quota"></div><div id="sysload"></div></div></div>
 </div></div>
 <script>
 addEventListener('error', e => {
@@ -305,7 +291,8 @@ addEventListener('unhandledrejection', e => window.chrome?.webview?.postMessage(
 //   setCharacter(id)        設定角色（Claudia 只有 Claude 娘）
 //   applyCharState(id, s)   Claude 的工作狀態（外掛寫的 claude-state.json）
 //   setQuota(id, q, at)     Claude 的額度（外掛寫的 claude-quota.json；at 是它的修改時間，秒，現在不用）
-//   setSysLoadMode(show, react)  電腦負載：名牌下面顯示 CPU / 記憶體、系統碟 / 網路、CPU 持續很忙時說一聲（設定頁兩個開關）
+//   setShowQuota(on)        額度顯示開關（設定頁「外觀」）
+//   setSysLoadMode(show, react)  電腦負載：額度下面顯示 CPU / 記憶體、系統碟 / 網路、CPU 持續很忙時說一聲（設定頁兩個開關）
 //   setSysLoad(cpu, mem, disk, down, up)  電腦負載：前三個百分比（0..100 或 null，系統碟是 I/O 使用時間），網路收 / 送 KB/s（或 null）；外殼每秒取樣、變了才送（sys-load.js）
 //   handleClick(kind)       按一下 = pat（摸摸頭）
 
@@ -732,15 +719,15 @@ function quotaTier(q) {
   return left >= .8 ? 'quota_full' : left >= .5 ? 'quota_jingle' : left >= .25 ? 'quota_count' : left >= .1 ? 'quota_empty' : 'quota_broke'
 }
 
-// 名牌上的名字：設定裡可以關掉（額度照常顯示）
-function setShowName(on) { document.documentElement.classList.toggle('no-name', !on) }
-// 額度和電腦負載墊一塊深色半透明底（設定頁開關，預設關）：換了底，字和條的顏色跟著換，高度變了重量一次底欄
-function setFootPanel(on) { document.documentElement.classList.toggle('foot-panel', !!on); renderQuota(); scheduleHitRects() }
+// 額度顯示開關（設定頁，預設開）。底欄要不要留（額度和電腦負載都關時不留）由外殼經 setSizes 交來
+let showQuota = true
+function setShowQuota(on) { showQuota = !!on; renderQuota(); scheduleHitRects() }
 // 文字大小（設定裡和人物大小分開調）：外殼交來人物大小、文字大小、鎖沒鎖；這裡定好文字區域放大多少（--k），
 // 把畫布尺寸交回外殼去設視窗（視窗 = 畫布 × 人物大小）。規則在 text-size.js；鎖著時 k = 1，和以前一樣
-function setSizes(size, textSize, linked) {
-  const L = TextSize.layout(size, TextSize.effectiveText(size, textSize, linked))
+function setSizes(size, textSize, linked, foot = true) {
+  const L = TextSize.layout(size, TextSize.effectiveText(size, textSize, linked), foot)
   document.documentElement.style.setProperty('--k', String(L.k))
+  document.documentElement.classList.toggle('no-foot', !foot)
   canvasW = L.w; canvasH = L.h
   refit()
   return JSON.stringify({ w: L.w, h: L.h, foot: L.foot })
@@ -815,9 +802,9 @@ function setAuraMode(mode) {
   c.toggle('aura-off', mode === 'off')
   updateAnimationTimers()
 }
-// 能點到的區域（畫布畫素，[x, y, 寬, 高]；畫面被等比縮放時換算回畫布座標，見 refit）：桌寵本體、氣泡、名牌、額度。視窗其餘透明的地方讓點選穿過去，
+// 能點到的區域（畫布畫素，[x, y, 寬, 高]；畫面被等比縮放時換算回畫布座標，見 refit）：桌寵本體、氣泡、額度。視窗其餘透明的地方讓點選穿過去，
 // 點到後面的視窗（視窗比桌寵大，是給動作、氣泡留的空間）
-const hitElements = ['body', 'bubble', 'caption', 'panel'].map($)   // panel 包著額度和電腦負載
+const hitElements = ['body', 'bubble', 'panel'].map($)   // panel 包著額度和電腦負載
 const hitTransformElements = ['body', 'bubble', 'stage', 'impact'].map($)
 let lastHitRects = '', hitFrame = 0, hitAnimationTimer = 0
 function hitRects() {
@@ -928,6 +915,7 @@ function renderQuota() {
   const el = $('quota')
   el.style.gridTemplateColumns = ''
   const q = quota[charId]
+  if (!showQuota) { el.replaceChildren(); el.className = ''; return }
   const bars = QuotaBars.of(q, Date.now() / 1000)
   if (bars) {
     QuotaBars.render(el, bars)
@@ -945,7 +933,7 @@ function renderQuota() {
   el.className = q?.low ? 'low' : ''
   footFits()
 }
-// 底欄（名牌、額度、電腦負載）有高度預算：超了人物會被頂上去。超了先收緊行距（.squeeze）再量一次；放得下返回 true
+// 底欄（額度、電腦負載）有高度預算：超了人物會被頂上去。超了先收緊行距（.squeeze）再量一次；放得下返回 true
 function footFits() {
   const foot = $('foot'), k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k')) || 1
   const budget = 62 * Math.max(1, k) + 0.5
@@ -954,7 +942,7 @@ function footFits() {
   foot.classList.add('squeeze')
   return foot.offsetHeight <= budget
 }
-// ---- 電腦負載（sys-load.js）：名牌下面兩行 CPU / 記憶體、系統碟 / 網路；CPU 持續很忙時閒著的她偶爾說一聲 ----
+// ---- 電腦負載（sys-load.js）：額度下面兩行 CPU / 記憶體、系統碟 / 網路；CPU 持續很忙時閒著的她偶爾說一聲 ----
 let sysLoadShow = false, sysLoadReact = false, sysCpu = null, sysMem = null, sysDisk = null, sysDown = null, sysUp = null
 const sysHot = new SysLoad.HotWatch()
 function setSysLoadMode(show, react) {
@@ -1113,7 +1101,6 @@ function init(m) {
   if (characterTarget && manifest.characters[characterTarget]) return
   if (characterTarget) { ++characterGeneration; clearTimeout(characterTimer); characterTimer = null; characterTarget = null; $('stage').classList.remove('swap') }
   if (!charId || !manifest.characters[charId]) setCharacter(Object.keys(m.characters).sort()[0], true)
-  else { $('caption').textContent = char().name }
 }
 
 // 登場台詞冷卻：同一個角色 30 分鐘內只打一次招呼，在幾個 AI 的 App 之間來回切時不用每次都聽「XX 來了」
@@ -1159,7 +1146,6 @@ function setCharacter(id, quiet) {
     const c = char()
     applyLook(c)
     setBlinkSrc(c.blink)
-    $('caption').textContent = c.name
     const s = charState[id]
     const busy = s && Date.now() / 1000 - s.ts < 60 && !TRANSIENT[s.pose] && s.pose !== 'idle'
     setPose(busy ? s.pose : restPose(), true)
@@ -1259,7 +1245,6 @@ function refreshLook(id) {
 function setName(id, name) {
   if (!manifest.characters[id]) return
   manifest.characters[id].name = name
-  if (id === charId) $('caption').textContent = name
 }
 
 // 兜底：工作的樣子（思考、讀寫、跑指令……）停了這麼久沒有任何新事件，就當這一輪已經停了，回去待機。

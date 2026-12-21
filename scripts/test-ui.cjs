@@ -151,15 +151,20 @@ const root = path.resolve(__dirname, '..');
     await page.waitForFunction(() => sheet?.img && document.documentElement.classList.contains('sheet-on'));   // 待機沒有靜態圖了：等待機動畫畫出來再量
     await page.waitForFunction(() => messages.some(m => m.hitRects));
     await page.evaluate(() => { messages.length = 0; say('測試點選區域'); });
-    await page.waitForFunction(() => messages.at(-1)?.hitRects?.length === 4);
-    await page.evaluate(() => { messages.length = 0; say(''); setShowName(false); });
-    await page.waitForFunction(() => messages.at(-1)?.hitRects?.length === 2);
+    await page.waitForFunction(() => messages.at(-1)?.hitRects?.length === 3);
+    await page.evaluate(() => { messages.length = 0; say(''); setShowQuota(false); });
+    await page.waitForFunction(() => messages.at(-1)?.hitRects?.length === 1);
     await page.waitForTimeout(350);
     const updates = await page.evaluate(() => messages.filter(m => m.hitRects).length);
     await page.waitForTimeout(300);
     assert.equal(await page.evaluate(() => messages.filter(m => m.hitRects).length), updates, 'unchanged hit regions were resent');
-    await page.evaluate(() => setShowName(true));
-    await page.waitForFunction(() => messages.at(-1)?.hitRects?.length === 3);
+    await page.evaluate(() => setShowQuota(true));
+    await page.waitForFunction(() => messages.at(-1)?.hitRects?.length === 2);
+    // 額度和電腦負載都關：沒有底欄，畫布矮 62，人物站在畫布底邊；再開回來底欄回到 62
+    const noFoot = await page.evaluate(() => { const r = JSON.parse(setSizes(1, 1, true, false)); return { ...r, shown: getComputedStyle($('foot')).display } });
+    assert.deepEqual(noFoot, { w: 380, h: 300, foot: 0, shown: 'none' }, 'foot must collapse when quota and system load are off');
+    assert.deepEqual(await page.evaluate(() => JSON.parse(setSizes(1, 1.3, false, false))), { w: 380, h: 317, foot: 0 }, 'bigger text without foot');
+    assert.deepEqual(await page.evaluate(() => { const r = JSON.parse(setSizes(1, 1, true, true)); return { ...r, shown: getComputedStyle($('foot')).display } }), { w: 380, h: 362, foot: 62, shown: 'flex' });
     const before = await page.locator('#quota').boundingBox();
     await page.evaluate(() => { setBehavior({ squashAmount: .25 }); landingImpact(1400) });
     await page.waitForTimeout(65);
