@@ -780,28 +780,31 @@ function toCanvas(r) { return { left: (r.left - fitX) / fit, top: (r.top - fitY)
 //   { pointer: 'down' }               左鍵按下：外殼記下按下時滑鼠在螢幕上的位置（拖曳物理要知道從哪兒拎起來的）
 //   { pointer: 'drag' }               按住移動超過 4 畫素：外殼接手拖曳（之後的軌跡外殼從系統滑鼠歷史取，見 Pet.Physics.cs）
 //   { pointer: 'click', x, y }        按一下（沒拖），x、y 是畫布座標
+//   { pointer: 'up' }                 拖曳後鬆開左鍵：外殼平常早已收尾，只在讀不到按鍵狀態時用來停下拖曳（見 Pet.Mouse.cs）
 //   { pointer: 'menu' }               右鍵
 // 外殼還沒調 setPointerBridge 之前（剛載入、網頁測試）這段不起作用
 let pointerBridge = false
 function setPointerBridge(on) { pointerBridge = !!on }
 {
   const toShell = msg => { try { window.chrome?.webview?.postMessage(msg) } catch {} }
-  let down = null
+  let down = null, dragged = false   // dragged：這次按下已交給外殼拖曳
   const swallow = e => { if (pointerBridge) { e.preventDefault(); e.stopPropagation() } }
   addEventListener('mousedown', e => {
     if (!pointerBridge) return
     swallow(e)
-    if (e.button === 0) { down = { x: e.screenX, y: e.screenY }; toShell({ pointer: 'down' }) }
+    if (e.button === 0) { down = { x: e.screenX, y: e.screenY }; dragged = false; toShell({ pointer: 'down' }) }
   }, true)
   addEventListener('mousemove', e => {
     if (!pointerBridge || !down) return
     if (!(e.buttons & 1)) { down = null; return }
-    if (Math.abs(e.screenX - down.x) + Math.abs(e.screenY - down.y) > 4) { down = null; toShell({ pointer: 'drag' }) }
+    if (Math.abs(e.screenX - down.x) + Math.abs(e.screenY - down.y) > 4) { down = null; dragged = true; toShell({ pointer: 'drag' }) }
   }, true)
   addEventListener('mouseup', e => {
     if (!pointerBridge) return
     swallow(e)
-    if (e.button !== 0 || !down) return
+    if (e.button !== 0) return
+    if (dragged) { dragged = false; toShell({ pointer: 'up' }); return }
+    if (!down) return
     down = null
     toShell({ pointer: 'click', x: Math.round((e.clientX - fitX) / fit * 10) / 10, y: Math.round((e.clientY - fitY) / fit * 10) / 10 })
   }, true)

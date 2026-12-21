@@ -45,8 +45,15 @@ namespace Claudia
                 case "drag":
                     if (!pressed || dragging) break;
                     pressed = false;
-                    // 訊息晚到時手可能早就鬆開了：按鍵確實還按著才開始拖曳
-                    if (PrimaryButtonDown()) BeginDrag(downX, downY);
+                    // 訊息晚到時手可能早就鬆開了：按鍵確實還按著才開始拖曳。
+                    // 前景程式權限比我們高時讀不到按鍵（見 PrimaryButtonDown），就信網頁：它是看著左鍵按著移動才報的
+                    if (PrimaryButtonDown() || KeyStateBlocked()) BeginDrag(downX, downY);
+                    break;
+                case "up":
+                    // 拖曳開始後網頁收到的鬆手。平常掛鉤和按鍵狀態早就收完尾了，這裡只補一種情況：
+                    // 讀不到按鍵、手又在掛鉤掛上之前就鬆開，掛鉤等不到放開，拖曳停不下來
+                    pressed = false;
+                    if (dragging) { releasedEarly = true; EndDrag(hookUpSeen ? unchecked((int)hookUpAt) : Environment.TickCount); }
                     break;
                 case "click":
                     pressed = false;

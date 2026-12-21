@@ -247,10 +247,58 @@ namespace Claudia
         // 「鬆開」訊息會排隊 0.15～0.2 秒才輪到（記錄檔實測）。每幀重新整理的優先順序比它們高，這裡直接問系統按鍵還在不在按著
         [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vKey);
         [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
-        static bool PrimaryButtonDown()
+        bool PrimaryButtonDown()
         {
             var vk = GetSystemMetrics(23 /* SM_SWAPBUTTON */) != 0 ? 0x02 /* VK_RBUTTON */ : 0x01 /* VK_LBUTTON */;   // 查的是物理按鍵
-            return (GetAsyncKeyState(vk) & 0x8000) != 0;
+            if ((GetAsyncKeyState(vk) & 0x8000) != 0) return true;
+            // 前景是權限比我們高的程式（以系統管理員執行的工作管理員、終端機等）時，GetAsyncKeyState 一律回「沒按」（UIPI），
+            // 拖曳一開始就被當成鬆手（2026-12-21 實測：工作管理員在前景、左鍵按著，402 次取樣全回 0）。
+            // 這時改信拖曳掛鉤：它照樣收得到按下和放開，沒看到放開就是還按著
+            return dragging && dragHook != null && dragHook.Active && !hookUpSeen && KeyStateBlocked();
+        }
+
+        // ---- 前景程式的權限比我們高：系統不讓我們讀按鍵狀態 ----
+        [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+        [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+        [DllImport("advapi32.dll")] static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+        [DllImport("advapi32.dll")] static extern bool GetTokenInformation(IntPtr token, int cls, IntPtr info, int size, out int needed);
+        [DllImport("advapi32.dll")] static extern IntPtr GetSidSubAuthorityCount(IntPtr sid);
+        [DllImport("advapi32.dll")] static extern IntPtr GetSidSubAuthority(IntPtr sid, uint index);
+        [DllImport("kernel32.dll")] static extern uint GetCurrentProcessId();
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        static int ownIntegrity = -1;
+        uint blockedPid; bool blockedAnswer;   // 上次問的是哪個程序、答案（拖曳時每幀都問，程序不變就不重查）
+        bool KeyStateBlocked()
+        {
+            Native.GetWindowThreadProcessId(GetForegroundWindow(), out var pid);
+            if (pid == 0 || pid == GetCurrentProcessId()) return false;
+            if (pid == blockedPid) return blockedAnswer;
+            if (ownIntegrity < 0) ownIntegrity = IntegrityOf(GetCurrentProcess(), false);
+            var h = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, pid);
+            // 打不開它、讀不到它的權杖，也當成比我們高：一般權限的程式之間不會這樣
+            var theirs = h == IntPtr.Zero ? int.MaxValue : IntegrityOf(h, true);
+            if (h != IntPtr.Zero) CloseHandle(h);
+            blockedPid = pid; blockedAnswer = theirs > ownIntegrity;
+            return blockedAnswer;
+        }
+        /// <summary>程序的完整性等級（中 0x2000、高 0x3000）；讀不到時 failHigh 為真回 int.MaxValue，否則回 0</summary>
+        static int IntegrityOf(IntPtr process, bool failHigh)
+        {
+            var fail = failHigh ? int.MaxValue : 0;
+            if (!OpenProcessToken(process, 0x8 /* TOKEN_QUERY */, out var token)) return fail;
+            var buf = IntPtr.Zero;
+            try
+            {
+                GetTokenInformation(token, 25 /* TokenIntegrityLevel */, IntPtr.Zero, 0, out var size);
+                if (size <= 0) return fail;
+                buf = Marshal.AllocHGlobal(size);
+                if (!GetTokenInformation(token, 25, buf, size, out _)) return fail;
+                var sid = Marshal.ReadIntPtr(buf);   // TOKEN_MANDATORY_LABEL.Label.Sid
+                var count = Marshal.ReadByte(GetSidSubAuthorityCount(sid));
+                return count == 0 ? fail : Marshal.ReadInt32(GetSidSubAuthority(sid, (uint)(count - 1)));
+            }
+            finally { if (buf != IntPtr.Zero) Marshal.FreeHGlobal(buf); CloseHandle(token); }
         }
         bool releasedEarly;   // 已按上面的辦法鬆手了，遲到的滑鼠訊息只收尾，不算按一下、不再開始拖曳
         // 拖曳中每幀交一次軌跡、看一次按鍵。以前掛在 WPF 的 CompositionTarget.Rendering（每畫一幀來一次）上；
