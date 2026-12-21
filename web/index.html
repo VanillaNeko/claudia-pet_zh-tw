@@ -1928,12 +1928,14 @@ setInterval(() => { if (quotaRaw[charId]) applyQuota(charId) }, 60_000)
 function applyQuota(id) {
   const q = QuotaBars.fresh(quotaRaw[id], Date.now() / 1000)
   quota[id] = q
+  if (!quotaLow15(id)) delete tiredShown[id]   // 回到 15% 以上：下次降下去再演一次
   if (id !== charId) return
   renderQuota()
   if (pose === 'tired' && !anim('tired')) setPose('idle')   // 舊版額度低時停在靜態「累了」：換上動畫後不再常駐
   const tier = quotaTier(q)
   if (tier && quotaTierSeen && tier !== quotaTierSeen && anim(tier) && !aiActivity() && !multi && !tumble && farewellLine === null && RESTING.has(pose)) show(tier, true)
   if (tier) quotaTierSeen = tier
+  tiredOnDrop()   // 剛演了額度檔的動畫就不是 idle，等下一次閒置抽動作
 }
 
 // x、y：外殼交來的點選位置（畫布座標）：用來看點的是不是工作階段小卡片（cardAt）
@@ -2335,16 +2337,26 @@ function idleTick() {
   if (!available.length) return
   if (Date.now() - awaySince() > SLEEP_AFTER) { fallAsleep('deep'); return }
   if (canShow('sleeping') && Math.random() < napChance(quiet, now)) { fallAsleep(++napCount); return }
-  if (tiredFirst(available)) { show('tired', true); say(pick(linesOf('tiredLow') || linesOf('tired') || [''])); return }   // 額度低時說額度的台詞，平時抽到只說累
+  if (tiredFirst(available)) { showTired(); return }
   if (!available.length) return
-  // 先在組裡平均抽一組，再在組裡按 weight 抽一個：動畫小動作很多，不能把哼歌、伸懶腰這些擠掉；當天的節氣動作權重高
-  const groups = [...new Set(available.map(p => groupOf[p] || p))], g = pick(groups)
-  const inGroup = available.filter(p => (groupOf[p] || p) === g)
-  let roll = Math.random() * inGroup.reduce((n, p) => n + (weightOf[p] || 1), 0), action = inGroup[inGroup.length - 1]
-  for (const p of inGroup) { roll -= weightOf[p] || 1; if (roll < 0) { action = p; break } }
+  // 先抽組再在組裡按 weight 抽一個（2026-12-21 使用者定）：組的權重 = √(組裡能抽的動作數)，走路組再 ×0.5。
+  // 原來各組平均抽，只有一個動作的組（哼歌、伸懶腰、偷吃……）每 10 分鐘就演一次，大組裡的動作要好幾小時才輪到；
+  // 開根號後組大的多抽一些但不等比放大，當天的節氣動作所在的小組照樣突出。最近演過的 IDLE_RECENT 個先不抽
+  const fresh = available.filter(p => !recentIdle.includes(p)), members = {}
+  for (const p of fresh.length ? fresh : available) (members[groupOf[p] || p] ??= []).push(p)
+  const g = weightedPick(Object.keys(members), k => Math.sqrt(members[k].length) * (k === 'walk' ? WALK_GROUP_WEIGHT : 1))
+  const action = weightedPick(members[g], p => weightOf[p] || 1)
+  recentIdle.push(action); if (recentIdle.length > IDLE_RECENT) recentIdle.shift()
   if (anim(action)?.walk) { if (startWalk(action)) return; }
   if (!TRANSIENT[action]) TRANSIENT[action] = 4000
   show(action, true)
+}
+const IDLE_RECENT = 3, WALK_GROUP_WEIGHT = .5
+const recentIdle = []
+function weightedPick(items, weight) {
+  let roll = Math.random() * items.reduce((n, x) => n + weight(x), 0)
+  for (const x of items) { roll -= weight(x); if (roll < 0) return x }
+  return items[items.length - 1]
 }
 // 打盹的機率（每次閒置抽動作時）：Claude 沒動靜 10 分鐘內不睡，10～30 分鐘 10%，30 分鐘以上 25%；
 // 午後（13～15 點）、深夜（22～5 點）乘 1.5，早上（6～11 點）乘 0.5
@@ -2361,14 +2373,29 @@ function fallAsleep(kind) {
   const end = () => { if (sleepKind === kind && pose === 'sleeping' && !wakeUp('睡了一下下…')) characterTimeout(end, 5000) }   // 正在道別之類醒不了：等一下再試
   characterTimeout(end, NAP_MS[0] + Math.random() * (NAP_MS[1] - NAP_MS[0]))
 }
-// 累了（2026-11-25 使用者定）：只在閒置隨機動作裡。5 小時或本週額度剩 15% 以下時，每次抽動作有 1/3 是「累了」（其餘 2/3 從別的動作裡抽）；
-// 平時就是「Claude 梗」組裡的普通一員。工作中的姿態不受影響（隨機動作本來只在閒著時抽）
-function quotaLow15() { return (quota[charId]?.bars || []).some(b => (b.label === '5小時' || b.label === '本週') && b.left <= .15) }
+// 累了（2026-12-21 使用者定，取代 2026-11-25 的每次 1/3）：只在閒著時演。5 小時或本週額度剩 15% 以下：
+// 剛降下去的那一次一定演（開著時已經低也算一次；額度一降下去、她正閒著就馬上演，不然等下一次閒置抽動作），
+// 之後還低著就每次抽動作 TIRED_LOW_CHANCE（normal 頻率約每 15 分鐘一次）；回到 15% 以上重新算。
+// 額度不低時就是「Claude 梗」組裡的普通一員。工作中的姿態不受影響
+const TIRED_LOW_CHANCE = 1 / 20
+const tiredShown = {}   // 角色 → 這次額度低已經演過「累了」
+function quotaLow15(id = charId) { return (quota[id]?.bars || []).some(b => (b.label === '5小時' || b.label === '本週') && b.left <= .15) }
 function tiredFirst(available) {
   if (!available.includes('tired') || !quotaLow15()) return false
-  if (Math.random() < 1 / 3) return true
   available.splice(available.indexOf('tired'), 1)
-  return false
+  if (!tiredShown[charId]) return true
+  return Math.random() < TIRED_LOW_CHANCE
+}
+function showTired() {
+  tiredShown[charId] = true
+  show('tired', true); say(pick(linesOf('tiredLow') || linesOf('tired') || ['']))   // 額度低時說額度的台詞
+}
+// 額度剛降到 15% 以下：她閒著就馬上演一次（條件同閒置隨機動作）
+function tiredOnDrop() {
+  if (tiredShown[charId] || !quotaLow15() || !canShow('tired') || pose !== 'idle') return
+  if (!idleSettings.enabled || pageHidden || aiActivity() || multi || tumble || farewellLine !== null || clickSequence.busy || motionMood.pending) return
+  if (document.documentElement.classList.contains('moving')) return
+  showTired()
 }
 function idleAnimations(d = new Date()) {
   const out = Object.entries(char()?.animations || {}).filter(([p, a]) => a.idle && idleSettings.actions.includes(a.idle) && whenOk(a.when, d) && anim(p)).map(([p]) => p)

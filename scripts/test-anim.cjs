@@ -102,17 +102,19 @@ function manifest() {
       sheet.frame = 77; sheetStep(sheet); r.push(sheet.frame)
       sheet.frame = 60; show('thinking', true); r.push(pose, sheet.frame, sheet.to)
       cancelExit(); return r }), [24, 0, '44,77', 44, 'sorry', 60, 162], 'sorry must bow, hold the bow 44-77 at 24 fps, and on leaving play on through the head scratch to frame 162')
-    // 累了（2026-11-25 使用者定）：不再在額度低時常駐；閒置隨機動作裡，5 小時 / 本週剩 ≤15% 時 1/3 抽到，平時是普通一員
+    // 累了（2026-12-21 使用者定）：5 小時 / 本週剩 ≤15% 時第一次一定演，之後每次 1/20；回到 15% 以上重新算；平時是普通一員，也不是待機姿態
     assert.deepEqual(await page.evaluate(() => {
-      const saved = quota[charId], rand = Math.random, r = []
-      quota[charId] = { low: true, bars: [{ label: '5小時', left: .5 }, { label: '本週', left: .12 }] }
+      const saved = quota[charId], seenTier = quotaTierSeen, rand = Math.random, r = [], low = { low: true, bars: [{ label: '5小時', left: .5 }, { label: '本週', left: .12 }] }
+      delete tiredShown[charId]; quota[charId] = low
       r.push(restPose(), idleAnimations().includes('tired'))
-      Math.random = () => .2; r.push(tiredFirst(['hum', 'tired']))
-      Math.random = () => .5; const rest = ['hum', 'tired']; r.push(tiredFirst(rest), rest.join())
-      quota[charId] = { low: false, bars: [{ label: '5小時', left: .4 }, { label: '花費', left: .05 }] }
-      Math.random = () => .2; const normal = ['hum', 'tired']; r.push(tiredFirst(normal), normal.join())
-      Math.random = rand; quota[charId] = saved
-      return r }), ['idle', true, true, false, 'hum', false, 'hum,tired'], 'tired is an idle action: one in three when 5h or weekly quota is at or below 15%, an ordinary pick otherwise, and never a resting pose')
+      Math.random = () => .99; const first = ['hum', 'tired']; r.push(tiredFirst(first), first.join())
+      tiredShown[charId] = true
+      Math.random = () => .04; r.push(tiredFirst(['hum', 'tired']))
+      Math.random = () => .06; r.push(tiredFirst(['hum', 'tired']))
+      quotaRaw[charId] = { low: false, bars: [{ label: '5小時', left: .4 }, { label: '花費', left: .05 }] }; applyQuota(charId); r.push(!!tiredShown[charId])
+      Math.random = () => .01; const normal = ['hum', 'tired']; r.push(tiredFirst(normal), normal.join())
+      Math.random = rand; quota[charId] = saved; delete quotaRaw[charId]; quotaTierSeen = seenTier
+      return r }), ['idle', true, true, 'hum', true, false, false, false, 'hum,tired'], 'tired: always on the first drop to 15%, then one in twenty, re-armed above 15%, an ordinary pick otherwise')
     assert.equal(await page.evaluate(() => transientMs('tired') >= 6000 && anim('tired').frames), 100, 'tired plays its 100 frames (15 fps) once')
     await page.evaluate(() => setPose('delegating', true))
     await page.waitForFunction(() => pose === 'delegating' && sheet?.img && sheet.to === 187)
@@ -581,9 +583,21 @@ function manifest() {
     assert.deepEqual(greet, { greet_morning: ['晨间刷牙'], greet_noon: ['吃午餐'], greet_afternoon: ['闻咖啡豆', '冲可可'], greet_evening: ['吃晚餐'], greet_night: ['拍枕头'], greet_dawn: null })
     // 抽籤：先抽組再抽組裡的，組多了也不會把哼歌擠掉
     const picks = await page.evaluate(() => { setBehavior({ idleEnabled: true, idleFrequency: 'lively' }); idleSettings.actions = ['hum', 'talent', 'play']; clearTimeout(idleTimer)
-      const seen = {}; for (let i = 0; i < 300; i++) { setPose('idle', true); clearTimeout(revertTimer); lastActive = Date.now(); idleTick(); seen[pose] = (seen[pose] || 0) + 1 }
+      const seen = {}; for (let i = 0; i < 600; i++) { setPose('idle', true); clearTimeout(revertTimer); lastActive = Date.now(); recentIdle.length = 0; idleTick(); seen[pose] = (seen[pose] || 0) + 1 }
       clearTimeout(revertTimer); return seen })
-    assert.ok(picks.hum > 60 && picks.hum < 140, `hum picked ${picks.hum}/300`)
+    // 2026-12-21 起組的權重 = √(動作數)：hum 1、talent √14、play √23，hum 約 600 × 1/(1+3.74+4.8) ≈ 63
+    assert.ok(picks.hum > 30 && picks.hum < 100, `hum picked ${picks.hum}/600`)
+    // 最近演過的 3 個不再抽；走路組權重 ×0.5；能抽的都演過了就照常抽
+    const recentPick = await page.evaluate(() => {
+      const rand = Math.random, r = {}
+      recentIdle.length = 0; recentIdle.push('hum'); Math.random = () => 0
+      setPose('idle', true); idleTick(); r.notHum = pose; clearTimeout(revertTimer)
+      r.recent = [...recentIdle]
+      Math.random = rand
+      recentIdle.length = 0; setPose('idle', true); return r })
+    assert.notEqual(recentPick.notHum, 'hum', 'just-played hum is skipped')
+    assert.deepEqual(recentPick.recent, ['hum', recentPick.notHum])
+    assert.equal(await page.evaluate(() => WALK_GROUP_WEIGHT), .5)
     await page.evaluate(() => { setBehavior({ idleEnabled: false }); setPose('idle', true) })
 
     // 走路：起步動作演完（進入步伐迴圈）才讓外殼挪視窗；外殼回 done 就站回去；這邊沒地方走就換方向；奔跑只朝左
