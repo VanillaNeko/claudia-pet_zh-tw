@@ -34,14 +34,11 @@ namespace Claudia
             }
             void Sep() => menu.Items.Add(new Forms.ToolStripSeparator());
 
-            menu.Items.Add(Item("摸摸頭", () => Js("handleClick('pat')")));
-            menu.Items.Add(Item("戳一下", () => Js("handleClick('poke')")));
             var actions = BuildActionMenu(Item);
             if (actions != null) menu.Items.Add(actions);
             menu.Items.Add(Item("今天的成績", SayDayStats));
             Sep();
-            // 待在哪（Claude 視窗裡 / 桌面上）、再來一隻、改名、送走都在設定的「多開」頁裡一次管（2026-11-10 使用者定）
-            menu.Items.Add(Item("多開和位置…", () => OpenSettings("pets")));
+            // 待在哪（Claude 視窗裡 / 桌面上）、再來一隻、改名、送走都在設定的「位置與多開」頁裡一次管（2026-11-10 使用者定）
             menu.Items.Add(Item("設定…", () => OpenSettings()));
             menu.Items.Add(Item("回到預設位置", Recenter));
             menu.Items.Add(Item(HotkeyLabel != null ? $"暫時隱藏（{HotkeyLabel}）" : "暫時隱藏", () => SetUserHidden(true)));

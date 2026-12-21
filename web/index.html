@@ -175,8 +175,6 @@ html.no-name #caption { display: none; }
 #sysload .sltrack i { display: block; height: 100%; border-radius: inherit; background: var(--bar); }
 #sysload .slp { color: var(--bar); min-width: 3ch; text-align: right; }
 #sysload .sld, #sysload .slu { color: var(--bar); }
-#sysload.text .slp, #sysload.text .sld, #sysload.text .slu { color: inherit; min-width: 0; text-align: left; }
-#sysload.text .slu { margin-left: .4em; }
 #sysload .sl.low .slp { color: var(--lt-low); }
 /* 額度條樣式下負載兩行排成兩欄等寬的格子（.slline 不佔格），上下兩行對齊；每欄至少容得下網路那格（「Net」+ 兩個 4.1em 的速度）。
    數字格固定寬、靠右：字數變了（9% → 100%、85KB → 1.2MB）條長不跟著變（2026-12-09 使用者要求）。額度那行也撐到同寬，頭尾對齊 */
@@ -307,10 +305,9 @@ addEventListener('unhandledrejection', e => window.chrome?.webview?.postMessage(
 //   setCharacter(id)        設定角色（Claudia 只有 Claude 娘）
 //   applyCharState(id, s)   Claude 的工作狀態（外掛寫的 claude-state.json）
 //   setQuota(id, q, at)     Claude 的額度（外掛寫的 claude-quota.json；at 是它的修改時間，秒，現在不用）
-//   setQuotaStyle(s)        額度怎麼顯示：'text' 文字（預設）/ 'bars' 額度條（quota-bars.js）
 //   setSysLoadMode(show, react)  電腦負載：名牌下面顯示 CPU / 記憶體、系統碟 / 網路、CPU 持續很忙時說一聲（設定頁兩個開關）
 //   setSysLoad(cpu, mem, disk, down, up)  電腦負載：前三個百分比（0..100 或 null，系統碟是 I/O 使用時間），網路收 / 送 KB/s（或 null）；外殼每秒取樣、變了才送（sys-load.js）
-//   handleClick(kind)       按一下 = pat（摸摸頭），右鍵選單「戳一下」= poke
+//   handleClick(kind)       按一下 = pat（摸摸頭）
 
 const MOTION = {
   idle: 'm-bob', listening: 'm-hop', thinking: 'm-rock', reading: 'm-rock', writing: 'm-bob', running: 'm-quick',
@@ -926,21 +923,19 @@ function say(line) {
   b.textContent = line
   b.classList.remove('hide')
 }
-// ---- 額度：Claude 的 5 小時 / 每週視窗（外掛寫 claude-quota.json）。'text' 文字（預設）/ 'bars' 額度條（quota-bars.js）----
-let quotaStyle = 'text'
-function setQuotaStyle(s) { quotaStyle = s === 'bars' ? 'bars' : 'text'; renderQuota(); renderSysLoad() }
+// ---- 額度：Claude 的 5 小時 / 每週視窗（外掛寫 claude-quota.json），畫成額度條（quota-bars.js）----
 function renderQuota() {
   const el = $('quota')
   el.style.gridTemplateColumns = ''
   const q = quota[charId]
-  const bars = quotaStyle === 'bars' && QuotaBars.of(q, Date.now() / 1000)
+  const bars = QuotaBars.of(q, Date.now() / 1000)
   if (bars) {
     QuotaBars.render(el, bars)
     el.className = 'bars'   // 不加 low：快用完的那一行自己變紅，整塊不變紅底
     // 底欄（#foot）有高度預算，超了人物會被頂上去：額度條放不下就這一次按文字畫
     if (footFits()) return
   }
-  // 有額度視窗（bars）時 5 小時、本週併成一行（QuotaBars.fresh 的 line，2026-12-09）；
+  // 畫不了額度條（只有外掛文字的舊資料）或放不下時按文字畫。有額度視窗（bars）時 5 小時、本週併成一行（QuotaBars.fresh 的 line，2026-12-09）；
   // 只有外掛文字的舊資料照舊：多段用「｜」隔開，每段佔一行，不在半中間折行
   const lines = q?.line ? [q.line] : (q?.text || '').split(/\s*｜\s*/).filter(Boolean)
   el.replaceChildren(...lines.map(t => {
@@ -976,10 +971,10 @@ let sysLoadShape = ''
 function renderSysLoad() {
   const el = $('sysload')
   const list = sysLoadShow ? SysLoad.lines(sysCpu, sysMem, sysDisk, sysDown, sysUp) : []
-  if (list.length) SysLoad.render(el, list, quotaStyle); else el.replaceChildren()
-  el.className = !list.length ? '' : quotaStyle === 'bars' ? 'bars' : 'text'
-  // 每秒只是數字變了：行高不變，不用重排額度；多了 / 少了一行一格（或換了樣式）才重排，看額度條還放不放得下
-  const shape = list.map(l => l.map(r => r.key).join()).join('/') + '|' + quotaStyle
+  if (list.length) SysLoad.render(el, list); else el.replaceChildren()
+  el.className = list.length ? 'bars' : ''
+  // 每秒只是數字變了：行高不變，不用重排額度；多了 / 少了一行一格才重排，看額度條還放不放得下
+  const shape = list.map(l => l.map(r => r.key).join()).join('/')
   if (shape !== sysLoadShape) { sysLoadShape = shape; renderQuota() }
   scheduleHitRects()
 }
@@ -1958,8 +1953,7 @@ function performClick(kind, x, y) {
     return
   }
   if (kind === 'pat' && (sulking || angerNow() >= ANGER_AT.annoyed)) { coaxHer(); return }   // 生著氣的時候摸她 = 哄她
-  const pokePose = char()?.pokePose && canShow(char().pokePose) ? char().pokePose : 'surprised'
-  replay(kind === 'poke' ? pokePose : pickClickPose())
+  replay(pickClickPose())
 }
 // 點選反應（照 dsh-pet）：每點一下都從點選動畫池裡隨機抽一段，從第一幀重新演，台詞和停留時間也重來；
 // 抽到正在演的那段也從頭再演。摸頭有 4 段，傲嬌生氣（pout）1 段，每段抽中的機會一樣

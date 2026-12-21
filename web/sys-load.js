@@ -28,26 +28,20 @@
   const lines = (cpu, mem, disk, down, up) =>
     [rows(cpu, mem), [pctRow('disk', 'Disk', disk), netRow(down, up)].filter(Boolean)].filter(l => l.length)
 
-  // 文字樣式：「CPU 42% ｜ RAM 71%」「Net ↓1.2MB ↑85KB」
-  const cellText = r => (r.key === 'net' ? `${r.label} ↓${r.down} ↑${r.up}` : `${r.label} ${r.pct}%`)
-  const text = list => list.map(cellText).join(' ｜ ')
-
-  // 畫進名牌下面（只在瀏覽器裡用）：每行一個 .slline。style 跟著額度顯示走：'bars' 短條 / 'text' 文字；網路兩種樣式都只寫數字
-  function render(el, lineList, style) {
+  // 畫進名牌下面（只在瀏覽器裡用）：每行一個 .slline，百分比畫短條，網路只寫數字
+  function render(el, lineList) {
     const span = (cls, t) => { const s = document.createElement('span'); s.className = cls; if (t != null) s.textContent = t; return s }
     const cell = r => {
       if (r.key === 'net') {
         const c = span('sl net')
-        c.append(span('sll', r.label + (style === 'bars' ? '' : ' ')), span('sld', '↓' + r.down), span('slu', '↑' + r.up))
+        c.append(span('sll', r.label), span('sld', '↓' + r.down), span('slu', '↑' + r.up))
         return c
       }
       const c = span(`sl ${r.key} ${r.level}`)
-      if (style === 'bars') {
-        const track = span('sltrack'), fill = document.createElement('i')
-        fill.style.width = r.pct + '%'
-        track.append(fill)
-        c.append(span('sll', r.label), track, span('slp', r.pct + '%'))
-      } else c.append(span('sll', r.label + ' '), span('slp', r.pct + '%'))
+      const track = span('sltrack'), fill = document.createElement('i')
+      fill.style.width = r.pct + '%'
+      track.append(fill)
+      c.append(span('sll', r.label), track, span('slp', r.pct + '%'))
       return c
     }
     el.replaceChildren(...lineList.map(l => { const d = document.createElement('div'); d.className = 'slline'; d.append(...l.map(cell)); return d }))
@@ -69,7 +63,7 @@
     reset() { this.since = null }
   }
 
-  const api = { HIGH, rows, lines, speed, text, render, HotWatch }
+  const api = { HIGH, rows, lines, speed, render, HotWatch }
   root.SysLoad = api
   if (typeof module !== 'undefined') module.exports = api
 })(typeof window !== 'undefined' ? window : globalThis)

@@ -146,7 +146,6 @@ const root = path.resolve(__dirname, '..');
     await page.evaluate(info => {
       init({ characters: { claude: info } }); setCharacter('claude', true);
       setQuota('claude', { text: '5小時 剩餘 60% ｜ 本週 剩餘 70%', bars: [{ label: '5小時', left: .6 }, { label: '本週', left: .7 }] });
-      setQuotaStyle('bars');
     }, info);
     await page.waitForTimeout(650);
     await page.waitForFunction(() => sheet?.img && document.documentElement.classList.contains('sheet-on'));   // 待機沒有靜態圖了：等待機動畫畫出來再量
@@ -247,7 +246,7 @@ const root = path.resolve(__dirname, '..');
     await page.waitForTimeout(280);
     assert.equal(await page.evaluate(()=>pose),'reading','delayed click replaced work state');
     await page.emulateMedia({reducedMotion:'reduce'});
-    await page.evaluate(()=>{handleClick('poke');});
+    await page.evaluate(()=>{handleClick('pat');});
     assert.equal(await page.evaluate(()=>clickSequence.busy),true,'Q bounce must ignore the system reduced-motion flag (Linux desktops without animations report it)');
     await page.waitForFunction(()=>!clickSequence.busy);
     await page.waitForFunction(() => active.naturalWidth > 0);

@@ -90,23 +90,11 @@ namespace Claudia
                     if (Store.Json.DeserializeObject(e.WebMessageAsJson) is Dictionary<string, object> msg)
                         try { pet.HandleSettings(msg); } catch (Exception ex) { Store.Log("設定出錯: " + ex); }
                 };
-                web.CoreWebView2.NavigationCompleted += (_, __) =>
-                {
-                    loaded = true;
-                    if (pendingTab != null) { var t = pendingTab; pendingTab = null; ShowTab(t); }
-                };
                 web.CoreWebView2.Navigate(Store.PageUrl(page));
             };
         }
 
-        bool loaded, closed; string pendingTab;
-        /// <summary>切到某個標籤頁（「新功能」卡片的「去看看」）；頁面還沒載入完就等載入完再切</summary>
-        public void ShowTab(string tab)
-        {
-            if (closed) return;
-            if (!loaded || web.CoreWebView2 == null) { pendingTab = tab; return; }
-            try { web.CoreWebView2.ExecuteScriptAsync($"showTab({Store.Json.Serialize(tab)})"); } catch { }
-        }
+        bool closed;
 
         public void Show() { window.Show(); window.Activate(); }
         public Size Size => new Size(window.ActualWidth, window.ActualHeight);

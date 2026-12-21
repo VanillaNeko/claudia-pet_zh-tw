@@ -10,9 +10,7 @@ assert.deepEqual(SysLoad.rows(42.4, 90), [
 assert.deepEqual(SysLoad.rows(null, 120).map(r => [r.key, r.pct]), [['mem', 100]]);   // CPU 第一秒還沒得比
 assert.deepEqual(SysLoad.rows(-3, undefined).map(r => [r.key, r.pct]), [['cpu', 0]]);
 assert.deepEqual(SysLoad.rows(null, null), []);
-assert.equal(SysLoad.text(SysLoad.rows(42, 71)), 'CPU 42% ｜ RAM 71%');
 assert.deepEqual(SysLoad.rows(10, 20, 95.4).at(-1), { key: 'disk', label: 'Disk', pct: 95, level: 'low' });
-assert.equal(SysLoad.text(SysLoad.rows(42, 71, 80)), 'CPU 42% ｜ RAM 71% ｜ Disk 80%');
 
 // 很忙：≥ 90 連續 10 秒才算；外殼數字不變就不送，所以按時間算
 const w = new SysLoad.HotWatch();
@@ -48,5 +46,5 @@ assert.deepEqual(SysLoad.lines(1, 2, null, null, null).map(l => l.map(r => r.key
 assert.deepEqual(SysLoad.lines(null, null, null, 0, 0).map(l => l.map(r => r.key)), [['net']]);
 assert.deepEqual(SysLoad.lines(null, null, null, null, null), []);
 assert.deepEqual([0, 85.4, 999, 1000, 1228.8, 10240, 1048576 * 1.5].map(SysLoad.speed), ['0KB', '85KB', '999KB', '1.0MB', '1.2MB', '10MB', '1.5GB']);
-assert.equal(SysLoad.text(SysLoad.lines(5, 6, 3, 1228.8, 85)[1]), 'Disk 3% ｜ Net ↓1.2MB ↑85KB');
+assert.deepEqual(SysLoad.lines(5, 6, 3, 1228.8, 85)[1], [{ key: 'disk', label: 'Disk', pct: 3, level: 'ok' }, { key: 'net', label: 'Net', down: '1.2MB', up: '85KB' }]);
 console.log('PASS: sys load (rows, lines, speed, level, hot watch hold/hysteresis/cooldown)');

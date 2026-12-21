@@ -84,7 +84,7 @@ const {pathToFileURL}=require('url');
     b=await bubble();
     assert.ok(b.shown&&b.text.includes('alpha')&&b.text.includes('beta'),`merged line: ${b.text}`);
     assert.equal(b.text,await page.evaluate(()=>stickyText()),'merged line changed between reads');
-    await page.evaluate(()=>handleClick('poke',10,10));
+    await page.evaluate(()=>handleClick('pat'));
     assert.equal((await bubble()).unseen,0,'clicking her did not count as being back');
     // 拖她也算
     await page.evaluate(()=>setSessionStates('claude',[{sid:'z',pose:'happy',event:'Stop',ts:Date.now()/1000,project:'gamma'}]));

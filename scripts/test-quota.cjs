@@ -82,54 +82,49 @@ console.log('PASS: quota fresh (reset passed, low recompute, no stale note, used
     await page.waitForTimeout(400);
 
     // 人物位置看 #stage 的佈局位置（offsetTop 不受 transform 動畫影響）
-    const show = (style, ageMin, resetIn) => page.evaluate(([style, ageMin, resetIn]) => {
+    const show = (ageMin, resetIn) => page.evaluate(([ageMin, resetIn]) => {
       const t = Date.now() / 1000;
-      setQuotaStyle(style);
       setQuota('claude', { text: '5小時 剩餘 93% ｜ 本週 剩餘 36% · 06:00 重置', low: false,
         bars: [{ label: '5小時', left: .93, reset: t + 3600 }, { label: '本週', left: .36, reset: t + resetIn }] }, t - ageMin * 60);
       return { text: document.getElementById('quota').innerText, foot: document.getElementById('foot').offsetHeight, bodyTop: document.getElementById('stage').offsetTop };
-    }, [style, ageMin, resetIn]);
+    }, [ageMin, resetIn]);
 
-    for (const style of ['text', 'bars']) {
-      const freshView = await show(style, 1, 7200);
-      assert.doesNotMatch(freshView.text, /前的資料/, style);
-      const stale = await show(style, 90, 7200);
-      assert.doesNotMatch(stale.text, /前的資料/, style);   // 舊資料也不標
-      assert.equal(stale.bodyTop, freshView.bodyTop, `${style}: old data must not push the character`);
-      const reset = await show(style, 90, -10);
-      assert.match(reset.text, /已重置/, style);
-      assert.doesNotMatch(reset.text, /36%/, style);
-      console.log(`  ${style}: foot ${freshView.foot}px`);
-    }
+    const freshView = await show(1, 7200);
+    assert.doesNotMatch(freshView.text, /前的資料/);
+    const stale = await show(90, 7200);
+    assert.doesNotMatch(stale.text, /前的資料/);   // 舊資料也不標
+    assert.equal(stale.bodyTop, freshView.bodyTop, 'old data must not push the character');
+    const reset = await show(90, -10);
+    assert.match(reset.text, /已重置/);
+    assert.doesNotMatch(reset.text, /36%/);
+    console.log(`  foot ${freshView.foot}px`);
 
     // 每分鐘重算：資料不變，時間一過就自動變成已重置
     await page.evaluate(() => {
       const t = Date.now() / 1000;
-      setQuotaStyle('text');
       setQuota('claude', { text: 'x', bars: [{ label: '本週', left: .36, reset: t + 1 }] }, t);
     });
-    assert.match(await page.locator('#quota').innerText(), /7d 64%/);
+    assert.match(await page.locator('#quota').innerText(), /7d\s+64%/);
     await page.waitForTimeout(1500);
     await page.evaluate(() => applyQuota('claude'));   // 等同定時器那一下
-    assert.match(await page.locator('#quota').innerText(), /7d 0% 已重置/);
+    assert.match(await page.locator('#quota').innerText(), /7d\s+0%\s+已重置/);
 
-    // 換成別的模型：外掛寫空額度（register.ts 的 NO_QUOTA），舊數字和緊張都清掉，兩種樣式都不畫東西
-    for (const style of ['text', 'bars']) {
-      const cleared = await page.evaluate(style => {
+    // 換成別的模型：外掛寫空額度（register.ts 的 NO_QUOTA），舊數字和緊張都清掉，不畫東西
+    {
+      const cleared = await page.evaluate(() => {
         const t = Date.now() / 1000;
-        setQuotaStyle(style);
         setQuota('claude', { text: '5小時 已用 95%', low: true, bars: [{ label: '5小時', left: .05, reset: t + 3600 }] }, t);
         const before = document.getElementById('quota').innerText;
         setQuota('claude', { text: '', low: false, bars: [] }, t);
         return { before, after: document.getElementById('quota').innerText, low: !!quota.claude?.low, tier: quotaTier(quota.claude) };
-      }, style);
-      assert.match(cleared.before, /95%/, style);
-      assert.equal(cleared.after.trim(), '', style);
-      assert.equal(cleared.low, false, style);
-      assert.equal(cleared.tier, null, style);
+      });
+      assert.match(cleared.before, /95%/);
+      assert.equal(cleared.after.trim(), '');
+      assert.equal(cleared.low, false);
+      assert.equal(cleared.tier, null);
     }
     assert.deepEqual(errors, []);
-    console.log('PASS: quota page (text/bars no stale note, reset passed, re-evaluate)');
+    console.log('PASS: quota page (no stale note, reset passed, re-evaluate)');
   } finally {
     await browser.close();
   }

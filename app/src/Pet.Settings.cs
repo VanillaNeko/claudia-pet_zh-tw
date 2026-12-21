@@ -171,12 +171,11 @@ namespace Claudia
             scaleTimer.Start();
         }
 
-        /// <summary>tab：停在哪個標籤頁（null = 上次看的那頁）；視窗已經開著就切過去</summary>
-        void OpenSettings(string tab = null)
+        /// <summary>開在上次看的那頁；視窗已經開著就拉到前面</summary>
+        void OpenSettings()
         {
             if (settings == null) { settings = new SettingsWindow(this, env); settings.Closed += () => settings = null; }
             settings.Show();
-            if (tab != null) settings.ShowTab(tab);
         }
 
         void PushSettings() => settings?.Push();

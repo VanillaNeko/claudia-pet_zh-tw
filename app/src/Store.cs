@@ -343,7 +343,7 @@ namespace Claudia
             return id != null && characterDirs.TryGetValue(id, out var dir) ? Path.GetDirectoryName(dir) : Characters;
         }
 
-        /// <summary>恢復舊同步遺留的備份，退役已逐檔案驗證的內建角色映象。</summary>
+        /// <summary>資料目錄裡與內建角色逐檔案一致的映象自動清掉，改過的保留。</summary>
         public static void SyncResources(string source = null)
         {
             Directory.CreateDirectory(Characters);
@@ -351,37 +351,18 @@ namespace Claudia
             var src = source ?? BuiltinCharacters;
             if (!Directory.Exists(src) ||
                 string.Equals(Path.GetFullPath(src), Path.GetFullPath(Characters), StringComparison.OrdinalIgnoreCase)) return;
-            // 資料目錄可能經由聯接指向安裝目錄。此時只載入素材，不遷移。
+            // 資料目錄可能經由聯接指向安裝目錄。此時只載入素材，不清理。
             for (var dir = new DirectoryInfo(Characters); dir != null; dir = dir.Parent)
                 if ((dir.Attributes & FileAttributes.ReparsePoint) != 0) return;
-            var legacy = new Lazy<Dictionary<string, object>>(() => ReadJson(Path.Combine(src, "legacy-mirrors.json")));
             foreach (var dir in Directory.GetDirectories(src))
             {
                 var id = Path.GetFileName(dir);
                 var old = Path.Combine(Characters, id);
                 try
                 {
-                    var historyRoot = Path.Combine(Data, "builtin-resource-sync");
-                    var history = Path.Combine(historyRoot, id);
-                    if ((Directory.Exists(historyRoot) && IsLink(historyRoot)) || (Directory.Exists(history) && IsLink(history))) continue;
-                    var previous = Path.Combine(history, "previous");
-                    // 已遷移的角色使用安裝目錄，舊同步殘留的 previous 不再恢復到角色目錄。
-                    if (!Directory.Exists(old) && Directory.Exists(previous) && !IsLink(previous) &&
-                        !Directory.EnumerateDirectories(history, "retired-*").Any()) Directory.Move(previous, old);
                     if (!Directory.Exists(old)) continue;
                     using (var hash = SHA256.Create())
-                    {
-                        if (!SameResources(dir, old, hash))
-                        {
-                            var version = MatchLegacyMirror(old, id, legacy.Value, hash);
-                            if (version == null || ReadCharacter(dir) == null) continue;
-                            Directory.CreateDirectory(history);
-                            var backup = Path.Combine(history, "retired-" + Guid.NewGuid().ToString("N"));
-                            Directory.Move(old, backup);
-                            Log($"已備份 {version} 內建角色映象 {id}：{backup}");
-                            continue;
-                        }
-                    }
+                        if (!SameResources(dir, old, hash)) continue;
                     // 先完整移出角色目錄。即使個別檔案被鎖導致清理失敗，也不會載入半刪的角色。
                     var duplicate = Path.Combine(Data, "builtin-duplicate-" + Guid.NewGuid().ToString("N"));
                     Directory.Move(old, duplicate);
@@ -441,47 +422,6 @@ namespace Claudia
         }
 
         static bool IsLink(string path) => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
-
-        static string MatchLegacyMirror(string dir, string id, Dictionary<string, object> manifest, HashAlgorithm hash)
-        {
-            if (manifest == null || !manifest.TryGetValue(id, out var raw) || !(raw is Dictionary<string, object> releases)) return null;
-            foreach (var release in releases)
-            {
-                var files = new List<(string path, string checksum)>();
-                if (!(release.Value is Dictionary<string, object> expected) || !MatchMirrorLayout(dir, expected, files)) continue;
-                if (files.Count != 0 && files.All(file =>
-                {
-                    using (var stream = File.OpenRead(file.path))
-                        return BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "") == file.checksum;
-                })) return release.Key;
-            }
-            return null;
-        }
-
-        // The release manifest mirrors the directory tree. A leaf is [byte length, uppercase SHA-256].
-        // Reject extra files and directories before hashing any asset contents.
-        static bool MatchMirrorLayout(string dir, Dictionary<string, object> expected, List<(string, string)> files)
-        {
-            if (IsLink(dir)) return false;
-            var entries = Directory.GetFileSystemEntries(dir);
-            if (entries.Length != expected.Count) return false;
-            foreach (var path in entries)
-            {
-                if (!expected.TryGetValue(Path.GetFileName(path), out var item) || IsLink(path)) return false;
-                if (item is Dictionary<string, object> child)
-                {
-                    if (!Directory.Exists(path) || !MatchMirrorLayout(path, child, files)) return false;
-                }
-                else
-                {
-                    if (!(item is object[] leaf) || leaf.Length != 2 || !(leaf[1] is string checksum) ||
-                        !(leaf[0] is int || leaf[0] is long) || !File.Exists(path) ||
-                        new FileInfo(path).Length != Convert.ToInt64(leaf[0])) return false;
-                    files.Add((path, checksum));
-                }
-            }
-            return true;
-        }
 
         /// <summary>掃描 characters/&lt;id&gt;/：character.json + 立繪</summary>
         // 立繪：<檔名去掉 -2、-3> 是姿態名，idle-blink 是眨眼幀（照著 idle 本身畫的）
