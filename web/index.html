@@ -345,7 +345,12 @@ for (const p of Object.keys(MOTION)) if (p.startsWith('greet_')) TRANSIENT[p] = 
 const DWELL = 2500              // 每個狀態至少停留這麼久，太快的切換合併成最後一個
 const BACK_TO_THINKING = 1500   // 工具做完後等這麼久沒有新工具，才回到「思考」
 const LISTEN_TO_THINKING = 1800 // 收到訊息先「聽」，稍後自動轉「思考」
+// 睡覺分兩種（2026-12-21 使用者定）：
+// - 深睡：鍵盤滑鼠和 Claude 都 SLEEP_AFTER 沒動靜 = 人走開了，一直睡，一碰鍵盤滑鼠就醒（外殼呼叫 userPresent）。
+//   外殼沒送過鍵鼠輸入（舊外殼、測試頁）時 lastPresence 停在開頁那一刻，退回只看 Claude 動靜，跟以前一樣
+// - 打盹：人在、只是 Claude 很久沒動靜，閒置隨機時抽到才睡，NAP_MS 後自己醒來
 const SLEEP_AFTER = 10 * 60 * 1000
+const NAP_MS = [60 * 1000, 180 * 1000]
 
 const $ = id => document.getElementById(id)
 const pick = list => list[Math.floor(Math.random() * list.length)]
@@ -358,7 +363,11 @@ let swapStop = null   // 換角色 / 換衣服冒煙的 0.33 秒裡收到的「�
 function characterTimeout(fn, ms, owner = charId, generation = characterGeneration) {
   return setTimeout(() => { if (owner === charId && generation === characterGeneration) fn() }, ms)
 }
-let lastActive = Date.now()
+let lastActive = Date.now()     // Claude 的事件、點她、搖她：打盹看這個
+let lastPresence = Date.now()   // 系統的鍵盤滑鼠輸入（外殼送來）：深睡看這個
+let sleepKind = null            // 正在睡的是哪種：'deep' 深睡、數字 = 第幾次打盹（醒來計時器對號用）、null 不是閒置睡著的
+let napCount = 0
+const awaySince = () => Math.max(lastActive, lastPresence)
 const charState = {}, quota = {}, seenTool = {}, lastTrouble = {}
 
 const char = () => manifest.characters[charId]
@@ -432,6 +441,7 @@ function setPose(p, instant) {
   if (walking && p !== walking.pose) stopWalk()   // 走著走著換了別的狀態：停下
   if (exiting && p !== exiting.pose) cancelExit()   // 離場動作演到一半被拖曳、碰邊等直接換走
   if (p !== pose) exitedFrom = null
+  sleepKind = null   // 進睡覺的地方換好姿態後自己再標是深睡還是打盹；右鍵選單點播的睡覺兩種都不是，不會被鍵鼠叫醒
   stopFlip()
   pose = p; poseSince = Date.now()
   demoCards()
@@ -1249,7 +1259,7 @@ function timeGreet(id, busy) {
 // 一直開著的時候，進入新的時段 / 節日也打個招呼：只在閒著、最近有人在（沒睡著）的時候
 setInterval(() => {
   if (!charId) return
-  if ((pose !== 'idle' && pose !== 'tired') || Date.now() - lastActive > SLEEP_AFTER) return
+  if ((pose !== 'idle' && pose !== 'tired') || Date.now() - awaySince() > SLEEP_AFTER) return
   timeGreet(charId, false)
 }, 60000)
 
@@ -1755,6 +1765,19 @@ function markSeen(sids) {
   if (!changed) return
   refreshSticky()
   if (multi) refreshMulti()
+}
+// 外殼：有新的鍵盤 / 滑鼠輸入（不管哪個視窗，最多兩秒一次）。深睡時 = 你回來了，叫醒她；打盹不管，睡夠了自己醒
+function userPresent() {
+  lastPresence = Date.now()
+  if (sleepKind === 'deep') wakeUp('唔…你回來啦')
+}
+// 自己醒來（打盹睡夠了、深睡時你動了鍵盤滑鼠）：照原速演醒過來，再站回待機。點醒另見 performClick
+function wakeUp(line) {
+  if (pose !== 'sleeping' || exiting || farewellLine !== null) return false
+  sleepKind = null
+  const wake = () => { show('idle', true); say(line) }
+  if (!leaveVia(wake)) { show(canShow('yawn') ? 'yawn' : 'idle', true); say(line) }
+  return true
 }
 // 外殼：留著的時候有新的鍵盤 / 滑鼠輸入，前景視窗是 pid 這個程序、標題 title
 function userActive(pid, title) {
@@ -2310,7 +2333,8 @@ function idleTick() {
     hidden: pageHidden, moving: document.documentElement.classList.contains('moving'), working: !!aiActivity(), multi: !!multi,
     farewell: farewellLine !== null, clicking: clickSequence.busy || motionMood.pending || !!tumble })
   if (!available.length) return
-  if (quiet > SLEEP_AFTER) { setPose('sleeping'); say(pick(linesOf('sleeping') || [''])); return }
+  if (Date.now() - awaySince() > SLEEP_AFTER) { fallAsleep('deep'); return }
+  if (canShow('sleeping') && Math.random() < napChance(quiet, now)) { fallAsleep(++napCount); return }
   if (tiredFirst(available)) { show('tired', true); say(pick(linesOf('tiredLow') || linesOf('tired') || [''])); return }   // 額度低時說額度的台詞，平時抽到只說累
   if (!available.length) return
   // 先在組裡平均抽一組，再在組裡按 weight 抽一個：動畫小動作很多，不能把哼歌、伸懶腰這些擠掉；當天的節氣動作權重高
@@ -2321,6 +2345,21 @@ function idleTick() {
   if (anim(action)?.walk) { if (startWalk(action)) return; }
   if (!TRANSIENT[action]) TRANSIENT[action] = 4000
   show(action, true)
+}
+// 打盹的機率（每次閒置抽動作時）：Claude 沒動靜 10 分鐘內不睡，10～30 分鐘 10%，30 分鐘以上 25%；
+// 午後（13～15 點）、深夜（22～5 點）乘 1.5，早上（6～11 點）乘 0.5
+function napChance(quiet, d = new Date()) {
+  const base = quiet < 10 * 60000 ? 0 : quiet < 30 * 60000 ? .10 : .25
+  const h = d.getHours()
+  return base * (h >= 13 && h < 15 || h >= 22 || h < 5 ? 1.5 : h >= 6 && h < 11 ? .5 : 1)
+}
+// kind：'deep' 深睡（等你回來）、數字 = 打盹的編號（睡 NAP_MS 之間隨機那麼久自己醒）
+function fallAsleep(kind) {
+  setPose('sleeping'); sleepKind = kind
+  say(pick(linesOf('sleeping') || ['']))
+  if (kind === 'deep') return
+  const end = () => { if (sleepKind === kind && pose === 'sleeping' && !wakeUp('睡了一下下…')) characterTimeout(end, 5000) }   // 正在道別之類醒不了：等一下再試
+  characterTimeout(end, NAP_MS[0] + Math.random() * (NAP_MS[1] - NAP_MS[0]))
 }
 // 累了（2026-11-25 使用者定）：只在閒置隨機動作裡。5 小時或本週額度剩 15% 以下時，每次抽動作有 1/3 是「累了」（其餘 2/3 從別的動作裡抽）；
 // 平時就是「Claude 梗」組裡的普通一員。工作中的姿態不受影響（隨機動作本來只在閒著時抽）

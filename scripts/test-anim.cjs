@@ -376,6 +376,32 @@ function manifest() {
     assert.equal((await state()).pose, 'sleeping')
     await page.waitForFunction(() => pose === 'thinking', null, { timeout: 6000 })
 
+    // 深睡 / 打盹（2026-12-21）：鍵鼠和 Claude 都 10 分鐘沒動靜才深睡，鍵鼠一動就醒；人在只是 Claude 沒動靜，抽到打盹，到時間自己醒
+    const sleepKinds = await page.evaluate(async () => {
+      const r = {}, ago = m => Date.now() - m * 60000, rnd = Math.random, wasEnabled = idleSettings.enabled
+      idleSettings.enabled = true
+      const tick = () => { clearTimeout(revertTimer); cancelExit(); pose = null; setPose('idle', true); idleTick(); return { pose, kind: sleepKind } }
+      lastActive = ago(11); lastPresence = ago(11); r.away = tick()
+      userPresent(); r.wakingOnInput = { pose, exiting: !!exiting }
+      lastActive = ago(11); lastPresence = Date.now(); Math.random = () => 0; r.present = tick(); Math.random = rnd
+      r.inputDuringNap = (userPresent(), pose)
+      r.napEnd = wakeUp('睡了一下下…') && pose === 'sleeping' && !!exiting
+      lastActive = ago(5); lastPresence = Date.now(); Math.random = () => 0; r.recent = tick().pose; Math.random = rnd
+      r.chances = [napChance(5 * 60000, new Date(2026, 0, 1, 12)), napChance(15 * 60000, new Date(2026, 0, 1, 12)), napChance(40 * 60000, new Date(2026, 0, 1, 12)),
+        napChance(40 * 60000, new Date(2026, 0, 1, 14)), napChance(40 * 60000, new Date(2026, 0, 1, 8))]
+      clearTimeout(revertTimer); cancelExit(); pose = null; setPose('sleeping', true); userPresent(); r.menuSleep = pose
+      clearTimeout(revertTimer); cancelExit(); pose = null; setPose('idle', true); lastActive = Date.now(); lastPresence = Date.now(); idleSettings.enabled = wasEnabled
+      return r
+    })
+    assert.deepEqual(sleepKinds.away, { pose: 'sleeping', kind: 'deep' }, 'nobody around for 10 min: deep sleep')
+    assert.deepEqual(sleepKinds.wakingOnInput, { pose: 'sleeping', exiting: true }, 'input during deep sleep starts waking')
+    assert.equal(sleepKinds.present.pose, 'sleeping'); assert.equal(typeof sleepKinds.present.kind, 'number', 'present but Claude quiet: nap')
+    assert.equal(sleepKinds.inputDuringNap, 'sleeping', 'input does not end a nap')
+    assert.ok(sleepKinds.napEnd, 'nap wakes by itself')
+    assert.notEqual(sleepKinds.recent, 'sleeping', 'no nap when Claude was active 5 min ago')
+    assert.deepEqual(sleepKinds.chances, [0, .1, .25, .375, .125])
+    assert.equal(sleepKinds.menuSleep, 'sleeping', 'sleep picked from the menu is not woken by input')
+
     // 節日打招呼：節日已經換成動畫（沒有靜態圖），當天第一次見面要演動畫，不能只說台詞；國慶不再打招呼
     const fest = await page.evaluate(async () => {
       const real = festivalOf; localStorage.removeItem('claudia-greeted')
