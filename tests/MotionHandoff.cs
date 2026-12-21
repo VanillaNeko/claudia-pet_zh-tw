@@ -498,7 +498,7 @@ namespace Claudia
             Console.WriteLine("PASS: day stats add up today's sessions only and dedupe edited files");
         }
 
-        /// <summary>按工作階段卡片時挑哪個視窗：標題裡有專案資料夾名的優先，否則最上面那個</summary>
+        /// <summary>按工作階段卡片時挑哪個視窗：標題裡有專案資料夾名的優先，否則最上面那個沒被別的工作階段認走的</summary>
         static void TestSessionWindowPick()
         {
             SessionWindow.Win W(int h, string title) => new SessionWindow.Win { Handle = (IntPtr)h, Pid = 1, Title = title };
@@ -506,7 +506,11 @@ namespace Claudia
             if (SessionWindow.Pick(wins, "claudia-pet_zh-tw") != (IntPtr)2) throw new Exception("Window with the project name not picked");
             if (SessionWindow.Pick(wins, "nowhere") != (IntPtr)1 || SessionWindow.Pick(wins, null) != (IntPtr)1) throw new Exception("Topmost window not picked");
             if (SessionWindow.Pick(new List<SessionWindow.Win>(), "x") != IntPtr.Zero) throw new Exception("Picked a window from nothing");
-            Console.WriteLine("PASS: session card picks the window titled with its project, else the topmost one");
+            // 多根工作區：標題寫的是工作區名，不是專案名。跳過寫著別的工作階段專案名的視窗
+            var multiRoot = new List<SessionWindow.Win> { W(1, "Pet.cs - other-repo - Visual Studio Code"), W(2, "Pet.cs - work (Workspace) - Visual Studio Code") };
+            if (SessionWindow.Pick(multiRoot, "claudia-pet_zh-tw", new[] { "other-repo", "claudia-pet_zh-tw", null }) != (IntPtr)2) throw new Exception("Window of another session picked");
+            if (SessionWindow.Pick(wins, "nowhere", new[] { "other-repo", "claudia-pet_zh-tw" }) != (IntPtr)1) throw new Exception("No fallback when every window is claimed");
+            Console.WriteLine("PASS: session card picks the window titled with its project, else the topmost one no other session claims");
         }
 
         [STAThread]

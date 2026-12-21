@@ -203,7 +203,9 @@ namespace Claudia
             // 宿主是 claudia-pet 自己：是某一隻開的「跟 Claude 聊天」，切到聊天視窗，別切到桌寵視窗（Pet.Chat.cs）
             if (host > 0 && string.Equals(Text("hostExe"), "claudia-pet.exe", StringComparison.OrdinalIgnoreCase)) { FocusChat(host); return; }
             var ok = false;
-            try { ok = SessionWindow.Focus(host, Text("hostExe"), Text("project")); }
+            var others = sessionBook.Values.Where(s => s != st)
+                .Select(s => s.TryGetValue("project", out var v) ? v as string : null).ToList();
+            try { ok = SessionWindow.Focus(host, Text("hostExe"), Text("project"), others: others); }
             catch (Exception e) { Store.Log("切到工作階段視窗出錯: " + e.Message); }
             if (!ok) Js($"say({Q(host > 0 ? "找不到那個視窗了…" : "不知道它開在哪個視窗耶（新開的工作階段才知道）")})");
         }

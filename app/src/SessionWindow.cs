@@ -48,15 +48,16 @@ namespace Claudia
         }
 
         /// <summary>把宿主的視窗叫到前面。沒找到（程序沒了、程式名對不上、沒有看得見的視窗）返回 false。
-        /// exactTitle：只認標題正好是它的視窗（別隻桌寵的聊天視窗），找不到就算沒找到，不退而求其次</summary>
-        public static bool Focus(int host, string hostExe, string project, string exactTitle = null)
+        /// exactTitle：只認標題正好是它的視窗（別隻桌寵的聊天視窗），找不到就算沒找到，不退而求其次。
+        /// others：別的工作階段的專案資料夾名，標題裡沒有 project 時，避開寫著這些名字的視窗（見 Pick）</summary>
+        public static bool Focus(int host, string hostExe, string project, string exactTitle = null, IEnumerable<string> others = null)
         {
             if (host <= 0) return false;
             var procs = Processes();
             if (!procs.TryGetValue(host, out var p)) return false;
             if (!string.IsNullOrEmpty(hostExe) && !string.Equals(p.exe, hostExe, StringComparison.OrdinalIgnoreCase)) return false;
             var wins = TopWindows().Where(w => w.Pid == host).ToList();
-            var h = exactTitle != null ? wins.FirstOrDefault(w => w.Title == exactTitle).Handle : Pick(wins, project);
+            var h = exactTitle != null ? wins.FirstOrDefault(w => w.Title == exactTitle).Handle : Pick(wins, project, others);
             if (h == IntPtr.Zero) return false;
             if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
             if (!SetForegroundWindow(h) || GetForegroundWindow() != h)
@@ -69,13 +70,20 @@ namespace Claudia
             return true;
         }
 
-        /// <summary>幾個視窗裡挑一個：標題裡有專案資料夾名的優先，其次最上面那個（清單按 Z 順序，上面的在前）</summary>
-        public static IntPtr Pick(IList<Win> wins, string project)
+        /// <summary>幾個視窗裡挑一個：標題裡有專案資料夾名的優先；都沒有時（VS Code 開多根工作區，標題寫的是工作區名），
+        /// 挑最上面那個標題裡沒寫著別的工作階段專案名的，不然會切到別的專案的視窗（DeskShardling 550eb55）；
+        /// 每個都被認走了才退回最上面那個（清單按 Z 順序，上面的在前）</summary>
+        public static IntPtr Pick(IList<Win> wins, string project, IEnumerable<string> others = null)
         {
             if (wins.Count == 0) return IntPtr.Zero;
-            if (!string.IsNullOrEmpty(project))
-                foreach (var w in wins)
-                    if (w.Title.IndexOf(project, StringComparison.OrdinalIgnoreCase) >= 0) return w.Handle;
+            bool Names(Win w, string name) => w.Title.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0;
+            if (string.IsNullOrEmpty(project)) return wins[0].Handle;
+            foreach (var w in wins)
+                if (Names(w, project)) return w.Handle;
+            var claimed = (others ?? Enumerable.Empty<string>())
+                .Where(o => !string.IsNullOrEmpty(o) && !string.Equals(o, project, StringComparison.OrdinalIgnoreCase)).ToList();
+            foreach (var w in wins)
+                if (w.Title.Length > 0 && !claimed.Any(o => Names(w, o))) return w.Handle;
             return wins[0].Handle;
         }
 
