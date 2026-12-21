@@ -13,11 +13,11 @@ namespace Claudia
         //   normal 不置頂：普通視窗的層級，誰都能蓋住她
         // 不定時去查：把自己登記成 AppBar，有程式全螢幕開啟 / 關閉時系統發 ABN_FULLSCREENAPP 過來（工作列就是這麼知道的），
         // 再用 SHQueryUserNotificationState 看是不是獨佔全螢幕 / 演示模式（系統決定要不要彈通知也看它）。
-        // 前景視窗換了（Pet.Follow 的前景掛鉤）也重排一次：被別的置頂視窗擠下去時由它釘回來，替掉原來每 5 秒一次的 KeepOnTop（登記全螢幕通知失敗時才退回每 5 秒查一次，見 DesktopPlace）。
-        static string DeskLayer => Store.App.TryGetValue("deskLayer", out var v) && v is string s &&   // 所有桌寵共用（2026-11-27）
+        // 前景視窗換了（Pet.Desktop 的前景掛鉤）也重排一次：被別的置頂視窗擠下去時由它釘回來，替掉原來每 5 秒一次的 KeepOnTop（登記全螢幕通知失敗時才退回每 5 秒查一次，見 DesktopPlace）。
+        static string DeskLayer => Store.App.TryGetValue("deskLayer", out var v) && v is string s &&
             (s == "top" || s == "yield" || s == "normal") ? s : "yield";
         /// <summary>滑鼠穿透（settings 的 clickThrough，預設關）：整個人點不到，點選落到後面的視窗；只能從系統匣選單 / 設定頁關</summary>
-        static bool ClickThrough => Store.AppOn("clickThrough");   // 所有桌寵一起開關（共用設定，2026-11-27）
+        static bool ClickThrough => Store.AppOn("clickThrough");
 
         uint appBarMsg;
         bool appBarOn, yielding;
@@ -72,7 +72,7 @@ namespace Claudia
         /// <summary>桌面模式下按三檔擺層級。全螢幕通知、前景視窗換了、剛擺到桌面上、從隱藏出來、改設定時調；不定時</summary>
         void UpdateDeskLayer()
         {
-            if (!desktopMode || concealed || hwnd == IntPtr.Zero) return;
+            if (concealed || hwnd == IntPtr.Zero) return;
             var yieldNow = ShouldYield();
             if (yieldNow != yielding) Store.Log(yieldNow ? $"有全螢幕視窗（{FullscreenNative.Describe(FullscreenNative.GetForegroundWindow())}，系統狀態 {FullscreenNative.State()}）：讓開" : "全螢幕結束：回到最上面");
             yielding = yieldNow;
@@ -84,7 +84,7 @@ namespace Claudia
         {
             if (!(value is string s) || (s != "top" && s != "yield" && s != "normal")) return;
             Store.Log("桌面上的層級：" + (s == "top" ? "始終在最上面" : s == "yield" ? "全螢幕時讓開" : "不置頂"));
-            SetApp("deskLayer", s);   // 大家一起換
+            SetApp("deskLayer", s);
         }
 
         void SetClickThrough(bool on)
@@ -93,13 +93,22 @@ namespace Claudia
             SetApp("clickThrough", on);
         }
 
-        /// <summary>改一項共用設定：交給負責人（只有它寫 app.json，寫完叫大家重讀，自己也在裡面）</summary>
+        /// <summary>改一項程式層級的設定（app.json），存好了照著來；存不進去在設定頁底部說原因</summary>
         void SetApp(string key, object value)
         {
             var text = value is bool b ? (b ? "true" : "false") : value as string ?? "";
-            if (hub != null) { hub.Request("appSet", null, key, text); return; }
-            if (Store.SetApp(key, text, out var error)) HubAppChanged();
-            else HubNotice(error);
+            if (Store.SetApp(key, text, out var error)) AppChanged();
+            else { settings?.Notice(error); PushSettings(); }
+        }
+        /// <summary>程式層級的設定（快速鍵、通知、滑鼠穿透、層級、天氣）重讀一遍、照著來</summary>
+        void AppChanged()
+        {
+            Store.LoadApp();
+            if (Host != null) Host.ForcePassThrough = concealed || ClickThrough;
+            UpdateDeskLayer();
+            RegisterHideHotKey();
+            PushWeather();
+            PushSettings();
         }
     }
 

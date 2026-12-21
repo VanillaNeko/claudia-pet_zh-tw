@@ -34,18 +34,9 @@ namespace Claudia
             // 藏著時滑鼠穿過整個視窗：不透明度 0 也照樣接滑鼠（Windows 看的是每個畫素自己的透明度，見 ConcealStyle），
             // DirectHost 平時又按滑鼠位置切穿透，所以交給它一直穿著
             Host.ForcePassThrough = c || ClickThrough;   // 開著滑鼠穿透時露出來也照樣穿（Pet.Fullscreen）
-            if (!c) UpdateDeskLayer();   // 桌面模式：出來後馬上按層級設定擺好
-            UpdateFollowMark();   // 藏起來就不算排在 Claude 上面那一組裡了
+            if (!c) UpdateDeskLayer();   // 出來後馬上按層級設定擺好
             UpdatePageHidden();
         }
-        void UpdatePageHidden() => Js($"setPageHidden({(concealed || sessionLocked || !shownInClaude ? "true" : "false")})");
-
-        // 跟著 Claude 時層級由 PlaceAbove 排、不能置頂；桌面模式的層級見 Pet.Fullscreen 的 UpdateDeskLayer
-        void ApplyLayer()
-        {
-            if (desktopMode || hwnd == IntPtr.Zero) return;
-            if ((Native.GetWindowLong(hwnd, Native.GWL_EXSTYLE) & 0x8 /* WS_EX_TOPMOST */) != 0)
-                Native.SetWindowPos(hwnd, Native.HWND_NOTOPMOST, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
-        }
+        void UpdatePageHidden() => Js($"setPageHidden({(concealed || sessionLocked || !placed ? "true" : "false")})");
     }
 }

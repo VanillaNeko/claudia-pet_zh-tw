@@ -9,7 +9,7 @@ namespace Claudia
     sealed partial class Pet
     {
         // ---------------- 設定頁（settings.html）的狀態和指令 ----------------
-        // 接入（Claude Code 外掛、桌面端 MCP）由 Claudia 自己寫配置，見 Pet.Claude.cs。
+        // 接入 Claude Code 外掛由 Claudia 自己寫配置，見 Pet.Claude.cs。
 
         public Dictionary<string, object> SettingsState()
         {
@@ -22,15 +22,13 @@ namespace Claudia
                 ["notifyResults"] = Store.AppOn("notifyResults"), ["notifyWaiting"] = Store.AppOn("notifyWaiting"), ["notifyBackgroundOnly"] = Store.AppOn("notifyBackgroundOnly"), ["activityBubble"] = Store.AppOn("activityBubble"), ["activityFull"] = Store.AppOn("activityFull"), ["weather"] = Store.AppOn("weather"), ["weatherShow"] = Store.AppOn("weatherShow"), ["weatherPlace"] = WeatherPlaceState(),
                 ["physicsEnabled"] = PhysicsEnabled, ["ceilingBounce"] = CeilingBounce,
                 ["physics"] = PhysicsRanges.ToDictionary(k => k.Key, k => PhysicsValue(k.Key)), ["physicsRanges"] = PhysicsRangesForPage(),
-                ["hideHotkey"] = HideHotkey, ["hotkeyFailed"] = hotkeyFailed && isLeader,
+                ["hideHotkey"] = HideHotkey, ["hotkeyFailed"] = hotkeyFailed,
                 ["hotkeys"] = new[] { new Dictionary<string, object> { ["id"] = "off", ["label"] = "不用快速鍵" } }
                     .Concat(HotkeyChoices.Select(h => new Dictionary<string, object> { ["id"] = h.id, ["label"] = h.label })).ToList(),
                 ["integrations"] = ClaudeIntegrations(),
-                ["runMode"] = Store.Standalone ? "standalone" : "claude",
-                ["pets"] = PetList(), ["maxPets"] = Store.MaxPets,
                 ["deskLayer"] = DeskLayer,
-                ["clickThrough"] = ClickThrough,   // 所有桌寵共用
-                ["checkUpdates"] = Store.AppOn("checkUpdates"), ["update"] = UpdateCheck.ForPage(isLeader && updateChecking),   // 檢查更新（UpdateCheck.cs）
+                ["clickThrough"] = ClickThrough,
+                ["checkUpdates"] = Store.AppOn("checkUpdates"), ["update"] = UpdateCheck.ForPage(updateChecking),   // 檢查更新（UpdateCheck.cs）
             };
         }
 
@@ -46,7 +44,7 @@ namespace Claudia
                     switch (key)
                     {
                         case "clickBounce": case "tumbleActions": case "idleEnabled": case "idleFrequency": SetBehavior(key, value); break;
-                        case "notifyResults": case "notifyWaiting": case "notifyBackgroundOnly": case "checkUpdates": case "activityBubble": case "activityFull": case "weather": case "weatherShow":   // 共用設定
+                        case "notifyResults": case "notifyWaiting": case "notifyBackgroundOnly": case "checkUpdates": case "activityBubble": case "activityFull": case "weather": case "weatherShow":   // 程式層級的設定（app.json）
                             if (value is bool) SetApp(key, value); break;
                         case "physicsEnabled": case "ceilingBounce":
                         case "throwPower": case "gravity": case "restitution": case "groundFriction": case "elasticity":
@@ -62,12 +60,9 @@ namespace Claudia
                             return;   // 同上；解鎖狀態這一頁自己已經改了
                         case "textLinked": Store.Settings["textLinked"] = !(value is bool lb) || lb; Store.SaveSettings(); ApplySizes(); break;
                         case "showQuota": Store.Settings["showQuota"] = on; Store.SaveSettings(); Js($"setShowQuota({(on ? "true" : "false")})"); ApplySizes(); break;   // 底欄可能跟著留 / 不留
-                        case "hideHotkey": if (value is string hk) SetApp("hideHotkey", hk); break;   // 共用設定：負責人重新註冊
+                        case "hideHotkey": if (value is string hk) SetApp("hideHotkey", hk); break;   // 存好了重新註冊
                         case "sysLoad": SetSysLoad(key, value); break;
-                        case "weatherPlace": wxSearch = null; SetApp("weatherPlace", value as string ?? ""); break;   // 共用設定：空字串改回按 IP 判斷
-                        case "runMode":   // 所有幾隻共用（Store.SetStandalone），別的那幾只一秒內跟上
-                            if (value is string rm && (rm == "claude" || rm == "standalone")) { Store.SetStandalone(rm == "standalone"); CheckRunMode(); }
-                            break;
+                        case "weatherPlace": wxSearch = null; SetApp("weatherPlace", value as string ?? ""); break;   // 空字串改回按 IP 判斷
                         case "deskLayer": SetDeskLayer(value); break;
                         case "clickThrough": if (value is bool) SetClickThrough(on); break;
                         case "aura":
@@ -81,7 +76,6 @@ namespace Claudia
                     foreach (var setting in PhysicsRanges) if (setting.Key != "elasticity") Store.Settings.Remove(setting.Key);
                     Store.Settings.Remove("physicsEnabled"); Store.Settings.Remove("ceilingBounce");
                     Store.SaveSettings(); break;
-                case "pet": HandlePetCommand(msg); break;
                 case "weatherSearch": SearchWeatherPlace(msg.TryGetValue("q", out var wq) ? (wq as string ?? "").Trim() : ""); break;
                 case "integrate":
                     if (msg.TryGetValue("target", out var t) && t is string target && msg.TryGetValue("action", out var a) && a is string action)
@@ -96,7 +90,7 @@ namespace Claudia
                         case "openDshPet": Open("https://github.com/PC2005-cloud/dsh-pet"); break;
                         case "openAboutmePets": Open("https://github.com/hunmer/aboutme-pets"); break;
                         case "openOpenMeteo": Open("https://open-meteo.com/"); break;
-                        case "checkUpdate": if (isLeader) CheckUpdateNow(); else hub?.Request("checkUpdate"); break;   // 現在檢查：負責人去問
+                        case "checkUpdate": CheckUpdateNow(); break;   // 現在檢查
                         case "openRelease":   // 下載頁：只開這個 repo 裡的地址
                             var page = UpdateCheck.Str(UpdateCheck.Load(), "url");
                             Open(UpdateCheck.Ours(page) ? page : UpdateCheck.ReleasesPage); break;

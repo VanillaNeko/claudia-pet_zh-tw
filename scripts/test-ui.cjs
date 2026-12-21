@@ -40,28 +40,18 @@ const root = path.resolve(__dirname, '..');
     await page.screenshot({ path: path.join(root, 'build/physics-settings.png'), fullPage: true });
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.screenshot({ path: path.join(root, 'build/physics-settings-dark.png'), fullPage: true });
-    // 2026-11-27 重排成 6 頁：額度並進外觀、日常並進互動；舊名字（記住的上次那頁）換到新位置
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs button')].map(b => b.dataset.tab)), ['look', 'physics', 'pets', 'claude', 'general', 'about']);
-    assert.deepEqual(await page.evaluate(() => ['quota', 'daily', 'nope'].map(t => { showTab(t); return document.querySelector('#tabs .on').dataset.tab })), ['look', 'physics', 'look']);
-    // 多開：每隻一格；「待在桌面上時」所有桌寵共用（2026-11-27），單獨一行放在名單外面，別的頁看不到它
-    await page.evaluate(s => { setState({ ...s, deskLayer: 'yield', pets: [{ id: 'main', index: 1, self: true, name: 'claudia', mode: 'claude' }, { id: 'p2', index: 2, name: '', mode: 'desktop' }], maxPets: 5 }); showTab('pets') }, state);
+    // 2026-11-27 重排：額度並進外觀、日常並進互動；2026-12-21 拿掉位置與多開。舊名字（記住的上次那頁）換到新位置
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs button')].map(b => b.dataset.tab)), ['look', 'physics', 'claude', 'general', 'about']);
+    assert.deepEqual(await page.evaluate(() => ['quota', 'daily', 'pets', 'nope'].map(t => { showTab(t); return document.querySelector('#tabs .on').dataset.tab })), ['look', 'physics', 'general', 'look']);
+    // 置頂三檔在通用頁，選中狀態跟著最新的
+    await page.evaluate(s => { setState({ ...s, deskLayer: 'yield' }); showTab('general') }, state);
     assert.equal(await page.locator('#deskLayer').isVisible(), true);
-    assert.equal(await page.evaluate(() => !!deskLayerSeg.closest('.pet-row')), false, 'desk layer is shared and must sit outside the pet rows');
-    // 重新整理好幾次（加一隻、送走兩隻）：列表要跟著變，共用的層級選中狀態跟著最新的（2026-11-27：第二次重新整理起整頁出錯、列表卡住）
-    const petRows = () => page.evaluate(() => [...document.querySelectorAll('#pets .pet-row')].map(r => r.dataset.pet))
-    const two = [{ id: 'main', index: 1, self: true, name: 'claudia', mode: 'claude' }, { id: 'p2', index: 2, name: '', mode: 'desktop' }]
-    await page.evaluate(([s, pets]) => setState({ ...s, deskLayer: 'yield', pets, maxPets: 5 }), [state, [...two, { id: 'p3', index: 3, name: '', mode: 'desktop', online: false }]])
-    assert.deepEqual(await petRows(), ['main', 'p2', 'p3'])
-    assert.ok((await page.locator('.pet-row[data-pet="p3"]').textContent()).includes('還在出來的路上'))
-    assert.equal(await page.locator('.pet-row[data-pet="p3"] .seg .on').textContent(), '桌面上', 'a pet added to the desktop shows the desktop before it reports in')
-    await page.evaluate(([s, pets]) => setState({ ...s, deskLayer: 'top', pets, maxPets: 5 }), [state, two.slice(0, 1)])
-    assert.deepEqual(await petRows(), ['main'])
+    await page.evaluate(s => setState({ ...s, deskLayer: 'top' }), state);
     assert.equal(await page.evaluate(() => deskLayerSeg.querySelector('.on')?.dataset.v), 'top', 'desk layer must follow later states')
-    await page.evaluate(s => setState({ ...s, pets: [{ id: 'p2', index: 1, self: true, name: '', mode: 'claude' }] }), state)
-    assert.deepEqual(await petRows(), ['p2'])
     await page.evaluate(() => showTab('look'));
     assert.equal(await page.locator('#deskLayer').isVisible(), false);
-    for (const tab of ['look','pets','claude','general']) {
+    assert.equal(await page.evaluate(() => !!document.getElementById('runMode') || !!document.getElementById('pets')), false, 'run mode and multi-pet are gone');
+    for (const tab of ['look','claude','general']) {
       await page.evaluate(tab => showTab(tab), tab);
       for (const width of [388,528]) {
         await page.setViewportSize({width,height:760});

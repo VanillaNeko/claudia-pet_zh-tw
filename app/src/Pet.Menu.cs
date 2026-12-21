@@ -38,21 +38,20 @@ namespace Claudia
             if (actions != null) menu.Items.Add(actions);
             menu.Items.Add(Item("今天的成績", SayDayStats));
             Sep();
-            // 待在哪（Claude 視窗裡 / 桌面上）、再來一隻、改名、送走都在設定的「位置與多開」頁裡一次管（2026-11-10 使用者定）
             menu.Items.Add(Item("設定…", () => OpenSettings()));
             menu.Items.Add(Item("回到預設位置", Recenter));
             menu.Items.Add(Item(HotkeyLabel != null ? $"暫時隱藏（{HotkeyLabel}）" : "暫時隱藏", () => SetUserHidden(true)));
-            // 滑鼠穿透所有桌寵一起開關：開了以後點不到她們、右鍵不出選單，要從系統匣圖示關
+            // 滑鼠穿透：開了以後點不到她、右鍵不出選單，要從系統匣圖示關
             menu.Items.Add(Item("滑鼠穿透（點選落到後面的視窗）", () => SetClickThrough(!ClickThrough), ClickThrough));
             Sep();
-            menu.Items.Add(Item("退出", QuitSelf));   // 只走這一隻（2026-11-27 使用者定：每隻平級，選單一樣）
+            menu.Items.Add(Item("退出", QuitByUser));
             SoftMenu.Apply(menu);
         }
 
         /// <summary>右鍵「今天的成績」：把各工作階段今天的統計加起來（DayStats），她用氣泡一句一句說</summary>
         void SayDayStats() => Js($"sayLines({Store.Json.Serialize(DayStats.Summary(Store.State, DateTime.Now))})");
 
-        /// <summary>系統匣（負責人才有）是整個程式的入口：管的是所有桌寵</summary>
+        /// <summary>系統匣選單：滑鼠穿透開著、點不到她時從這裡操作</summary>
         void FillTrayMenu(Forms.ContextMenuStrip menu)
         {
             menu.Items.Clear();
@@ -63,12 +62,12 @@ namespace Claudia
                 i.Click += (_, __) => { try { click(); } catch (Exception e) { Store.Log("系統匣選單出錯: " + e); } };
                 return i;
             }
-            menu.Items.Add(Item("叫她們出來", ShowAgain));
+            menu.Items.Add(Item("叫她出來", ShowAgain));
             menu.Items.Add(Item(HotkeyLabel != null ? $"暫時隱藏（{HotkeyLabel}）" : "暫時隱藏", () => SetUserHidden(true)));
             menu.Items.Add(Item("滑鼠穿透（點選落到後面的視窗）", () => SetClickThrough(!ClickThrough), ClickThrough));
             menu.Items.Add(Item("設定…", () => OpenSettings()));
             menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add(Item("全部退出", () => hub?.Request("quitAll")));
+            menu.Items.Add(Item("退出", QuitByUser));
             SoftMenu.Apply(menu);
         }
 

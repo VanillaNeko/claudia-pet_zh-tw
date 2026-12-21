@@ -604,7 +604,7 @@ function renderWeatherBadge() {
 setInterval(renderWeatherBadge, 60e3)   // 放久了變淡 / 收起來
 function weatherIs(kind, wx) { return kind === 'rain' ? !!wx.rain : kind === 'hot' ? wx.temp >= HOT_C : kind === 'cold' ? wx.temp <= COLD_C : false }
 // 天氣台詞（2026-12-12）：時段問候後接一句（下雨 / 熱 / 冷時，見 timeGreet）；下起雨、雨停了閒著時說一句，可能的話演撐傘或接雨滴。
-// {t} 換成取整的氣溫。多開時每隻各自說，晚 0–20 秒錯開
+// {t} 換成取整的氣溫。下起雨、雨停了的那句晚 0–20 秒再說
 let weatherNews = null
 const WEATHER_LINES = {
   wxRain: ['外面在下雨耶，出門記得帶傘', '下雨了，聽著雨聲寫程式也不錯', '雨天～我把傘準備好了'],
@@ -652,7 +652,7 @@ function idleWeight(a, d = new Date()) {
   return (a?.weight || 1) * (p && !unknown ? (whenOk(p, d) ? PREFER_IN : PREFER_OUT) : 1)
 }
 
-// ---- 自己走路：網頁定方向、速度、走多久，外殼逐幀平移視窗（不出 Claude 視窗），走完記下新位置 ----
+// ---- 自己走路：網頁定方向、速度、走多久，外殼逐幀平移視窗（不出所在顯示器的工作區），走完記下新位置 ----
 // 走路動畫都是「原地」畫的：起步動作演完（進入步伐迴圈 cycle）才開始挪視窗；奔跑只朝左，不做映象（不改原畫面）
 let walking = null, walkTimer = null   // walking：{ pose, dir, retried }
 // dir：指定方向（不指定就在這個動作能走的方向裡隨機）；retried：已經換過一次方向，再沒地方走就不再換

@@ -11,12 +11,11 @@ namespace Claudia
     sealed partial class Pet
     {
         // ---------------- 接入 Claude（設定頁「接入 Claude」） ----------------
-        // 兩項，Claudia 自己改配置，不跑任何指令碼；改之前先備份（<檔案>.bak-claudia-<時間>）：
-        //   plugin  Claude Code 外掛：把安裝目錄裡的 plugin 資料夾加進 ~/.claude/settings.json 的 env.CLAUDE_CODE_PLUGIN_DIRS
-        //           （多個目錄用分號隔開，別人的照留）。新開的 Code 工作階段生效：傳工作狀態和額度，工作階段開始時叫她出來
-        //   mcp     桌面端 MCP：在 claude_desktop_config.json 的 mcpServers 裡加 claudia-pet → claudia-pet.exe --mcp。
-        //           重開 Claude 生效：Claude 一開啟就把她叫出來，只用對話時也在
-        // 0.1.0 叫 Claudia：裝在 Programs\Claudia、MCP 配置項叫 claudia。接入 / 撤銷時把這兩個舊條目一起清掉
+        // Claude Code 外掛：把安裝目錄裡的 plugin 資料夾加進 ~/.claude/settings.json 的 env.CLAUDE_CODE_PLUGIN_DIRS
+        // （多個目錄用分號隔開，別人的照留）。Claudia 自己改配置，不跑任何指令碼；改之前先備份（<檔案>.bak-claudia-<時間>）。
+        // 新開的 Code 工作階段生效：傳工作狀態和額度，工作階段開始時叫她出來。
+        // 桌面端 MCP（claude_desktop_config.json 的 mcpServers 裡的 claudia-pet → claudia-pet.exe --mcp）2026-12-21 拿掉了：
+        // 以前接入過的，啟動時撤掉（RemoveMcp）。0.1.0 叫 Claudia：裝在 Programs\Claudia、MCP 配置項叫 claudia，一起清掉
         static string PluginDir => Path.Combine(Store.Install, "plugin");
         static string OldPluginDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Claudia", "plugin");
         const string OldMcpKey = "claudia";
@@ -54,10 +53,9 @@ namespace Claudia
         static bool McpInstalled()
         {
             var cfg = Store.ReadJson(DesktopConfig);
-            return cfg != null && cfg.TryGetValue("mcpServers", out var m) && m is Dictionary<string, object> servers && servers.ContainsKey(Store.AppName);
+            return cfg != null && cfg.TryGetValue("mcpServers", out var m) && m is Dictionary<string, object> servers
+                && (servers.ContainsKey(Store.AppName) || servers.ContainsKey(OldMcpKey));
         }
-        /// <summary>接入過 Claude 沒有（外掛或桌面端 MCP 任一個）：第一次執行選執行方式時用</summary>
-        public static bool ClaudeConnected() => PluginInstalled() || McpInstalled();
 
         static string SeenText()
         {
@@ -74,14 +72,11 @@ namespace Claudia
         List<Dictionary<string, object>> ClaudeIntegrations()
         {
             var plugin = PluginInstalled();
-            var mcp = McpInstalled();
             return new List<Dictionary<string, object>>
             {
                 new Dictionary<string, object> { ["id"] = "plugin", ["label"] = "Claude Code 外掛", ["installed"] = plugin,
                     ["note"] = "Code 工作階段的工作狀態和額度；工作階段開始時叫她出來。新開的工作階段生效",
                     ["detail"] = plugin ? SeenText() : null },
-                new Dictionary<string, object> { ["id"] = "mcp", ["label"] = "Claude 桌面端（MCP）", ["installed"] = mcp,
-                    ["note"] = "Claude 一開啟就叫她出來，只用對話時也在（對話裡沒有工作狀態）。重開 Claude 生效" },
             };
         }
 
@@ -91,7 +86,6 @@ namespace Claudia
             try
             {
                 if (target == "plugin") message = SetPlugin(install);
-                else if (target == "mcp") message = SetMcp(install);
                 else return;
             }
             catch (Exception e) { message = "沒有完成：" + e.Message; Store.Log($"接入 {target} 失敗: {e}"); }
@@ -119,21 +113,19 @@ namespace Claudia
                 + $"\n\n改了：{file}" + (backup != null ? $"\n備份：{backup}" : "");
         }
 
-        internal static string SetMcp(bool install)
+        /// <summary>撤掉以前接入的桌面端 MCP（啟動時、解除安裝時）。沒接入過什麼都不改，返回 null</summary>
+        internal static string RemoveMcp()
         {
+            if (!McpInstalled()) return null;
             var file = DesktopConfig;
             var cfg = Store.ReadJson(file);
-            if (cfg == null && File.Exists(file)) throw new InvalidDataException("讀不懂 " + file + "，這次沒有改。");
-            cfg = cfg ?? new Dictionary<string, object>();
-            if (!(cfg.TryGetValue("mcpServers", out var m) && m is Dictionary<string, object> servers)) cfg["mcpServers"] = servers = new Dictionary<string, object>();
+            if (!(cfg?.TryGetValue("mcpServers", out var m) == true && m is Dictionary<string, object> servers)) return null;
             servers.Remove(OldMcpKey);
-            if (install) servers[Store.AppName] = new Dictionary<string, object> { ["command"] = Process.GetCurrentProcess().MainModule.FileName, ["args"] = new[] { "--mcp" } };
-            else servers.Remove(Store.AppName);
+            servers.Remove(Store.AppName);
             if (servers.Count == 0) cfg.Remove("mcpServers");
             var backup = Backup(file);
             Store.WriteJson(file, cfg);
-            return (install ? "已接入 Claude 桌面端。完全退出 Claude 再開啟後生效。" : "已撤銷 Claude 桌面端的接入。重開 Claude 後生效。")
-                + $"\n\n改了：{file}" + (backup != null ? $"\n備份：{backup}" : "");
+            return $"已撤掉 Claude 桌面端的 MCP 接入（這個功能拿掉了）。改了：{file}" + (backup != null ? $"，備份：{backup}" : "");
         }
 
         /// <summary>改之前留一份：&lt;檔案&gt;.bak-claudia-時間；只留最近 3 份</summary>

@@ -12,14 +12,22 @@ namespace Claudia
         readonly TaskNoticePolicy taskNotices = new TaskNoticePolicy(NoticeNow);
         void TaskNotice(string id, string kind, double timestamp)
         {
-            if (!isLeader) return;   // 只從負責人這裡彈（系統匣也在它那兒）
             var enabled = Store.AppOn(kind == "waiting" ? "notifyWaiting" : "notifyResults");
             if (!taskNotices.Accept(id, kind, timestamp, NoticeNow, enabled,
-                claudePids.Contains(Native.ForegroundPid()), Store.AppOn("notifyBackgroundOnly"))) return;
+                SessionHostInFront(), Store.AppOn("notifyBackgroundOnly"))) return;
             var title = kind == "waiting" ? "Claude 需要你確認" : kind == "error" ? "Claude 任務出錯" : "Claude 任務已完成";
             var text = kind == "waiting" ? "有授權申請或問題等待你處理，回到 Claude 看一下吧。" :
                 kind == "error" ? "這一輪未能正常完成，請回到 Claude 檢視。" : "這一輪工作已結束，可以回到 Claude 檢視結果。";
             tray?.ShowBalloonTip(6000, title, text, kind == "error" ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
+        }
+        /// <summary>前景是不是哪個 Claude Code 工作階段所在的視窗（VS Code、終端機、Claude 桌面端……；外掛記下的 host 程序編號）</summary>
+        bool SessionHostInFront()
+        {
+            var front = Native.ForegroundPid();
+            if (front == 0) return false;
+            foreach (var s in sessionBook.Values)
+                try { if (s.TryGetValue("host", out var h) && h != null && Convert.ToUInt32(h) == front) return true; } catch { }
+            return false;
         }
         void NoticeFromState(Dictionary<string, object> state)
         {
@@ -38,10 +46,10 @@ namespace Claudia
                     var fi = new FileInfo(file);
                     if (fi.Length > 100000 || (DateTime.UtcNow - fi.LastWriteTimeUtc).TotalMinutes > 2) continue;
                     var key = "notice:" + file; var stamp = fi.LastWriteTimeUtc.Ticks + ":" + fi.Length;
-                    if (leaderStamps.TryGetValue(key, out var previous) && previous == stamp) continue;
+                    if (scanStamps.TryGetValue(key, out var previous) && previous == stamp) continue;
                     var data = Store.ReadJson(file);
                     if (data == null || !data.TryGetValue("events", out var raw) || !(raw is object[] events)) continue;
-                    leaderStamps[key] = stamp;
+                    scanStamps[key] = stamp;
                     foreach (var value in events.OfType<Dictionary<string, object>>()) {
                         if (value.TryGetValue("id", out var id) && value.TryGetValue("kind", out var kind) && value.TryGetValue("ts", out var ts))
                             TaskNotice(id as string, kind as string, Convert.ToDouble(ts));

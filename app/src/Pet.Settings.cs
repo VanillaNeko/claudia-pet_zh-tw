@@ -119,7 +119,7 @@ namespace Claudia
             var (x, y) = PlaceWindow(old, w, h, shownFootPx >= 0 ? shownFootPx : footPx, footPx, anchor);
             shownFootPx = footPx;
             Native.MoveTo(hwnd, x, y);
-            SavePosition();   // 會把她夾回 Claude 視窗裡，並記下新的相對位置
+            SavePosition();   // 夾回工作區裡，記下新位置
         }
 
         /// <summary>人物大小 / 文字大小變了：交給網頁算畫布（規則在 app/web/text-size.js），按回來的尺寸設視窗。

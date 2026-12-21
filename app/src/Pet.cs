@@ -20,7 +20,7 @@ using Forms = System.Windows.Forms;
 namespace Claudia
 {
     /// <summary>
-    /// 桌寵本體：透明、不搶焦點的視窗承載 web/index.html，跟隨 Claude 主視窗。
+    /// 桌寵本體：透明、不搶焦點的視窗承載 web/index.html，待在桌面上。
     /// 讀取 Claude 外掛的狀態與額度，管理互動、系統匣、通知及設定。
     /// 視窗是 DirectHost（2026-11-22 照 CrossPet 換的）：網頁由系統直接合成，逐畫素半透明（柔和邊緣、光暈），
     /// 換屏換縮放跟著走，畫面也不經介面執行緒。以前的 WPF 透明視窗 + WebView2CompositionControl 為什麼換掉，見 DirectHost.cs
@@ -55,13 +55,7 @@ namespace Claudia
         // ---------------- 啟動 ----------------
         public void Start()
         {
-            if (LeaderLock != null) Store.SyncResources();   // 啟動時就是負責人：素材由它同步
-            // 先看一眼 Claude 在不在：獨立執行時 Claude 沒開就從桌面上開始，開著就直接進視窗，不先在桌面上閃一下
-            claudePids = FollowNative.ClaudeAppPids();
-            claudeHwnd = claudePids.Count > 0 ? FollowNative.FindClaudeMain(claudePids) : IntPtr.Zero;
-            wasStandalone = Store.Standalone;
-            desktopMode = WantDesktop();
-            Store.Log($"執行方式：{(wasStandalone ? "獨立執行" : "跟著 Claude")}，{(desktopMode ? "待在桌面上" : "待在 Claude 視窗裡")}");
+            Store.SyncResources();
             current = Store.Settings.TryGetValue("character", out var c) && c is string s ? s : "claude";
 
             // 不留底欄時畫布一開始就矮一截（同 text-size.js），還原位置時才不會先按舊高度夾回螢幕裡
@@ -69,19 +63,19 @@ namespace Claudia
             // 先放螢幕外，拿到視窗控制代碼後按畫素擺到儲存的位置（大小在 HandleCreated 裡按當時所在螢幕的縮放重設）
             Host = new DirectHost(Store.AppName, (int)Math.Round(pageW * Scale), (int)Math.Round(pageH * Scale));
             web = Host.Web;
-            Host.MessageHook = HotKeyHook;   // 快速鍵只有負責人註冊（RegisterHideHotKey），別的幾隻收不到 WM_HOTKEY
+            Host.MessageHook = HotKeyHook;   // 隱藏快速鍵（RegisterHideHotKey）
             Host.RawMessage += AppBarMessage;   // 全螢幕開啟 / 關閉的通知（Pet.Fullscreen）
             Host.HandleCreated += (_, __) =>
             {
                 hwnd = Host.Handle;
                 ResizeHost(Scale);
-                RestorePosition();
+                PlaceOnDesktop();
                 RegisterHideHotKey();
                 RegisterAppBar();   // 全螢幕開啟 / 關閉時系統來通知（Pet.Fullscreen）
                 Host.ForcePassThrough = ClickThrough;
             };
             // 拖曳 / 按一下 / 右鍵：網頁收到滑鼠後交給外殼（pointer 訊息，見 Pet.Mouse.cs 的 HandlePointer）；
-            // 滑鼠只在桌寵本體、氣泡、名牌、額度上才接（hitRects，見 UpdateHitRects），視窗其餘地方穿過去，點選直接落到後面的視窗
+            // 滑鼠只在桌寵本體、氣泡、額度上才接（hitRects，見 UpdateHitRects），視窗其餘地方穿過去，點選直接落到後面的視窗
             // 換了系統縮放（改了縮放、拖到縮放不同的另一塊螢幕）：視窗按新縮放重設物理畫素大小，腳底不動。網頁控制元件自己跟著縮放走，不用再逼它對齊
             Host.DpiScaleChanged += (_, __) => ui.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
             {
@@ -94,13 +88,11 @@ namespace Claudia
             Host.Load += async (_, __) => await InitWeb();
             Host.Show();
 
-            // 負責人（系統匣、快速鍵、通知、多開名單都歸它，見 PetHub.cs）：啟動時搶到了鎖就當，不然連上它
-            if (LeaderLock != null) BecomeLeader();
-            else { hub = new PetHubClient(this); hub.Start(); }
-
+            SetupTray();
+            WatchShowSignal();
             Every(TimeSpan.FromMilliseconds(300), Poll);
             StartSysLoad();
-            StartFollow();
+            StartDesktop();
             StartBackWatch();
             // 鎖定螢幕時動畫全停（看不見還在畫，白白耗電）
             SystemEvents.SessionSwitch += (_, e) =>
@@ -158,7 +150,7 @@ namespace Claudia
                     ApplySizes(anchor: Anchor.Corner);   // 解鎖過文字大小的：按畫布重設視窗，左上角不動（鎖著的尺寸不變）
                     stamps.Clear();
                     Poll();
-                    // 網頁重新載入了：工作階段狀態重放一遍（負責人自己掃的、別的幾隻收到的都在 sessionBook 裡）
+                    // 網頁重新載入了：工作階段狀態重放一遍
                     if (sessionBook.Count > 0) Js($"setSessionStates('claude', {Store.Json.Serialize(sessionBook.Values)})");
                 };
                 // 立繪載入失敗時網頁發訊息過來：記進記錄檔（每次啟動最多 5 條），便於定位載入問題
@@ -233,32 +225,15 @@ namespace Claudia
             core.NewWindowRequested += (_, a) => a.Handled = true;
         }
 
-        List<(string id, string name)> characters = new List<(string id, string name)>();   // 當前素材清單中的角色
         Dictionary<string, object> manifest;
         /// <summary>掃一遍角色目錄（素材、character.json），整份交給網頁的清單也跟著換</summary>
         public void LoadCharacters()
         {
             manifest = Store.Manifest();
-            ApplyManifest();
-        }
-        void ApplyManifest()
-        {
             ManifestJson = Store.Json.Serialize(manifest);
             var chars = (Dictionary<string, object>)manifest["characters"];
-            characters = chars
-                              .Select(kv => (kv.Key, (kv.Value as Dictionary<string, object>)?["name"] as string ?? kv.Key)).ToList();
-            if (!characters.Any(c => c.id == current)) current = characters.FirstOrDefault().id ?? "claude";
+            if (!chars.ContainsKey(current ?? "")) current = chars.Keys.FirstOrDefault() ?? "claude";
         }
-        /// <summary>改了名字：只換清單裡這一個名字，不重掃素材（2026-11-27）</summary>
-        void RefreshCharacterName(string cid)
-        {
-            if (!(manifest?["characters"] is Dictionary<string, object> chars) || !chars.TryGetValue(cid, out var v) || !(v is Dictionary<string, object> info))
-            { LoadCharacters(); return; }
-            info["name"] = Store.Names.TryGetValue(cid, out var n) && n is string s && s.Trim() != "" ? s.Trim()
-                : info.TryGetValue("defaultName", out var d) && d is string ds ? ds : cid;
-            ApplyManifest();
-        }
-        List<(string id, string name)> Characters() => characters;
 
     }
 }

@@ -76,13 +76,6 @@ input[type=range] { width: 150px; accent-color: var(--accent); }
 .wx-results small { color: var(--muted); font-size: 11.5px; }
 input[type=checkbox] { accent-color: var(--accent); }
 .physics-row .ctl { width: 238px; }
-.pet-row { display: block; }   /* 每隻一格：標題一行，下面「名字 / 待在 / 在桌面上時」各一行，左邊小標籤對齊 */
-.pet-head { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-.pet-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-top: 7px; }
-.pet-line .k { width: 72px; flex-shrink: 0; color: var(--muted); font-size: 12px; }
-.pet-line input[type=text] { width: 140px; }
-.pet-line .push { margin-left: auto; }
-.pet-other { color: var(--muted); font-size: 11.5px; font-weight: normal; }
 .physics-row input[type=range] { flex: 1; min-width: 70px; width: auto; }
 .physics-row .val { width: 58px; }
 input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -101,7 +94,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 <div class="sub" id="version"></div>
 
 <nav class="tabs" id="tabs">
-  <button data-tab="look">外觀</button><button data-tab="physics">互動</button><button data-tab="pets">位置與多開</button><button data-tab="claude">接入 Claude</button><button data-tab="general">通用</button><button data-tab="about">關於</button>
+  <button data-tab="look">外觀</button><button data-tab="physics">互動</button><button data-tab="claude">接入 Claude</button><button data-tab="general">通用</button><button data-tab="about">關於</button>
 </nav>
 
 <div class="card" data-tab="look">
@@ -116,7 +109,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
     <div class="ctl"><label class="switch"><input type="checkbox" data-key="showQuota" aria-label="額度"><span></span></label></div></div>
   <div class="item hidden" data-only="sysLoad"><div class="label">電腦負載<small>額度下面兩行：CPU / 記憶體使用量，系統碟 I/O 忙碌程度 / 網路速度；90% 以上變紅</small></div>
     <div class="ctl"><label class="switch"><input type="checkbox" data-key="sysLoad" aria-label="電腦負載"><span></span></label></div></div>
-  <div class="item hidden" data-only="weatherShow"><div class="label">頭上顯示天氣（所有桌寵一起）<small>頭的右上角一個小貼紙：天氣圖示和氣溫，超過 3 小時沒更新會變淡。會連網，和「互動 → 跟著天氣」用同一份天氣</small></div>
+  <div class="item hidden" data-only="weatherShow"><div class="label">頭上顯示天氣<small>頭的右上角一個小貼紙：天氣圖示和氣溫，超過 3 小時沒更新會變淡。會連網，和「互動 → 跟著天氣」用同一份天氣</small></div>
     <div class="ctl"><label class="switch"><input type="checkbox" data-key="weatherShow" aria-label="頭上顯示天氣"><span></span></label></div></div>
   <div class="item"><div class="label">背景光暈<small>「自動」在深色模式下不顯示</small></div>
     <div class="ctl"><div class="seg" id="aura"><button data-v="auto">自動</button><button data-v="on">始終顯示</button><button data-v="off">關閉</button></div></div></div>
@@ -142,45 +135,33 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
   <h2>閒著時</h2>
   <div class="item"><div class="label">隨機小動作<small>不會打斷工作、拖曳或手動點播</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="idleEnabled" aria-label="隨機小動作"><span></span></label></div></div>
   <div class="item"><div class="label">活躍程度<small>大約每 90 / 45 / 20 秒一次</small></div><div class="ctl"><div class="seg" id="idleFrequency"><button data-v="quiet">安靜</button><button data-v="normal">標準</button><button data-v="lively">活潑</button></div></div></div>
-  <div class="item hidden" data-only="weather"><div class="label">跟著天氣（所有桌寵一起）<small>下雨才撐傘、接雨滴，熱天多搖扇、吃刨冰，冷天多抱暖手爐。會連網：一小時最多一次，按 IP 查大概位置（geojs.io），再查那裡的天氣（Open-Meteo）；關著時照月份</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="weather" aria-label="跟著天氣"><span></span></label></div></div>
-  <div class="item stack hidden" data-only="weatherPlace"><div class="label">天氣的位置（所有桌寵一起）<small id="wxPlaceNote"></small></div>
+  <div class="item hidden" data-only="weather"><div class="label">跟著天氣<small>下雨才撐傘、接雨滴，熱天多搖扇、吃刨冰，冷天多抱暖手爐。會連網：一小時最多一次，按 IP 查大概位置（geojs.io），再查那裡的天氣（Open-Meteo）；關著時照月份</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="weather" aria-label="跟著天氣"><span></span></label></div></div>
+  <div class="item stack hidden" data-only="weatherPlace"><div class="label">天氣的位置<small id="wxPlaceNote"></small></div>
     <div class="ctl name-ctl"><input type="text" id="wxPlaceQ" maxlength="60" placeholder="城市名，或 25.03, 121.56" autocomplete="off" aria-label="城市名或座標"><button id="wxPlaceFind">搜尋</button><button id="wxPlaceAuto">用 IP 判斷</button></div></div>
   <div class="wx-results hidden" id="wxPlaceResults"></div>
 </div>
 
-<div class="card" data-tab="pets">
-  <div id="pets"></div>
-  <div class="item"><div class="label">再來一隻<small id="petsNote"></small></div>
-    <div class="ctl"><button data-add-pet="claude">放在 Claude 視窗裡</button><button data-add-pet="desktop">放在桌面上</button></div></div>
-</div>
-<div class="card" data-tab="pets">
-  <div class="item hidden" data-only="deskLayer"><div class="label">待在桌面上時<small>所有桌寵一起；有東西全螢幕（影片、放映、遊戲）時讓開，退出全螢幕後回來</small></div>
-    <div class="ctl"><div class="seg" id="deskLayer"><button data-v="top">始終最上面</button><button data-v="yield">全螢幕時讓開</button><button data-v="normal">不置頂</button></div></div></div>
-</div>
-<div class="card" data-tab="pets">
-  <div class="item"><div class="label">說明<small>每隻都一樣：名字、大小、待在哪、閒著做什麼各管各的，右鍵哪隻開啟的就是哪隻的設定；選單裡的「退出」只走那一隻，系統匣的「全部退出」大家一起走、下次一起回來。快速鍵、系統通知、滑鼠穿透和「待在桌面上時」所有桌寵共用。</small></div></div>
-</div>
 <div class="card" data-tab="claude">
   <h2>接入</h2>
   <div id="integrations"></div>
 </div>
 <div class="card" data-tab="claude">
-  <div class="item"><div class="label">執行方式<small id="runNote"></small></div>
-    <div class="ctl"><div class="seg" id="runMode"><button data-v="claude">跟著 Claude</button><button data-v="standalone">獨立執行</button></div></div></div>
-  <div class="item hidden" data-only="activityBubble"><div class="label">氣泡顯示 Claude 在做什麼（所有桌寵一起）<small>Claude Code 工作時，氣泡裡說一句「讀 Pet.cs」「改 index.html」或指令的說明；只寫檔名、網站主機名、指令說明或程式名。改了約 5 秒內生效</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="activityBubble" aria-label="氣泡顯示 Claude 在做什麼"><span></span></label></div></div>
+  <div class="item hidden" data-only="activityBubble"><div class="label">氣泡顯示 Claude 在做什麼<small>Claude Code 工作時，氣泡裡說一句「讀 Pet.cs」「改 index.html」或指令的說明；只寫檔名、網站主機名、指令說明或程式名。改了約 5 秒內生效</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="activityBubble" aria-label="氣泡顯示 Claude 在做什麼"><span></span></label></div></div>
   <div class="item hidden" data-only="activityFull"><div class="label">顯示完整內容<small>要先開上面那項。再加上指令參數、搜尋的關鍵字，和 Claude 呼叫工具前說的話；像密碼、token 的字串會換成 ***，但不保證都認得出來，分享畫面前建議關掉</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="activityFull" aria-label="氣泡顯示完整內容"><span></span></label></div></div>
 </div>
 <div class="card" data-tab="claude">
-  <h2>系統通知 · 所有桌寵共用</h2>
+  <h2>系統通知</h2>
   <div class="item"><div class="label">任務完成或出錯<small>Claude Code 一輪幹完時；中斷不提醒</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="notifyResults" aria-label="任務完成或出錯通知"><span></span></label></div></div>
   <div class="item"><div class="label">等你授權或回答</div><div class="ctl"><label class="switch"><input type="checkbox" data-key="notifyWaiting" aria-label="等待授權或回答通知"><span></span></label></div></div>
-  <div class="item"><div class="label">只在 Claude 不在前景時<small>正用著 Claude 時不打擾；系統勿擾也會擋住通知</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="notifyBackgroundOnly" aria-label="僅在背景通知"><span></span></label></div></div>
+  <div class="item"><div class="label">只在工作階段的視窗不在前景時<small>正看著那個工作階段的視窗（VS Code、終端機……）時不打擾；系統勿擾也會擋住通知</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="notifyBackgroundOnly" aria-label="僅在背景通知"><span></span></label></div></div>
 </div>
 
 <div class="card" data-tab="general">
-  <div class="item hidden" data-only="hotkeys"><div class="label">隱藏 / 顯示的快速鍵（所有桌寵一起）<small id="hotkeyNote">按一下藏起來，再按一下出來；也可以按兩下系統匣圖示叫她出來</small></div>
+  <div class="item hidden" data-only="deskLayer"><div class="label">置頂<small>有東西全螢幕（影片、放映、遊戲）時讓開，退出全螢幕後回來</small></div>
+    <div class="ctl"><div class="seg" id="deskLayer"><button data-v="top">始終最上面</button><button data-v="yield">全螢幕時讓開</button><button data-v="normal">不置頂</button></div></div></div>
+  <div class="item hidden" data-only="hotkeys"><div class="label">隱藏 / 顯示的快速鍵<small id="hotkeyNote">按一下藏起來，再按一下出來；也可以按兩下系統匣圖示叫她出來</small></div>
     <div class="ctl"><select id="hideHotkey" aria-label="隱藏快速鍵"></select></div></div>
-  <div class="item hidden" data-only="clickThrough"><div class="label">滑鼠穿透（所有桌寵一起）<small>點選直接落到後面的視窗；開著時右鍵選單也打不開，要從系統匣選單裡關</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="clickThrough" aria-label="滑鼠穿透"><span></span></label></div></div>
+  <div class="item hidden" data-only="clickThrough"><div class="label">滑鼠穿透<small>點選直接落到後面的視窗；開著時右鍵選單也打不開，要從系統匣選單裡關</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="clickThrough" aria-label="滑鼠穿透"><span></span></label></div></div>
   <div class="item"><div class="label">資料夾<small>角色素材（動畫影片、立繪）、設定和記錄檔</small></div>
     <div class="ctl"><button data-action="openCharacters">角色</button><button data-action="openData">資料和記錄檔</button></div></div>
 </div>
@@ -191,7 +172,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
     <div class="ctl"><button id="openRelease" class="hidden" data-action="openRelease">開啟下載頁</button><button id="checkNow" class="hidden">現在檢查</button></div></div>
 </div>
 <div class="card about" data-tab="about">
-  <p><b>claudia-pet</b> · Claude 娘桌寵<small>桌寵 claudia 貼著 Claude 視窗陪你寫程式碼、聊天。只認 Claude，不收集、不上傳任何資料；只有打開「跟著天氣」或「頭上顯示天氣」時才會連網查天氣。</small></p>
+  <p><b>claudia-pet</b> · Claude 娘桌寵<small>桌寵 claudia 待在你的桌面上，跟著 Claude Code 的工作狀態陪你寫程式碼。只認 Claude，不收集、不上傳任何資料；只有打開「跟著天氣」或「頭上顯示天氣」時才會連網查天氣。</small></p>
   <p>基於 CrossPet 修改<small>claudia-pet 基於 lokicorvus 的 CrossPet 開發，沿用其基礎程式碼與設計，遵循 MIT 協議。</small>
     <small><button class="srclink" data-action="openUpstream">github.com/lokicorvus/crosspet</button></small></p>
   <p>參考 dsh-pet<small>拖曳、拋擲的物理公式摘錄自 PC2005-cloud 的 dsh-pet，右鍵動作選單和選單樣式參照了 dsh-pet（MIT 協議）。</small>
@@ -214,7 +195,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 const post = msg => window.chrome?.webview?.postMessage(msg)
 const $ = id => document.getElementById(id)
 let state = null
-const deskLayerSeg = $('deskLayer')   // 「待在桌面上時」2026-11-27 起所有桌寵共用，單獨一行放在名單外面
+const deskLayerSeg = $('deskLayer')   // 置頂三檔（通用頁）
 function physicsLabel(el) {
   const n = +el.value
   const base = state?.physicsRanges?.elasticity?.default   // Q 彈幅度按預設值算百分比：預設就是 100%
@@ -275,11 +256,7 @@ function setState(s) {
   showUpdate(s)
   for (const el of document.querySelectorAll('[data-only]')) el.classList.toggle('hidden', s[el.dataset.only] === undefined || s[el.dataset.only] === null)
   for (const b of $('aura').children) b.classList.toggle('on', b.dataset.v === s.aura)
-  for (const b of $('runMode').children) b.classList.toggle('on', b.dataset.v === (s.runMode || 'claude'))
   for (const b of deskLayerSeg.children) b.classList.toggle('on', b.dataset.v === (s.deskLayer || 'yield'))
-  $('runNote').textContent = s.runMode === 'standalone'
-    ? '按兩下程式就出來，不需要 Claude；Claude 關了也不走，從選單退出才走。選了「待在 Claude 視窗裡」而 Claude 沒開時，先待在桌面上。工作狀態、額度和通知仍要接入 Claude Code 才有'
-    : 'Claude 開啟時出來，Claude 關了就一起退出；Claude 沒開時自己開啟，30 秒後退出'
   if (s.hotkeys) {
     $('hideHotkey').replaceChildren(...s.hotkeys.map(h => new Option(h.label, h.id, false, h.id === s.hideHotkey)))
     const n = $('hotkeyNote')
@@ -298,46 +275,7 @@ function setState(s) {
   const idleOn = s.idleEnabled !== false
   for (const b of $('idleFrequency').children) { b.classList.toggle('on', b.dataset.v === (s.idleFrequency || 'normal')); b.disabled = !idleOn }
   renderIntegrations(s.integrations)
-  renderPets(s.pets, s.maxPets)
 }
-
-// 多開：每一隻一行 { id, index, self, name, mode }。改的是別的那隻時，外殼把指令轉交給它，過一兩秒這一頁會自己重新整理
-function renderPets(list, max) {
-  if (!list) return
-  const editing = document.activeElement?.dataset?.petName   // 正在改名字的那一行不重畫，免得打到一半被清掉
-  const full = list.length >= (max || 5)
-  for (const b of document.querySelectorAll('[data-add-pet]')) b.disabled = full
-  $('petsNote').textContent = full ? `已經有 ${list.length} 隻了，最多 ${max} 隻` : `現在 ${list.length} 隻，最多 ${max} 隻；每多一隻約多佔 100 多 MB 記憶體`
-  const rows = list.map(p => {
-    const old = editing === p.id && document.querySelector(`.pet-row[data-pet="${p.id}"]`)
-    if (old) return old
-    const row = document.createElement('div'); row.className = 'item pet-row'; row.dataset.pet = p.id
-    row.innerHTML = `<div class="pet-head"><span></span></div>
-      <div class="pet-line"><span class="k">名字</span><input type="text" maxlength="20" placeholder="claudia" autocomplete="off"><button data-p="rename">改名</button></div>
-      <div class="pet-line"><span class="k">待在</span><div class="seg"><button data-v="claude">Claude 視窗裡</button><button data-v="desktop">桌面上</button></div><button class="push" data-p="dismiss">送走</button></div>`
-    // 名字只在輸入框裡出現一次（原來標題裡也寫一遍，窄的時候折成兩行，2026-11-27 重排）
-    row.querySelector('.pet-head span').textContent = `第 ${p.index} 只`
-    const tag = document.createElement('span')
-    if (p.self) { tag.className = 'tag ok'; tag.textContent = '就是這一隻' }
-    else if (p.online === false) { tag.className = 'pet-other'; tag.textContent = '還在出來的路上…' }   // 還沒連上第一隻（剛加的、正在啟動）
-    else { tag.className = 'pet-other'; tag.textContent = '它的其他設定在它自己的右鍵選單裡' }
-    row.querySelector('.pet-head').appendChild(tag)
-    const input = row.querySelector('input'); input.value = p.name || ''; input.dataset.petName = p.id
-    const send = (action, value) => post({ cmd: 'pet', id: p.id, action, value })
-    const rename = () => { send('rename', input.value.trim()); input.blur(); toast('名字已改') }
-    row.querySelector('[data-p=rename]').onclick = rename
-    input.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); rename() } }
-    for (const b of row.querySelector('.seg').children) {
-      b.classList.toggle('on', b.dataset.v === p.mode)
-      b.onclick = () => { if (b.dataset.v !== p.mode) { send('mode', b.dataset.v); toast(b.dataset.v === 'desktop' ? '挪到桌面上' : '挪回 Claude 視窗裡') } }
-    }
-    const bye = row.querySelector('[data-p=dismiss]')
-    bye.onclick = () => { bye.disabled = true; send('dismiss'); toast(p.self ? '那我先走啦' : '已送走') }   // 每隻都能送走（2026-11-27 起平級）
-    return row
-  })
-  $('pets').replaceChildren(...rows)
-}
-for (const b of document.querySelectorAll('[data-add-pet]')) b.onclick = () => { b.disabled = true; post({ cmd: 'pet', action: 'add', value: b.dataset.addPet }); toast('再來一隻…') }
 
 // 接入 Claude：每一項 { id, label, note, installed, detail }，外殼自己改配置（不跑任何指令碼）
 function renderIntegrations(list) {
@@ -406,7 +344,6 @@ $('wxPlaceAuto').onclick = () => setWeatherPlace(null)
 
 for (const el of document.querySelectorAll('input[data-key]')) el.onchange = () => post({ cmd: 'set', key: el.dataset.key, value: el.checked })
 for (const b of $('aura').children) b.onclick = () => post({ cmd: 'set', key: 'aura', value: b.dataset.v })
-for (const b of $('runMode').children) b.onclick = () => post({ cmd: 'set', key: 'runMode', value: b.dataset.v })
 for (const b of deskLayerSeg.children) b.onclick = () => post({ cmd: 'set', key: 'deskLayer', value: b.dataset.v })
 for (const b of document.querySelectorAll('[data-action]')) b.onclick = () => post({ cmd: 'action', name: b.dataset.action })
 // 鎖鏈圖示：鎖著 = 兩節扣在一起；解開 = 斷開
@@ -444,7 +381,7 @@ for (const b of $('idleFrequency').children) b.onclick = () => post({ cmd: 'set'
 $('hideHotkey').onchange = () => post({ cmd: 'set', key: 'hideHotkey', value: $('hideHotkey').value })
 
 // 標籤頁：記住上次看的是哪一頁（存不下也沒關係）
-const OLD_TABS = { quota: 'look', daily: 'physics' }   // 2026-11-27 並掉的兩頁：記住的、外殼點名的都換到新位置
+const OLD_TABS = { quota: 'look', daily: 'physics', pets: 'general' }   // 並掉的頁：記住的換到新位置（pets：位置與多開，2026-12-21 拿掉）
 function showTab(tab) {
   tab = OLD_TABS[tab] || tab
   if (!document.querySelector(`.card[data-tab="${tab}"]`)) tab = 'look'

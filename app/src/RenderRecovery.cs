@@ -65,8 +65,7 @@ namespace Claudia
                 else Store.Log("渲染執行緒連續失敗，重試預算已耗盡，停止自動重啟並提示手動開啟");
                 var parent = Process.GetCurrentProcess();
                 // 不經過 cmd/start（安裝路徑可能含空格、& 等）；子程序先等父程序真正退出，再搶單執行個體鎖。
-                var args = $"--render-restart {parent.Id} {parent.StartTime.ToUniversalTime().Ticks} {(next == null ? "stop" : "retry")} --pet {Store.PetId}"   // 每隻平級：重啟的還是這一隻
-                    + (Store.JoinToken == null ? "" : " --join " + Store.JoinToken);   // 還沒報到的新桌寵：帶回這次新增的標記，不然重啟後會被當成舊程序送走
+                var args = $"--render-restart {parent.Id} {parent.StartTime.ToUniversalTime().Ticks} {(next == null ? "stop" : "retry")}";
                 if (Process.Start(new ProcessStartInfo(parent.MainModule.FileName, args)
                     { UseShellExecute = false, WorkingDirectory = Store.Install }) == null)
                     throw new InvalidOperationException("未能建立接班程序");

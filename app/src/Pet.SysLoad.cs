@@ -6,7 +6,7 @@ namespace Claudia
     {
         // ---------------- 電腦負載：額度下面的 CPU / 記憶體、系統碟 / 網路兩行、持續很忙時她的反應 ----------------
         // 顯示開關預設關（設定頁「外觀」）；很忙時說一聲固定開，所以顯示關著時也取 CPU（只取 CPU，系統碟、網路不取）。
-        // 看不見（藏起來、鎖定螢幕、Claude 視窗不在）時不取樣。
+        // 看不見（藏起來、鎖定螢幕）時不取樣。
         // 取樣方法見 SysLoad.cs；每秒一次，數字（取整的百分比）變了才交給網頁（setSysLoad）
 
         static bool SysLoadShown => Store.Settings.TryGetValue("sysLoad", out var v) && v is bool b && b;
@@ -23,7 +23,7 @@ namespace Claudia
 
         void SysLoadTick()
         {
-            if (!ready || concealed || sessionLocked || !shownInClaude) return;
+            if (!ready || concealed || sessionLocked || !placed) return;
             cpuLoad.Sample();
             var shown = SysLoadShown;
             int cpu = Pct(cpuLoad.Average), mem = shown ? Pct(MemoryLoad.Read()) : -1, disk = shown ? Pct(diskLoad.Sample()) : -1;

@@ -49,14 +49,8 @@
     }
     update(p) {
       if (p.id !== this.id || !this.phase) return;
-      // Inside Claude the area moves with Claude's window, so the pet moves with it. On the desktop the area only
-      // changes when the pointer reaches another monitor: shifting by the new monitor's offset threw the pet a whole
-      // screen away. There the bounds just change and the next step clamps into them (follow: false).
-      if (p.follow !== false) {
-        const dx = p.bounds.minX - this.bounds.minX, dy = p.bounds.minY - this.bounds.minY;
-        this.state.x += dx; this.state.y += dy;
-        this.origin.x += dx; this.origin.y += dy; this.target.x += dx; this.target.y += dy;
-      }
+      // The area only changes when the pointer reaches another monitor: shifting by the new monitor's offset would throw
+      // the pet a whole screen away, so only the bounds change and the next step clamps into them.
       this.bounds = p.bounds; this.cfg = p.physics; this.enabled = p.enabled;
     }
     // The host resized and moved the window mid-motion (it reached a monitor with another DPI scale).

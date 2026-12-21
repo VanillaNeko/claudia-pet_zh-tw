@@ -5,9 +5,9 @@
 # Copies dist\claudia-pet to %LOCALAPPDATA%\Programs\claudia-pet (build first with scripts\build.ps1).
 # Settings, logs and character files live in %USERPROFILE%\.claudia and are kept across reinstalls
 # (not in AppData: Claude's Store/MSIX build redirects new AppData folders made by its child processes).
-# -Connect also turns on both Claude integrations (Claude Code plugin + desktop MCP); without it,
-# turn them on from the pet's right-click menu > 設定 > 接入 Claude.
-# Nothing is added to Windows startup: Claude brings the pet up through those integrations.
+# -Connect also turns on the Claude Code plugin integration; without it, turn it on from the pet's
+# right-click menu > 設定 > 接入 Claude.
+# Nothing is added to Windows startup: the plugin brings the pet up when a Claude Code session starts.
 
 param([switch]$Connect)
 $ErrorActionPreference = 'Stop'
@@ -42,4 +42,4 @@ if ($Connect) {
     if ($p.ExitCode -ne 0) { throw "claudia-pet was copied to $dst, but Claude integration did not complete (exit $($p.ExitCode))." }
 }
 Start-Process -FilePath $exe
-Write-Host 'claudia-pet started. Open Claude and she will sit in its window.'
+Write-Host 'claudia-pet started. She stays on the desktop.'

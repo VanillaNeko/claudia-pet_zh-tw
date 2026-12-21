@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -47,7 +47,7 @@ namespace Claudia
 
         static string Env(string name) { var v = Environment.GetEnvironmentVariable(name); return string.IsNullOrWhiteSpace(v) ? null : v; }
         /// <summary>讀檔時允許別的程序同時寫、Replace 或刪掉這個檔案：File.ReadAllText 只給 FileShare.Read，
-        /// 另一隻桌寵剛好在讀時換檔會因為共用衝突而失敗（2026-12-09）</summary>
+        /// 外掛剛好在寫、我們在讀時會因為共用衝突而失敗（2026-12-09）</summary>
         public static string ReadText(string path)
         {
             try
@@ -66,7 +66,7 @@ namespace Claudia
             try { return Json.DeserializeObject(text.TrimStart('﻿')) as Dictionary<string, object>; } catch { return null; }
         }
 
-        /// <summary>先寫暫存檔再一次 rename 蓋上去（MoveFileEx，見 Native）。暫存檔名每次不同：幾隻桌寵同時寫同一個檔案時，
+        /// <summary>先寫暫存檔再一次 rename 蓋上去（MoveFileEx，見 Native）。暫存檔名每次不同：兩邊同時寫同一個檔案時，
         /// 固定的 .tmp 會被互相截斷（2026-12-09）。目標檔正被別的程序開著、或另一隻同時在換時可能暫時失敗：退避重試幾次，還不行才拋出</summary>
         public static void WriteJson(string path, object data)
         {
@@ -110,69 +110,22 @@ namespace Claudia
                 Directory.CreateDirectory(Data);
                 var file = Path.Combine(Data, "windows.log");
                 if (File.Exists(file) && new FileInfo(file).Length > 1_000_000) File.Delete(file);
-                File.AppendAllText(file, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss ") + (IsMain ? "" : "[" + PetId + "] ") + text + "\r\n");
+                File.AppendAllText(file, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss ") + text + "\r\n");
             }
             catch { }
         }
 
-        // ---- 多開（2026-11-27 起每隻平級）----
-        // 每隻桌寵是一個獨立程序，編號只用來找它自己的設定和網頁資料（main 的在資料目錄最上層——原來第一隻的，不用搬；
-        // 別的在 pets\<編號>\）。介面上的「第幾只」是它在名單裡的位置；誰是負責人見 PetHub.cs
-        public static string PetId = "main";
-        public static string JoinToken;   // 負責人加這一隻時給的標記（--join），報到時帶回去，好和取消前叫出來的舊程序分開
-        public static bool IsMain => PetId == "main";   // 只表示「設定放在最上層」，不再有別的特權
-        public const int MaxPets = 5;
-        public static string PetDir => IsMain ? Data : Path.Combine(Data, "pets", PetId);
-        public static string WebViewDir => Path.Combine(PetDir, "webview2");
-        public static bool ValidPetId(string id) => id == "main" || (id != null && id.Length >= 1 && id.Length <= 8 && id.All(c => c >= '0' && c <= '9'));
-        static string PetsFile => Path.Combine(Data, "pets.json");
-        /// <summary>名單：現在有哪幾只、按什麼順序（第幾只）。舊格式 {ids: [多開的幾隻]} 前面補上原來的第一隻</summary>
-        public static List<string> Roster() => TryRoster(out var ids) ? ids : new List<string>();
-        /// <summary>讀名單，分清「確實是空的」（沒有這個檔案）和「讀不到」（正被寫、壞了）：讀不到返回 false。
-        /// 負責人只在接手時讀一次，讀不到不能當成空名單，不然連上來的幾隻都會被當成已經送走（2026-11-27 Codex 複審）</summary>
-        public static bool TryRoster(out List<string> roster)
-        {
-            roster = new List<string>();
-            if (!File.Exists(PetsFile)) return true;
-            var d = ReadJson(PetsFile);
-            if (d == null) return false;
-            var ids = d.TryGetValue("pets", out var p) && p is object[] pets ? pets.OfType<string>()
-                : d.TryGetValue("ids", out var v) && v is object[] old ? new[] { "main" }.Concat(old.OfType<string>()) : Enumerable.Empty<string>();
-            roster = ids.Where(ValidPetId).Distinct().Take(MaxPets).ToList();
-            return true;
-        }
-        /// <summary>名單一直讀不到（壞了，不是正被換上去）：改名移開，留著備查，之後當成沒有名單重新開始。
-        /// 只有拿著負責人鎖的程序調：別人不會在這時候寫它。移不走返回 false</summary>
-        public static bool SetAsideRoster()
-        {
-            try
-            {
-                if (!File.Exists(PetsFile)) return true;
-                var bad = $"{PetsFile}.bad-{DateTime.Now:yyyyMMdd-HHmmss}";
-                File.Move(PetsFile, bad);
-                Log("多開名單壞了，改名成 " + Path.GetFileName(bad) + "，重新開始");
-                return true;
-            }
-            catch (Exception e) { Log("多開名單壞了，也移不走: " + e.Message); return false; }
-        }
-        /// <summary>只有負責人寫</summary>
-        public static void SaveRoster(IEnumerable<string> ids) =>
-            WriteJson(PetsFile, new Dictionary<string, object> { ["pets"] = ids.ToArray() });
-        /// <summary>所有可用的編號，按先用誰排：main（它的設定在最上層），再 2、3……比名額多一個：剛送走的那隻揮手時佔著編號也能再加</summary>
-        public static readonly string[] PetIds = new[] { "main" }.Concat(Enumerable.Range(2, MaxPets).Select(n => n.ToString())).ToArray();
-        /// <summary>新來的一隻用哪個編號：按 PetIds 的順序第一個 usable 的；都不行返回 null。啟動時和「再來一隻」都走這裡</summary>
-        public static string FreePetId(Func<string, bool> usable) => PetIds.FirstOrDefault(usable);
+        public static string WebViewDir => Path.Combine(Data, "webview2");
 
-        // ---- 所有桌寵共用的設定（2026-11-27）----
-        // 隱藏快速鍵、三項任務通知、滑鼠穿透、待在桌面上時的層級不跟著某一隻走：放在 app.json。第一次從原來第一隻的設定裡搬過來
+        // ---- 程式層級的設定（app.json）----
+        // 隱藏快速鍵、任務通知、滑鼠穿透、桌面上的層級、檢查更新、氣泡說明、天氣。多開拿掉前是所有桌寵共用的，照舊單獨放在 app.json
         static string AppFile => Path.Combine(Data, "app.json");
         static readonly string[] AppKeys = { "hideHotkey", "notifyResults", "notifyWaiting", "notifyBackgroundOnly", "clickThrough", "deskLayer", "checkUpdates", "activityBubble", "activityFull", "weather", "weatherShow", "weatherPlace" };
         public static Dictionary<string, object> App = new Dictionary<string, object>();
         public static void LoadApp()
         {
             var d = ReadJson(AppFile);
-            // 檔案在、只是讀不到（正被換上去、被防毒軟體開著）：重試幾次，還不行就沿用記憶體裡的，不寫回。
-            // 只有負責人寫 app.json；這裡要是當成「沒有檔案」重建一份寫回去，會把負責人剛存的共用設定蓋掉（2026-12-09）
+            // 檔案在、只是讀不到（被防毒軟體開著）：重試幾次，還不行就沿用記憶體裡的，不寫回，免得把存著的設定蓋掉
             for (var i = 0; d == null && i < 3 && File.Exists(AppFile); i++)
             {
                 System.Threading.Thread.Sleep(50);
@@ -180,7 +133,7 @@ namespace Claudia
             }
             if (d == null && File.Exists(AppFile))
             {
-                Log("讀不到共用設定，先沿用目前的");
+                Log("讀不到 app.json，先沿用目前的設定");
                 SyncActivityFlag();
                 return;
             }
@@ -214,10 +167,9 @@ namespace Claudia
         }
         public static bool SaveApp(Dictionary<string, object> d = null)
         {
-            try { WriteJson(AppFile, d ?? App); return true; } catch (Exception e) { Log("儲存共用設定失敗: " + e.Message); return false; }
+            try { WriteJson(AppFile, d ?? App); return true; } catch (Exception e) { Log("儲存 app.json 失敗: " + e.Message); return false; }
         }
-        /// <summary>負責人改一項共用設定（別的幾隻把「哪一項、改成什麼」交給它，只有它寫 app.json，免得互相蓋掉）。
-        /// 值按文字傳：開關是 true / false。檔案先寫成功才換記憶體裡的，寫不進去就保留舊設定，error 說原因</summary>
+        /// <summary>改一項程式層級的設定。值按文字傳：開關是 true / false。檔案先寫成功才換記憶體裡的，寫不進去就保留舊設定，error 說原因</summary>
         public static bool SetApp(string key, string text, out string error)
         {
             object value;
@@ -258,18 +210,12 @@ namespace Claudia
 
         // ---- 設定 ----
         public static Dictionary<string, object> Settings = new Dictionary<string, object>();
-        static string SettingsFile => Path.Combine(PetDir, "settings.json");
+        static string SettingsFile => Path.Combine(Data, "settings.json");
         public static void LoadSettings()
         {
-            var own = ReadJson(SettingsFile);
-            if (own == null && !IsMain)
-            {
-                // 新來的一隻：先照第一隻的設定（大小、手感這些），位置、待在哪、名字用自己的
-                own = ReadJson(Path.Combine(Data, "settings.json")) ?? new Dictionary<string, object>();
-                foreach (var k in new[] { "follow", "desk", "mode", "names" }) own.Remove(k);
-            }
-            Settings = own ?? new Dictionary<string, object>();
-            if (!(Settings.TryGetValue("names", out var n) && n is Dictionary<string, object>)) Settings["names"] = new Dictionary<string, object>();
+            Settings = ReadJson(SettingsFile) ?? new Dictionary<string, object>();
+            // 拿掉的功能留下的設定：跟著 Claude 視窗的位置、待在哪、自訂名字（2026-12-21）
+            foreach (var k in new[] { "follow", "mode", "names" }) Settings.Remove(k);
         }
         public static void SaveSettings()
         {
@@ -290,44 +236,7 @@ namespace Claudia
         }
         public static void FlushSettings() { if (saveTimer?.IsEnabled == true) SaveSettings(); }
         public static bool Flag(string key) => Settings.TryGetValue(key, out var v) && v is bool b && b;
-        public static Dictionary<string, object> Names => (Dictionary<string, object>)Settings["names"];
 
-        // ---- 執行方式（2026-11-16）----
-        // 「跟著 Claude」：Claude 開啟時由外掛 / MCP 叫出來，Claude 關了就走（0.4.1 及以前都是這樣）；
-        // 「獨立執行」：按兩下程式就出來，不需要 Claude，只有從選單退出才走。
-        // 所有幾隻共用一份，單獨存在 run.json：放進第一隻的 settings.json 的話，別的幾隻改了會被第一隻存設定時蓋掉
-        static string RunFile => Path.Combine(Data, "run.json");
-        public static bool HasRunMode => File.Exists(RunFile);
-        static bool standalone;
-        static DateTime runStamp = DateTime.MinValue, runCheckedAt = DateTime.MinValue;
-        /// <summary>是不是獨立執行。按 run.json 的修改時間快取，最多一秒看一次檔案：別的那隻改了，這一隻一秒內跟上</summary>
-        public static bool Standalone
-        {
-            get
-            {
-                var now = DateTime.UtcNow;
-                if ((now - runCheckedAt).TotalSeconds < 1) return standalone;
-                runCheckedAt = now;
-                try
-                {
-                    var stamp = File.Exists(RunFile) ? File.GetLastWriteTimeUtc(RunFile) : DateTime.MinValue;
-                    if (stamp != runStamp)
-                    {
-                        runStamp = stamp;
-                        var d = ReadJson(RunFile);
-                        standalone = d != null && d.TryGetValue("mode", out var m) && m as string == "standalone";
-                    }
-                }
-                catch { }
-                return standalone;
-            }
-        }
-        public static void SetStandalone(bool on)
-        {
-            try { WriteJson(RunFile, new Dictionary<string, object> { ["mode"] = on ? "standalone" : "claude" }); }
-            catch (Exception e) { Log("儲存執行方式失敗: " + e.Message); }
-            standalone = on; runCheckedAt = DateTime.MinValue;
-        }
 
         /// <summary>內建角色直接從安裝目錄讀取；資料目錄裡有效的同名角色仍可覆蓋。</summary>
         public static string BuiltinCharacters => Path.Combine(Install, "characters");
@@ -508,8 +417,6 @@ namespace Claudia
                 if (selected.ContainsKey(id)) continue;
                 var info = ReadCharacter(dir);
                 if (info == null) continue;
-                info["defaultName"] = info.TryGetValue("name", out var dn) && dn is string dns ? dns : id;   // character.json 裡的名字：改名留空時恢復成它
-                if (Names.TryGetValue(id, out var custom) && custom is string s && s.Trim() != "") info["name"] = s.Trim();
                 chars[id] = info;
                 selected[id] = dir;
             }

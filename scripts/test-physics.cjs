@@ -90,18 +90,13 @@ if (process.argv[2]) {
 }
 console.log('PASS: small fast horizontal fling, continuous release and no-gravity gentle put-down, landing-only squash signal');
 // Monitors (2026-12-08): on the desktop the area switches to the monitor under the pointer. That must only change
-// the bounds, not shift the pet by the monitor's offset; inside Claude (follow absent) the pet still moves with the window.
+// the bounds, not shift the pet by the monitor's offset.
 {
   const h = harness(), right = { minX: 1920, minY: 0, maxX: 3600, maxY: 1000 };
   h.m.begin({ id: 1, x: 1700, y: 300, downX: 1800, downY: 400, px: 1800, py: 400, time: 0, physics: cfg, bounds: { minX: 0, minY: 0, maxX: 1700, maxY: 1000 }, enabled: false });
-  h.m.update({ id: 1, follow: false, bounds: right, physics: cfg, enabled: false });
+  h.m.update({ id: 1, bounds: right, physics: cfg, enabled: false });
   h.m.pointer({ id: 1, px: 1990, py: 400, time: 16 }); h.frame();
   assert.equal(h.messages.at(-1).x, 1920, 'desktop monitor switch shifted the pet instead of clamping it');
-  const c = harness();
-  c.m.begin({ id: 1, x: 600, y: 300, downX: 700, downY: 400, px: 700, py: 400, time: 0, physics: cfg, bounds, enabled: false });
-  c.m.update({ id: 1, bounds: { minX: 100, minY: 0, maxX: 1700, maxY: 900 }, physics: cfg, enabled: false });
-  c.frame();
-  assert.equal(c.messages.at(-1).x, 700, 'inside Claude the pet no longer follows the moved window');
 }
 // DPI change mid-drag: after rebase the window continues from its new place, following the pointer from there.
 {
@@ -122,4 +117,4 @@ console.log('PASS: small fast horizontal fling, continuous release and no-gravit
   h.m.pointer({ id: 1, px: 820, py: 405, time: 32 }); h.frame();
   assert.deepEqual([h.messages.at(-1).x, h.messages.at(-1).y], [520, 105], 'drag did not follow the pointer after regrab');
 }
-console.log('PASS: desktop monitor switch clamps without shifting, Claude window move still followed, rebase and regrab after DPI change');
+console.log('PASS: desktop monitor switch clamps without shifting, rebase and regrab after DPI change');

@@ -19,7 +19,7 @@ namespace Claudia
     /// 普通 WebView2 子視窗自己跟著顯示器縮放走，畫面也不經介面執行緒。
     /// 滑鼠：分層視窗（WS_EX_LAYERED，整體不透明度 255）+ 按滑鼠位置切 WS_EX_TRANSPARENT——滑鼠在能點的那幾塊上才接，別處穿到後面的視窗。
     /// 網頁直接收滑鼠，setPointerBridge(true) 後把按下、拖曳、按一下、右鍵交給外殼（見 index.html 和 Pet.Mouse.cs）。
-    /// 視窗位置、大小一律是物理畫素。置頂不在這裡管：跟著 Claude 時由 Pet.Follow 的 PlaceAbove 排層級，桌面模式由 Pet.Fullscreen 的 UpdateDeskLayer 按三檔擺
+    /// 視窗位置、大小一律是物理畫素。置頂不在這裡管：由 Pet.Fullscreen 的 UpdateDeskLayer 按三檔擺
     /// </summary>
     sealed class DirectHost : Forms.Form
     {

@@ -8,7 +8,7 @@ namespace Claudia
     sealed partial class Pet
     {
         // ---------------- 自己走路 ----------------
-        // 網頁定方向、速度（物理畫素 / 秒）、走多久，發來 {walk: {dir, speed, ms}}；這裡逐幀平移視窗，只走水平方向、不出 Claude 視窗。
+        // 網頁定方向、速度（物理畫素 / 秒）、走多久，發來 {walk: {dir, speed, ms}}；這裡逐幀平移視窗，只走水平方向、不出所在顯示器的工作區。
         // 走夠了、走到邊、這邊沒地方走、被拖曳 / 隱藏 / Claude 不見了都停下，記下新位置，再告訴網頁 walkEnded(原因)。
         // 網頁發 {walk: null} 是它自己先停了（換了別的狀態），這裡停下、記位置，不再回話
         bool walking;
@@ -16,7 +16,7 @@ namespace Claudia
         double walkSpeed, walkX;
         long walkUntil, walkLast;
         static readonly Stopwatch walkClock = Stopwatch.StartNew();
-        const int WalkMinRoom = 24;   // 這邊離 Claude 視窗邊不到這麼多畫素就算沒地方走
+        const int WalkMinRoom = 24;   // 這邊離工作區邊不到這麼多畫素就算沒地方走
 
         void HandleWalk(Dictionary<string, object> w)
         {
@@ -28,7 +28,7 @@ namespace Claudia
             StopWalk(null);
             if (dragging || flying || concealed || sessionLocked || hwnd == IntPtr.Zero || !AreaRect(out var c)) { Js("walkEnded('blocked')"); return; }
             Native.GetWindowRect(hwnd, out var r);
-            var (ml, _, mr) = BodyMargins();   // 走到人物本體碰到邊為止（見 Pet.Follow.cs）
+            var (ml, _, mr) = BodyMargins();   // 走到人物本體碰到邊為止（見 Pet.Desktop.cs）
             var room = dir < 0 ? r.Left - (c.Left - ml) : (c.Right + mr) - r.Right;
             if (room < WalkMinRoom) { Js("walkEnded('blocked')"); return; }
             walking = true; walkDir = (int)dir; walkSpeed = speed; walkX = r.Left;
@@ -60,8 +60,6 @@ namespace Claudia
             if (walkX >= c.Right - w + mr) { walkX = c.Right - w + mr; edge = true; }
             var x = (int)Math.Round(walkX);
             if (x != r.Left) Native.MoveTo(hwnd, x, r.Top);
-            // 只在記憶體裡跟著改離右下角的距離：Claude 視窗這時候挪了，跟隨也按走到的新位置擺
-            if (!desktopMode) { offRight = c.Right - (x + w); offBottom = c.Bottom - (r.Top + h); }
             if (edge) StopWalk("edge");
             else if (now >= walkUntil) StopWalk("done");
         }

@@ -101,17 +101,16 @@ namespace Claudia
         Dictionary<string, object> MotionGeometry()
         {
             if (!AreaRect(out var c) || !Native.GetWindowRect(hwnd, out var r)) return null;
-            var (ml, mt, mr) = BodyMargins();   // 按人物本體碰邊（見 Pet.Follow.cs）
+            var (ml, mt, mr) = BodyMargins();   // 按人物本體碰邊（見 Pet.Desktop.cs）
             return new Dictionary<string, object> {
                 ["minX"] = c.Left - ml, ["minY"] = c.Top - mt,
                 ["maxX"] = Math.Max(c.Left - ml, c.Right - (r.Right-r.Left) + mr),
                 ["maxY"] = Math.Max(c.Top - mt, c.Bottom - (r.Bottom-r.Top)),
             };
         }
-        // follow：活動範圍跟著 Claude 視窗挪時，她跟著一起挪；桌面上換了顯示器只換範圍，不能按兩塊螢幕的差距平移（見 pet-motion.js 的 update）
+        // 拖著換了顯示器只換範圍，不平移她（見 pet-motion.js 的 update）
         Dictionary<string, object> MotionPacket() => new Dictionary<string, object> {
             ["id"] = motionId, ["bounds"] = MotionGeometry(), ["physics"] = PhysicsConfig(), ["enabled"] = PhysicsEnabled && PhysicsReady(PhysicsRanges),
-            ["follow"] = !desktopMode,
         };
         /// <summary>拖著、飛著時換到縮放不同的螢幕：按新縮放改視窗大小，中心點不動，網頁從視窗現在的位置、滑鼠現在的位置接著算。
         /// 以前照不拖時的辦法（底邊中點不動）改大小，網頁卻還按舊大小時記下的抓點擺視窗，她就偏到別處；

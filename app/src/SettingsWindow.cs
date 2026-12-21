@@ -98,7 +98,7 @@ namespace Claudia
 
         public void Show() { window.Show(); window.Activate(); }
         public Size Size => new Size(window.ActualWidth, window.ActualHeight);
-        /// <summary>頁面底部的提示條（多開請求沒成功時說原因）</summary>
+        /// <summary>頁面底部的提示條（設定沒存成時說原因）</summary>
         public void Notice(string text)
         {
             try { web.CoreWebView2?.ExecuteScriptAsync($"notice({Store.Json.Serialize(text)})"); } catch { }

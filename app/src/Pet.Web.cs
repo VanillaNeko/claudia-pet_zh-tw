@@ -37,7 +37,7 @@ namespace Claudia
         /// <summary>讀取 Claude 外掛寫入 state 目錄的狀態和額度，有變化就交給網頁</summary>
         void Poll()
         {
-            LeaderTick();   // 負責人的活不看自己的網頁好沒好：別的幾隻的卡片不能跟著停更（2026-11-27 Codex 複審）
+            BackgroundTick();   // 系統匣通知、工作階段、天氣這些不看網頁好沒好
             if (!ready) return;
             // Claudia 只有 Claude 一個角色：外掛寫 claude-state.json（當前動作）、claude-quota.json（額度）、
             // claude-sessions.json 是仍在執行的舊外掛寫的多工作階段狀態。
@@ -64,7 +64,6 @@ namespace Claudia
                 }
                 else Js($"setQuota({Q(id)}, {json}, {new DateTimeOffset(fi.LastWriteTimeUtc).ToUnixTimeSeconds()})");   // 帶上修改時間：網頁據此標「多久前的資料」
             }
-            ApplyLayer();
         }
     }
 }

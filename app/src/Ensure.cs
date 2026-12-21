@@ -8,16 +8,13 @@ using System.Threading;
 namespace Claudia
 {
     /// <summary>
-    /// claudia-pet.exe --ensure：Claude Code 外掛、桌面端 MCP 用它把桌寵叫出來。
-    /// 已經在跑就什麼都不做；你從選單退出過、而 Claude 是在那之前就開著的，也不開（等 Claude 重開或重啟電腦）。
-    /// 用 CREATE_BREAKAWAY_FROM_JOB 起一個獨立的程序：外掛和 MCP 都是 Claude 的子程序，Claude 重啟 / 更新時會連帶清掉它們的整棵程序樹，
-    /// 桌寵不能跟著被清掉（她自己會在 Claude 關掉後退出，見 Pet.Follow.cs）。
+    /// claudia-pet.exe --ensure：Claude Code 外掛在工作階段開始、你發訊息時用它把桌寵叫出來。
+    /// 已經在跑就什麼都不做；你從選單退出過也不開（重開機後、或自己按兩下開啟後恢復）。
+    /// 用 CREATE_BREAKAWAY_FROM_JOB 起一個獨立的程序：外掛是 Claude Code 的子程序，工作階段結束時會連帶清掉整棵程序樹，桌寵不能跟著被清掉。
     /// </summary>
     static class Ensure
     {
         public static string MutexName => @"Local\Claudia-" + Environment.UserName;
-        /// <summary>由 Claude 叫出來的帶這個引數，自己按兩下開啟的沒有：第一次執行時據此選執行方式（見 Program）</summary>
-        public const string ByClaudeArg = "--by-claude";
 
         public static bool PetRunning()
         {
@@ -33,31 +30,13 @@ namespace Claudia
             var quit = Pet.UserQuitFlag;
             if (File.Exists(quit))
             {
-                var quitAt = File.GetLastWriteTimeUtc(quit);
-                var claudeAt = ClaudeStartedAt();
-                if (claudeAt == null || claudeAt <= quitAt) return "不開啟：你從選單退出過，這個 Claude 是在那之前就開著的";
+                var bootAt = DateTime.UtcNow - TimeSpan.FromMilliseconds(GetTickCount64());
+                if (File.GetLastWriteTimeUtc(quit) > bootAt) return "不開啟：你從選單退出過（重開機後、或自己開啟後恢復）";
             }
-            return Launch(Process.GetCurrentProcess().MainModule.FileName, ByClaudeArg);
+            return Launch(Process.GetCurrentProcess().MainModule.FileName, "");
         }
 
-        /// <summary>Claude 桌面端最早的那個程序是什麼時候開的（UTC）；沒開返回 null</summary>
-        static DateTime? ClaudeStartedAt()
-        {
-            DateTime? first = null;
-            foreach (var p in Process.GetProcessesByName("claude"))
-            {
-                try
-                {
-                    var path = p.MainModule?.FileName ?? "";
-                    if (path.IndexOf(@"\WindowsApps\Claude_", StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    var t = p.StartTime.ToUniversalTime();
-                    if (first == null || t < first) first = t;
-                }
-                catch { }
-                finally { p.Dispose(); }
-            }
-            return first;
-        }
+        [DllImport("kernel32.dll")] static extern ulong GetTickCount64();   // 開機到現在的毫秒數
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         struct STARTUPINFO { public int cb; public string lpReserved, lpDesktop, lpTitle; public int dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags; public short wShowWindow, cbReserved2; public IntPtr lpReserved2, hStdInput, hStdOutput, hStdError; }

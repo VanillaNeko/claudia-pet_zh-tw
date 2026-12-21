@@ -10,9 +10,9 @@ namespace Claudia
 {
     /// <summary>檢查更新（2026-11-28 使用者定：預設開，只提醒、不自動下載）。
     /// 只向 GitHub 問一句「最新發布的版本號是多少」（releases/latest），不帶任何使用者資訊，不上傳資料。
-    /// 由負責人做（一台電腦只問一次）：一天最多一次，當上負責人一分鐘後才第一次問；設定「關於」裡可以「現在檢查」。
+    /// 一天最多一次，啟動一分鐘後才第一次問；設定「關於」裡可以「現在檢查」。
     /// 結果記在資料目錄的 update.json：{checkedAt 上次問的時間（秒）, latest 最新版本號, url 下載頁, error 上次沒問成的原因, notified 已經讓她說過的版本}。
-    /// 每隻的設定頁都讀這個檔案顯示；有新版本時負責人讓她在氣泡裡說一次（同一個版本只說一次）</summary>
+    /// 設定頁讀這個檔案顯示；有新版本時讓她在氣泡裡說一次（同一個版本只說一次）</summary>
     static class UpdateCheck
     {
         /// <summary>總開關。這個 repo 是 claudia-pet 的 zh-TW fork：從 1.0.0 起自己發 release，所以 Api / ReleasesPage 指這個 repo，不指上游

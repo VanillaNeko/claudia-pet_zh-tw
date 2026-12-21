@@ -27,12 +27,12 @@ namespace Claudia
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr hWnd, int id);
         const int HotKeyId = 0x4350;
         static readonly (string id, string label, uint vk)[] HotkeyChoices = { ("p", "Ctrl+Alt+P", 0x50), ("h", "Ctrl+Alt+H", 0x48) };
-        static string HideHotkey => Store.App.TryGetValue("hideHotkey", out var v) && v is string s ? s : "p";   // 所有桌寵共用
+        static string HideHotkey => Store.App.TryGetValue("hideHotkey", out var v) && v is string s ? s : "p";
         static string HotkeyLabel => HotkeyChoices.FirstOrDefault(h => h.id == HideHotkey).label;
         bool userHidden, hotkeyFailed;
         void RegisterHideHotKey()
         {
-            if (hwnd == IntPtr.Zero || !isLeader) return;   // 只有負責人註冊：按了經 PetHub 叫大家一起藏 / 出來
+            if (hwnd == IntPtr.Zero) return;
             UnregisterHotKey(hwnd, HotKeyId);
             hotkeyFailed = false;
             var choice = HotkeyChoices.FirstOrDefault(h => h.id == HideHotkey);
@@ -44,16 +44,10 @@ namespace Claudia
         bool HotKeyHook(int msg, IntPtr wParam)
         {
             if (msg != 0x0312 || wParam.ToInt32() != HotKeyId) return false;   // WM_HOTKEY
-            HubToggle();
+            SetUserHidden(!userHidden);
             return true;
         }
-        /// <summary>藏起來 / 叫出來是大家一起的：請負責人發給每一隻（負責人自己也收到，見 HubSignal）</summary>
         void SetUserHidden(bool hidden)
-        {
-            if (hub != null) hub.Request(hidden ? "hide" : "show");
-            else ApplyHidden(hidden);
-        }
-        void ApplyHidden(bool hidden)
         {
             userHidden = hidden;
             SetConcealed(hidden);
@@ -62,13 +56,13 @@ namespace Claudia
         /// <summary>按兩下系統匣：藏著就叫出來，位置不動</summary>
         void ShowAgain()
         {
-            SetUserHidden(false);   // 多開的幾隻也一起叫出來
+            SetUserHidden(false);
         }
 
         public void Recenter()
         {
             StopMotion(false);
-            ResetFollowOffsets();   // 回到 Claude 視窗右下角的預設位置
+            ResetPosition();   // 回到主螢幕右下角的預設位置
             if (userHidden) SetUserHidden(false);   // 快速鍵藏起來的：一起恢復（包括動畫）
             SetConcealed(false);
         }

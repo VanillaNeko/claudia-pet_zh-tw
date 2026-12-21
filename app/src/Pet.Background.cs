@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -8,68 +8,50 @@ using Forms = System.Windows.Forms;
 
 namespace Claudia
 {
-    // 負責人的活（2026-11-27 收攏：原來散在 Pet.Pets.cs、Poll 和好幾個函式裡各自判斷 isLeader）。
-    // 系統裡只能有一份的事都在這裡：BecomeLeader 一次開齊（協調中心、系統匣、快速鍵），GiveUpLeading 一次關掉；
-    // 每 0.3 秒的活都從 LeaderTick 進（掃工作階段發給大家、彈任務通知、每小時清舊狀態檔案），不看自己的網頁好沒好。
-    // 別的地方只剩幾處看 isLeader：快速鍵註冊、通知（系統匣在負責人這兒）、設定頁顯示快速鍵佔用。誰當負責人、怎麼交接見 PetHub.cs 開頭
+    // 背景的活：系統匣、檢查更新、天氣、掃工作階段、清舊狀態檔案。每 0.3 秒從 Poll 進來（BackgroundTick），不看網頁好沒好
     sealed partial class Pet
     {
-        /// <summary>搶負責人鎖（就是原來的單執行個體互斥量，外掛 / MCP 看它判斷在不在跑）；搶不到返回 null</summary>
-        public static Mutex TakeLeaderLock()
+        /// <summary>單執行個體鎖（外掛的 --ensure 看它判斷在不在跑）：搶不到 = 已經有一隻在跑，返回 null。程序結束時自然放開</summary>
+        public static System.Threading.Mutex TakeInstanceLock()
         {
-            var m = new Mutex(false, Ensure.MutexName);
-            try { if (m.WaitOne(0)) return m; }
-            catch (AbandonedMutexException) { return m; }   // 上一任崩潰沒放：等於放了
+            var m = new System.Threading.Mutex(true, Ensure.MutexName, out var mine);
+            if (mine) return m;
             m.Dispose(); return null;
         }
 
-        /// <summary>當負責人：開協調中心、系統匣、隱藏快速鍵（每 0.3 秒的活見 LeaderTick）</summary>
-        void BecomeLeader()
+        /// <summary>系統匣圖示（右鍵是同一份選單，按兩下叫她出來）</summary>
+        void SetupTray()
         {
-            isLeader = true;
-            Store.Log("當負責人");
-            leaderSince = DateTime.UtcNow; updateCheckedAt = UpdateCheck.Num(UpdateCheck.Load(), "checkedAt"); var wx = Weather.Load(); weatherCheckedAt = UpdateCheck.Num(wx, "checkedAt"); weatherFor = UpdateCheck.Str(wx, "for");
+            started = DateTime.UtcNow; updateCheckedAt = UpdateCheck.Num(UpdateCheck.Load(), "checkedAt"); var wx = Weather.Load(); weatherCheckedAt = UpdateCheck.Num(wx, "checkedAt"); weatherFor = UpdateCheck.Str(wx, "for");
             try { Directory.CreateDirectory(Store.State); File.WriteAllText(Path.Combine(Store.State, "pet.pid"), Process.GetCurrentProcess().Id.ToString()); } catch { }
-            hub?.Close();
-            hub = new PetHubServer(this, sessions: sessionBook);
-            hub.Start();
             tray = new Forms.NotifyIcon { Text = Store.AppName, Visible = true };
             try { tray.Icon = new System.Drawing.Icon(Path.Combine(Store.Install, "AppIcon.ico")); } catch { tray.Icon = System.Drawing.SystemIcons.Application; }
             var trayMenu = new Forms.ContextMenuStrip();
             trayMenu.Opening += (_, e) => { FillTrayMenu(trayMenu); e.Cancel = false; };
             tray.ContextMenuStrip = trayMenu;
             tray.DoubleClick += (_, __) => ShowAgain();   // 只叫出來、不挪位置（2026-11-07 使用者定）；要回預設位置用選單
-            RegisterHideHotKey();
-            PushSettings();
         }
 
-        /// <summary>不當負責人了（要走了）：馬上放開鎖、關掉系統匣和快速鍵，下一任才能立刻接手</summary>
-        void GiveUpLeading()
+        /// <summary>已經在跑時又按兩下了程式：那一次的程序發這個訊號就走，這邊收到就叫她出來（藏著的話）</summary>
+        static string ShowSignalName => Ensure.MutexName + "-show";
+        public static void SignalShow()
         {
-            if (!isLeader) return;
-            isLeader = false;
-            if (hwnd != IntPtr.Zero) UnregisterHotKey(hwnd, HotKeyId);
-            if (tray != null) { tray.Visible = false; tray.Dispose(); tray = null; }
-            hub?.Close();
-            if (LeaderLock != null) { try { LeaderLock.ReleaseMutex(); } catch { } LeaderLock.Dispose(); LeaderLock = null; }
+            try { using (var e = System.Threading.EventWaitHandle.OpenExisting(ShowSignalName)) e.Set(); } catch { }
+        }
+        void WatchShowSignal()
+        {
+            var signal = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, ShowSignalName);
+            new System.Threading.Thread(() =>
+            {
+                while (signal.WaitOne()) ui.BeginInvoke(new Action(ShowAgain));
+            }) { IsBackground = true, Name = "show-signal" }.Start();
         }
 
-        public bool HubTryLead()
-        {
-            var m = TakeLeaderLock();
-            if (m == null) return false;
-            LeaderLock = m;
-            BecomeLeader();
-            ((PetHubServer)hub).Adopt();   // 崩潰的上一任、沒在跑的幾隻叫回來
-            return true;
-        }
+        /// <summary>掃工作階段 / 通知檔案用的記號，和網頁那份（stamps）分開：網頁重新載入不用整份重掃</summary>
+        readonly Dictionary<string, string> scanStamps = new Dictionary<string, string>();
 
-        /// <summary>負責人掃工作階段 / 通知檔案用的記號，和網頁那份（stamps）分開：網頁重新載入不用整份重掃、重發給大家</summary>
-        readonly Dictionary<string, string> leaderStamps = new Dictionary<string, string>();
-
-        void LeaderTick()
+        void BackgroundTick()
         {
-            if (!isLeader) return;
             if (!Paused) ScanSessions();
             PollTaskNotices();
             CleanStaleState();
@@ -77,9 +59,9 @@ namespace Claudia
             WeatherTick();
         }
 
-        // ---- 檢查更新（規則見 UpdateCheck.cs）：負責人一天最多問一次 GitHub，有新版本讓她說一次 ----
-        DateTime leaderSince;
-        double updateCheckedAt;   // 上次問的時間（秒），當上負責人時從 update.json 讀
+        // ---- 檢查更新（規則見 UpdateCheck.cs）：一天最多問一次 GitHub，有新版本讓她說一次 ----
+        DateTime started;
+        double updateCheckedAt;   // 上次問的時間（秒），啟動時從 update.json 讀
         bool updateChecking;
         string updateToSay;       // 有新版本、還沒說：等她露著臉、網頁好了再說
         void UpdateTick()
@@ -92,7 +74,7 @@ namespace Claudia
                 var d = UpdateCheck.Load(); d["notified"] = v; UpdateCheck.Save(d);   // 同一個版本只說一次
             }
             if (updateChecking || !Store.AppOn("checkUpdates")) return;
-            if ((DateTime.UtcNow - leaderSince).TotalSeconds < UpdateCheck.FirstDelayS) return;   // 剛啟動先不搶網路
+            if ((DateTime.UtcNow - started).TotalSeconds < UpdateCheck.FirstDelayS) return;   // 剛啟動先不搶網路
             if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() - updateCheckedAt < UpdateCheck.IntervalS) return;
             CheckUpdateNow();
         }
@@ -120,19 +102,17 @@ namespace Claudia
             }
             else { d["error"] = error; Store.Log("檢查更新沒成：" + error); }
             UpdateCheck.Save(d);
-            (hub as PetHubServer)?.TellAppChanged();   // 別的幾隻的設定頁也跟著顯示
             PushSettings();
         }
-        public void HubCheckUpdate() { if (isLeader) CheckUpdateNow(); }
 
-        // ---- 天氣（規則見 Weather.cs）：跟著天氣或頭上顯示天氣開著時負責人一小時最多問一次，問到了叫大家重讀 weather.json ----
-        double weatherCheckedAt;   // 上次問的時間（秒），當上負責人時從 weather.json 讀
+        // ---- 天氣（規則見 Weather.cs）：跟著天氣或頭上顯示天氣開著時一小時最多問一次 ----
+        double weatherCheckedAt;   // 上次問的時間（秒），啟動時從 weather.json 讀
         string weatherFor;         // 上次問的是哪個位置（Weather.PlaceKey）：設定裡換了位置就馬上重問，不等一小時
         bool weatherFetching;
         void WeatherTick()
         {
             if (weatherFetching || !Weather.Wanted || sessionLocked) return;
-            if ((DateTime.UtcNow - leaderSince).TotalSeconds < Weather.FirstDelayS) return;
+            if ((DateTime.UtcNow - started).TotalSeconds < Weather.FirstDelayS) return;
             var key = Weather.PlaceKey();
             if (key == weatherFor && DateTimeOffset.UtcNow.ToUnixTimeSeconds() - weatherCheckedAt < Weather.IntervalS) return;
             weatherFetching = true; weatherFor = key;
@@ -154,13 +134,12 @@ namespace Claudia
             }
             else { d["error"] = error; Store.Log("天氣沒問成：" + error); }
             Weather.Save(d);
-            (hub as PetHubServer)?.TellAppChanged();   // 別的幾隻重讀
             PushWeather();
         }
         /// <summary>把 weather.json 和兩個開關交給自己的網頁（見 Weather.WebArgs）</summary>
         void PushWeather() { if (ready) Js($"setWeather({Weather.WebArgs()})"); }
 
-        /// <summary>各個 Claude Code 工作階段的狀態：只有負責人掃目錄，掃到的變化自己用、經 PetHub 發給大家</summary>
+        /// <summary>各個 Claude Code 工作階段的狀態：掃目錄，有變化的記進 sessionBook、交給網頁</summary>
         void ScanSessions()
         {
             var cutoff = DateTime.UtcNow.AddSeconds(-SessionBook.KeepS);
@@ -172,27 +151,24 @@ namespace Claudia
                     var path = file.FullName;
                     if (!file.Exists || file.LastWriteTimeUtc < cutoff || file.Length > 65536)
                     {
-                        leaderStamps.Remove(path);
+                        scanStamps.Remove(path);
                         continue;
                     }
                     var stamp = file.LastWriteTimeUtc.Ticks + ":" + file.Length;
-                    if (leaderStamps.TryGetValue(path, out var old) && old == stamp) continue;
+                    if (scanStamps.TryGetValue(path, out var old) && old == stamp) continue;
                     var state = Store.ReadJson(path);
                     if (state == null) continue;
-                    leaderStamps[path] = stamp;
+                    scanStamps[path] = stamp;
                     changed.Add(state);
                 }
             }
             catch (IOException) { }   // 下次輪詢重試。
             catch (UnauthorizedAccessException) { }
-            // 記進 sessionBook（協調中心拿的是同一份）、發給大家，再交給自己的網頁
-            ShowSessions(((PetHubServer)hub).ShareSessions(changed));
+            if (changed.Count > 0) ShowSessions(sessionBook.Merge(changed));   // 壞記錄只跳過那一條
         }
 
-        /// <summary>各個工作階段最近的狀態（負責人自己掃的、別的幾隻收到的都記在這），網頁重新載入時重放</summary>
+        /// <summary>各個工作階段最近的狀態，網頁重新載入時重放</summary>
         readonly SessionBook sessionBook = new SessionBook();
-        /// <summary>工作階段狀態（負責人自己掃到的，或者負責人發來的）：記下來，網頁好了就交給它。壞記錄只跳過那一條</summary>
-        void ReceiveSessions(List<Dictionary<string, object>> states) => ShowSessions(sessionBook.Merge(states));
         /// <summary>按了工作階段小卡片：切到那個工作階段的視窗（外掛記下的 host、hostExe、project，見 SessionWindow）。找不到就說一聲</summary>
         void FocusSession(string sid)
         {
@@ -214,7 +190,7 @@ namespace Claudia
         }
 
         // 外掛每個工作階段寫一個 claude-session-<sid>.json、一個 claude-notify-<sid>.json，自己從不刪：工作階段多了 state 目錄一直攢小檔案。
-        // 這兩種只認最近 10 分鐘 / 2 分鐘的（claude-day-<sid>.json 只認今天的），超過一天的由負責人刪掉（當上負責人時一次、之後每小時一次；幾隻一起刪會搶）
+        // 這兩種只認最近 10 分鐘 / 2 分鐘的（claude-day-<sid>.json 只認今天的），超過一天的刪掉（啟動時一次、之後每小時一次）
         DateTime stateCleanedAt = DateTime.MinValue;
         void CleanStaleState()
         {
