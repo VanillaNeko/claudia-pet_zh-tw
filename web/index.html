@@ -850,18 +850,6 @@ function sessionCardRects() {
   }
   return out
 }
-// 畫布座標 (x, y) 是不是落在名牌下那一塊上：額度和電腦負載（#panel 包著兩者，含墊底的邊距；都沒顯示時不算）
-const QUOTA_DBLCLICK_MS = 500
-let lastQuotaClick = 0
-function quotaAt(x, y) {
-  if (typeof x !== 'number' || typeof y !== 'number') return false
-  const el = $('panel')
-  if (!el || el.classList.contains('hidden')) return false
-  const cs = getComputedStyle(el)
-  if (cs.display === 'none' || cs.visibility === 'hidden') return false
-  const r = toCanvas(el.getBoundingClientRect())
-  return r.width >= 1 && r.height >= 1 && x >= r.left - 4 && x <= r.left + r.width + 4 && y >= r.top - 4 && y <= r.top + r.height + 4
-}
 // 畫布座標 (x, y) 落在哪張工作階段卡片上：返回那張卡片的 sid 和元素
 function cardAt(x, y) {
   if (typeof x !== 'number' || typeof y !== 'number') return null
@@ -1947,13 +1935,6 @@ function handleClick(kind, x, y) {
   // 先認出點的是哪張卡片再 markSeen：沒看過的完成卡片一標成看過就會收起來，之後再找就找不到，點卡片變成摸頭（2026-12-12 review）
   const card = kind === 'pat' && cardAt(x, y)
   if (unseen.size) markSeen(card ? [card.sid] : null)   // 點她 = 回來了；點卡片只算那一個
-  // 點的是額度 / 電腦負載那一塊：不摸頭；連點兩下請外殼開聊天視窗（app/src/Pet.Chat.cs）
-  if (kind === 'pat' && quotaAt(x, y)) {
-    const now = Date.now()
-    if (now - lastQuotaClick < QUOTA_DBLCLICK_MS) { lastQuotaClick = 0; try { window.chrome?.webview?.postMessage({ openChat: true }) } catch {} }
-    else lastQuotaClick = now
-    return
-  }
   // 點的是工作階段小卡片：不摸頭，請外殼切到那個工作階段的視窗（app/src/SessionWindow.cs）
   if (card) {
     card.el.classList.remove('picked'); void card.el.offsetWidth; card.el.classList.add('picked')

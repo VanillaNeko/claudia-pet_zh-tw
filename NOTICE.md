@@ -10,8 +10,6 @@ claudia-pet 作為獨立專案維護，基於 [CrossPet](https://github.com/loki
 
 `web/dsh-physics.js` 直接摘錄 dsh-pet 的 `runtime/electron-helper/shared-core.js` 中獨立的物理函式；網頁物理介面卡按其桌面驅動方式接入。右鍵「動作 → 分組 → 具體動作」選單和白底圓角的柔和選單樣式參照 dsh-pet 的互動與樣式，由本專案自行實現（懸停色改為淺橙）。dsh-pet 的版權和 MIT 許可全文保留在本文末尾。
 
-「跟 Claude 聊天」視窗移植自 [DeskShardling](https://github.com/ifchen0/DeskShardling)（作者 ifchen0）1.9.1，提交 `f54aa575f50c66f85fe9f0e6c86b41d258debd48` 的 `ClaudeChat.cs`、`ChatWindow.cs`、`ChatTranscript.cs`、`ToyWindow.Chat.cs`、`assets/chat.html`：Claude Code 指令列的 stream-json 協定處理、權限請求、/ 指令清單、從 Claude Code 記錄讀回歷史，以及聊天頁面的版面和樣式。本專案改寫成 .NET Framework 4.8 + WPF（`app/src/ClaudeChat.cs`、`ChatWindow.cs`、`ChatTranscript.cs`、`Pet.Chat.cs`、`web/chat.html`），JSON 改用 JavaScriptSerializer，Markdown 改在頁面裡轉，介面翻成繁體中文。DeskShardling 倉庫沒有附授權檔案。
-
 天氣（`app/src/Weather.cs`）照 DeskShardling 1.10.0（提交 `9dac12ebc615b6d2d55f20921984319381825b4c`）的 `Weather.cs` 改寫：按 IP 向 geojs.io 查位置、向 Open-Meteo 查目前氣溫和天氣代碼、WMO 代碼裡哪些算下雨。本專案改成由負責人那隻去查、結果寫進 `weather.json` 交給每一隻，JSON 改用 JavaScriptSerializer。天氣資料來自 [Open-Meteo](https://open-meteo.com/)，以 CC BY 4.0 提供。
 
 ## 角色素材與圖示
