@@ -292,7 +292,7 @@ addEventListener('unhandledrejection', e => window.chrome?.webview?.postMessage(
 //   applyCharState(id, s)   Claude 的工作狀態（外掛寫的 claude-state.json）
 //   setQuota(id, q, at)     Claude 的額度（外掛寫的 claude-quota.json；at 是它的修改時間，秒，現在不用）
 //   setShowQuota(on)        額度顯示開關（設定頁「外觀」）
-//   setSysLoadMode(show, react)  電腦負載：額度下面顯示 CPU / 記憶體、系統碟 / 網路、CPU 持續很忙時說一聲（設定頁兩個開關）
+//   setSysLoadMode(show)    電腦負載：額度下面顯示 CPU / 記憶體、系統碟 / 網路（設定頁開關）；CPU 持續很忙時說一聲固定開
 //   setSysLoad(cpu, mem, disk, down, up)  電腦負載：前三個百分比（0..100 或 null，系統碟是 I/O 使用時間），網路收 / 送 KB/s（或 null）；外殼每秒取樣、變了才送（sys-load.js）
 //   handleClick(kind)       按一下 = pat（摸摸頭）
 
@@ -943,11 +943,11 @@ function footFits() {
   return foot.offsetHeight <= budget
 }
 // ---- 電腦負載（sys-load.js）：額度下面兩行 CPU / 記憶體、系統碟 / 網路；CPU 持續很忙時閒著的她偶爾說一聲 ----
-let sysLoadShow = false, sysLoadReact = false, sysCpu = null, sysMem = null, sysDisk = null, sysDown = null, sysUp = null
+let sysLoadShow = false, sysCpu = null, sysMem = null, sysDisk = null, sysDown = null, sysUp = null
 const sysHot = new SysLoad.HotWatch()
-function setSysLoadMode(show, react) {
-  sysLoadShow = !!show; sysLoadReact = !!react
-  if (!sysLoadShow && !sysLoadReact) { sysCpu = sysMem = sysDisk = sysDown = sysUp = null; sysHot.reset() }   // 外殼不再取樣：舊數字別留著
+function setSysLoadMode(show) {
+  sysLoadShow = !!show
+  if (!sysLoadShow) sysMem = sysDisk = sysDown = sysUp = null   // 顯示關著時外殼只送 CPU：舊數字別留著
   renderSysLoad()
 }
 function setSysLoad(cpu, mem, disk, down, up) {
@@ -968,7 +968,7 @@ function renderSysLoad() {
 }
 const SYS_HOT_LINES = ['電腦好燙…', 'CPU 在冒煙了…', '風扇轉好快…']
 setInterval(() => {
-  if (!sysLoadReact || pageHidden || !sysHot.due(Date.now())) return
+  if (pageHidden || !sysHot.due(Date.now())) return
   // 只在她閒著時（不在工作、不在演別的、不在睡）才說；不合適就等下一輪，不算說過
   if (aiActivity() || multi || tumble || farewellLine !== null || clickSequence.busy || !(pose === 'idle' || pose === 'tired')) return
   sysHot.fired(Date.now())

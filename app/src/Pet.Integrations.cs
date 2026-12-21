@@ -17,7 +17,7 @@ namespace Claudia
             {
                 ["version"] = Store.Version + " Windows", ["platform"] = "windows", ["appVersion"] = Store.Version,
                 ["size"] = Scale, ["textSize"] = TextScale, ["textLinked"] = TextLinked, ["showQuota"] = ShowQuota,
-                ["aura"] = AuraMode, ["sysLoad"] = SysLoadShown, ["sysLoadReact"] = SysLoadReact,
+                ["aura"] = AuraMode, ["sysLoad"] = SysLoadShown,
                 ["clickBounce"] = SettingOn("clickBounce"), ["tumbleActions"] = SettingOn("tumbleActions"), ["idleEnabled"] = SettingOn("idleEnabled"), ["idleFrequency"] = IdleFrequency,
                 ["notifyResults"] = Store.AppOn("notifyResults"), ["notifyWaiting"] = Store.AppOn("notifyWaiting"), ["notifyBackgroundOnly"] = Store.AppOn("notifyBackgroundOnly"), ["activityBubble"] = Store.AppOn("activityBubble"), ["activityFull"] = Store.AppOn("activityFull"), ["weather"] = Store.AppOn("weather"), ["weatherShow"] = Store.AppOn("weatherShow"), ["weatherPlace"] = WeatherPlaceState(),
                 ["physicsEnabled"] = PhysicsEnabled, ["ceilingBounce"] = CeilingBounce,
@@ -63,7 +63,7 @@ namespace Claudia
                         case "textLinked": Store.Settings["textLinked"] = !(value is bool lb) || lb; Store.SaveSettings(); ApplySizes(); break;
                         case "showQuota": Store.Settings["showQuota"] = on; Store.SaveSettings(); Js($"setShowQuota({(on ? "true" : "false")})"); ApplySizes(); break;   // 底欄可能跟著留 / 不留
                         case "hideHotkey": if (value is string hk) SetApp("hideHotkey", hk); break;   // 共用設定：負責人重新註冊
-                        case "sysLoad": case "sysLoadReact": SetSysLoad(key, value); break;
+                        case "sysLoad": SetSysLoad(key, value); break;
                         case "weatherPlace": wxSearch = null; SetApp("weatherPlace", value as string ?? ""); break;   // 共用設定：空字串改回按 IP 判斷
                         case "runMode":   // 所有幾隻共用（Store.SetStandalone），別的那幾只一秒內跟上
                             if (value is string rm && (rm == "claude" || rm == "standalone")) { Store.SetStandalone(rm == "standalone"); CheckRunMode(); }
