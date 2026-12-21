@@ -44,6 +44,7 @@ namespace Claudia
     sealed class ClaudeChat : IDisposable
     {
         const double IdleQuit = 300;            // 沒有回合在跑多少秒後讓指令列退出
+        const double BackgroundQuit = 3600;     // 還有背景工作在跑時改等這麼久：指令列一退，背景的指令和 agent 也跟著斷（DeskShardling 13da93c）
         const string InitRequest = "cp-init";   // 我們的 initialize 請求：回覆裡有指令清單
         const string UsageRequest = "cp-usage"; // 我們的 get_usage 請求：方案的額度，不用送訊息
         const double UsageReask = 60;           // 至少隔多少秒才再問一次額度
@@ -64,6 +65,8 @@ namespace Claudia
         int run;                                // 目前程序的編號（只在介面執行緒用）
         readonly StringBuilder stderr = new StringBuilder();
         double quietSince = double.NegativeInfinity;
+        bool backgroundWork;                    // 回合結束後還在跑的背景指令或 agent
+        bool cliTurn;                           // 有回合在跑，包括指令列被背景工作叫醒、自己開始的那種（不算在 turns 裡）
         ChatEntry streaming;                    // 正在串流進來的回覆
         int nextId;
         int turns;                              // 送出了、回合還沒結束的訊息數
@@ -73,6 +76,8 @@ namespace Claudia
         public List<ChatEntry> Entries { get; } = new List<ChatEntry>();
         public string SessionId { get; private set; }
         public bool Busy => turns > 0;
+        /// <summary>有回合在跑，或有背景工作還沒完：這時讓指令列退出，背景的指令和 agent 會一起斷</summary>
+        public bool Working => Busy || backgroundWork || cliTurn;
         public bool Waiting => Entries.Exists(e => e.Kind == ChatKind.Permission && e.Answer == null);
         /// <summary>指令列的 / 指令（含技能）：名字、說明、參數提示</summary>
         public List<(string name, string description, string hint)> Commands { get; } = new List<(string, string, string)>();
@@ -408,9 +413,9 @@ namespace Claudia
                 if (item.line == null) { Ended(); continue; }
                 try { Handle(item.line); } catch (Exception e) { Store.Log("聊天：處理輸出出錯: " + e.Message); }
             }
-            if (restartWhenIdle && process != null && !Busy && !Waiting) Stop();
+            if (restartWhenIdle && process != null && !Working && !Waiting) Stop();
             if (Busy || Waiting || double.IsPositiveInfinity(quietSince)) quietSince = t;
-            else if (process != null && t - quietSince > IdleQuit) Stop();
+            else if (process != null && t - quietSince > (backgroundWork || cliTurn ? BackgroundQuit : IdleQuit)) Stop();
         }
 
         /// <summary>程式路徑和參數：.cmd 要經 cmd.exe 跑</summary>
@@ -454,6 +459,7 @@ namespace Claudia
                 int r = ++run;
                 lock (stderr) stderr.Clear();
                 quietSince = double.PositiveInfinity;   // 從第一次 Pump 開始算閒置
+                backgroundWork = cliTurn = false;
                 new Thread(() => ReadOut(p, r)) { IsBackground = true, Name = "chat stdout" }.Start();
                 new Thread(() => ReadErr(p)) { IsBackground = true, Name = "chat stderr" }.Start();
                 Write(new Dictionary<string, object>
@@ -580,6 +586,12 @@ namespace Claudia
             switch (J.Str(e, "type"))
             {
                 case "system":
+                    if (J.Str(e, "subtype") == "background_tasks_changed" && J.Arr(e, "tasks") is object[] tasks)
+                    {
+                        backgroundWork = tasks.Length > 0;   // 每次有背景工作開始或結束都送一次，列的是還在跑的全部
+                        quietSince = double.PositiveInfinity;
+                        break;
+                    }
                     if (J.Str(e, "subtype") != "init") break;
                     if (J.Str(e, "session_id") is string id && id != SessionId)
                     {
@@ -587,6 +599,8 @@ namespace Claudia
                         SessionChanged = true;
                     }
                     Active(J.Str(e, "model"));
+                    cliTurn = true;                       // 每一輪開始時都送一次 init
+                    quietSince = double.PositiveInfinity;   // 閒置重新算
                     break;
 
                 case "stream_event":
@@ -765,6 +779,8 @@ namespace Claudia
                             if (window > 0 && window != ContextWindow) { ContextWindow = window; UsageChanged = true; }
                         }
                 }
+                    cliTurn = false;
+                    quietSince = double.PositiveInfinity;
                     turns = Math.Max(0, turns - 1);
                     streaming = null;
                     if (turns == 0) CancelWaiting();   // 沒有東西在跑了，問題沒人回答

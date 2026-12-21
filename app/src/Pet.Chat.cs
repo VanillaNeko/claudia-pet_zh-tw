@@ -32,7 +32,7 @@ namespace Claudia
                 chat = new ClaudeChat(WakeChat, null);
                 if (!chatExitHooked) { chatExitHooked = true; Application.Current.Exit += (_, __) => DisposeChat(exiting: true); }
             }
-            else if (!chat.Busy && !chat.Waiting && (chat.SessionId != null || chat.Entries.Count > 0))
+            else if (!chat.Working && !chat.Waiting && (chat.SessionId != null || chat.Entries.Count > 0))
             {
                 chat.NewChat();   // 上一段已經說完了：重新開始（之前的在歷史裡）
             }
@@ -115,7 +115,7 @@ namespace Claudia
             ui.BeginInvoke(DispatcherPriority.Background, new Action(() => { Interlocked.Exchange(ref chatWakePosted, 0); ChatTick(); }));
         }
 
-        /// <summary>處理指令列的輸出，把變了的推給視窗；視窗關了、也沒在忙，就整個收掉（停指令列、放鎖）</summary>
+        /// <summary>處理指令列的輸出，把變了的推給視窗；視窗關了、也沒在忙（沒有回合、沒有背景工作），就整個收掉（停指令列、放鎖）</summary>
         void ChatTick()
         {
             if (chat == null) return;
@@ -124,7 +124,7 @@ namespace Claudia
                 chat.Pump(chatClock.Elapsed.TotalSeconds);
                 if (chatWindow == null || !chatWindow.IsOpen)
                 {
-                    if (!chat.Busy || chat.Waiting) DisposeChat();   // 等回答的沒人能答了：一起收掉
+                    if (!chat.Working || chat.Waiting) DisposeChat();   // 等回答的沒人能答了：一起收掉；背景工作還在跑的等它跑完
                     return;
                 }
                 if (!chatWindow.IsReady) return;
