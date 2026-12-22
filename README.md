@@ -176,4 +176,4 @@ claudia-pet 不向任何模型 API 發請求，動作和台詞都是預設的。
 
 Claude 娘的形象參考社群流行的設定，最初的作者未確認。「Claude」是 Anthropic 的商標；本專案沒有獲得 Anthropic 或上述作者的官方背書。如果你是相關作品的作者，對使用方式有異議，請提 Issue，我們會盡快修改或移除。
 
-製作方式、提示詞和檔案清單見 [NOTICE.md](NOTICE.md)、[素材說明](characters/README.md)、[動畫清單](characters/claude/anim/SOURCE.md)和[圖示說明](icon/README.md)。這些文件沿用上游的內容，裡面寫「本專案」製作的素材，指的是上游 claudia-pet。
+製作方式、提示詞和檔案清單見 [NOTICE.md](NOTICE.md)、[素材說明](characters/README.md)、[動畫清單](characters/claude/anim/SOURCE.md)和[圖示說明](icon/README.md)。其中動畫清單沿用上游的內容，裡面的「本專案」指上游。
