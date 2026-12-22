@@ -16,6 +16,13 @@ namespace Claudia
             if (end > 0) end = id.LastIndexOf(':', end - 1);
             return end > 0 ? id.Substring(0, end) : "";
         }
+        /// <summary>Title and text of the Windows notification. project may be empty; canJump = clicking it can bring the session's window up.</summary>
+        public static (string title, string text) Describe(string kind, string project, bool canJump)
+        {
+            var what = kind == "waiting" ? "需要你確認" : kind == "error" ? "任務出錯" : "任務已完成";
+            var text = kind == "waiting" ? "有授權申請或問題等你處理" : kind == "error" ? "這一輪沒有正常完成" : "這一輪工作已結束";
+            return ((string.IsNullOrEmpty(project) ? "Claude " : project + "：") + what, text + (canJump ? "，按這裡切到那個視窗。" : "，回到 Claude 看一下吧。"));
+        }
         public bool Accept(string id, string kind, double timestamp, double now, bool enabled, bool foreground)
         {
             if (string.IsNullOrEmpty(id) || !seen.Add(id)) return false;

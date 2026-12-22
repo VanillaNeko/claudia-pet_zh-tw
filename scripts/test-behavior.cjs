@@ -183,7 +183,8 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
     const go = (name, e, next = async e => ({ ...e, isError: false })) => H[name](engine, e, next)
     const prefix = 'TEST-HOME\\.claudia\\state\\'
     const state = () => JSON.parse(files.get(prefix + 'claude-state.json'))
-    const day = () => JSON.parse(files.get(prefix + 'claude-day-stats-a.json'))
+    const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    const day = (d = new Date()) => JSON.parse(files.get(prefix + `claude-day-${ymd(d)}-stats-a.json`))
     const fail = async e => ({ ...e, isError: true })
     await go('prompt.submit', {})
     await go('tool.call', { tool: 'Bash', command: 'npm test' }, fail)
@@ -218,6 +219,15 @@ assert.ok(idle.delay(idle.normalize({idleFrequency:'lively'}), .5) < idle.delay(
     await again['turn.complete'](engine, { reason: 'answer', durationMs: 60_000 }, async e => e)
     d = day()
     assert.deepEqual([d.turns, d.tools, d.files.length, d.commits, d.work, d.longest], [4, 11, 2, 2, 680, 400])
+    // 過了午夜接著用：另起一份，前一天的還在（最近 7 天要用）
+    {
+      const RealDate = globalThis.Date, before = day()
+      globalThis.Date = class extends RealDate { constructor(...a) { a.length ? super(...a) : super(RealDate.now() + 86400_000) } }
+      try { await again['turn.complete'](engine, { reason: 'answer', durationMs: 90_000 }, async e => e) } finally { globalThis.Date = RealDate }
+      assert.deepEqual(day(), before, "yesterday's record was overwritten after midnight")
+      const next = day(new Date(Date.now() + 86400_000))
+      assert.deepEqual([next.turns, next.work], [1, 90])
+    }
     // 別天的檔案不加
     assert.equal(mergeDay({ day: '2026-12-10', turns: 1, tools: 0, work: 0, longest: 0, commits: 0, testPass: 0, testFail: 0, files: [] }, d).turns, 1)
   }

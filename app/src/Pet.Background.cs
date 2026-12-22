@@ -28,6 +28,7 @@ namespace Claudia
             var trayMenu = new Forms.ContextMenuStrip();
             trayMenu.Opening += (_, e) => { FillTrayMenu(trayMenu); e.Cancel = false; };
             tray.ContextMenuStrip = trayMenu;
+            SetupNotices();
             tray.DoubleClick += (_, __) => ShowAgain();   // 只叫出來、不挪位置（2026-11-07 使用者定）；要回預設位置用選單
         }
 
@@ -168,17 +169,14 @@ namespace Claudia
 
         /// <summary>各個工作階段最近的狀態，網頁重新載入時重放</summary>
         readonly SessionBook sessionBook = new SessionBook();
-        /// <summary>按了工作階段小卡片：切到那個工作階段的視窗（外掛記下的 host、hostExe、project，見 SessionWindow）。找不到就說一聲</summary>
-        void FocusSession(string sid)
+        /// <summary>按了工作階段小卡片或通知：切到那個工作階段的視窗（外掛記下的 host、hostExe、project，見 SessionWindow）。找不到就說一聲</summary>
+        void FocusSession(string sid) => FocusSession(StateOf(sid));
+        void FocusSession(Dictionary<string, object> st)
         {
-            var st = sessionBook.Values.FirstOrDefault(s => s.TryGetValue("sid", out var v) && v as string == sid);
-            string Text(string key) => st != null && st.TryGetValue(key, out var v) ? v as string : null;
-            var host = 0;
-            try { if (st != null && st.TryGetValue("host", out var h) && h != null) host = Convert.ToInt32(h); } catch { }
+            var host = HostOf(st);
             var ok = false;
-            var others = sessionBook.Values.Where(s => s != st)
-                .Select(s => s.TryGetValue("project", out var v) ? v as string : null).ToList();
-            try { ok = SessionWindow.Focus(host, Text("hostExe"), Text("project"), others); }
+            var others = sessionBook.Values.Where(s => Text(s, "sid") != Text(st, "sid")).Select(s => Text(s, "project")).ToList();
+            try { ok = SessionWindow.Focus(host, Text(st, "hostExe"), Text(st, "project"), others); }
             catch (Exception e) { Store.Log("切到工作階段視窗出錯: " + e.Message); }
             if (!ok) Js($"say({Q(host > 0 ? "找不到那個視窗了…" : "不知道它開在哪個視窗耶（新開的工作階段才知道）")})");
         }
@@ -189,7 +187,8 @@ namespace Claudia
         }
 
         // 外掛每個工作階段寫一個 claude-session-<sid>.json、一個 claude-notify-<sid>.json，自己從不刪：工作階段多了 state 目錄一直攢小檔案。
-        // 這兩種只認最近 10 分鐘 / 2 分鐘的（claude-day-<sid>.json 只認今天的），超過一天的刪掉（啟動時一次、之後每小時一次）
+        // 這兩種只認最近 10 分鐘 / 2 分鐘的，超過一天的刪掉；
+        // 成績 claude-day-*.json 要給「最近 7 天」用，留 8 天（啟動時一次、之後每小時一次）
         DateTime stateCleanedAt = DateTime.MinValue;
         void CleanStaleState()
         {
@@ -198,13 +197,12 @@ namespace Claudia
             int n = 0;
             try
             {
-                var cutoff = DateTime.UtcNow.AddDays(-1);
-                foreach (var pattern in new[] { "claude-session-*.json", "claude-notify-*.json", "claude-day-*.json" })   // 今天的成績只看今天的，一天前的沒用了
+                foreach (var (pattern, days) in new[] { ("claude-session-*.json", 1), ("claude-notify-*.json", 1), ("claude-day-*.json", DayStats.WeekDays + 1) })
                     foreach (var file in new DirectoryInfo(Store.State).EnumerateFiles(pattern))
-                        try { if (file.LastWriteTimeUtc < cutoff) { file.Delete(); n++; } } catch { }
+                        try { if (file.LastWriteTimeUtc < DateTime.UtcNow.AddDays(-days)) { file.Delete(); n++; } } catch { }
             }
             catch (Exception e) { Store.Log("清理舊工作階段狀態出錯: " + e.Message); }
-            if (n > 0) Store.Log($"清掉 {n} 個一天前的工作階段狀態檔案");
+            if (n > 0) Store.Log($"清掉 {n} 個過期的工作階段狀態檔案");
         }
     }
 }

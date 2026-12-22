@@ -325,8 +325,9 @@ export function commitCount(tool: string, input: Record<string, unknown>): numbe
   return c ? (c.match(new RegExp(GIT_SUB('commit').source, 'g')) ?? []).length : 0
 }
 
-// ---- 今天的成績（右鍵選單「今天的成績」）----
-// 每個工作階段寫自己的 claude-day-<sid>.json，只有這個工作階段寫它，不會跟別的工作階段搶；桌寵把今天的各份加起來。
+// ---- 成績（右鍵選單「今天的成績」「最近 7 天的成績」）----
+// 每個工作階段每天寫自己的 claude-day-<日期>-<sid>.json，只有這個工作階段寫它，不會跟別的工作階段搶；桌寵把要的那幾天加起來，過期的由桌寵刪。
+// 檔名帶日期：跨日接著用的工作階段另起一份，不會蓋掉前一天的（2026-12-22）
 // 只記次數和秒數；改過哪些檔案只留路徑的短雜湊（算有幾個不同的檔案），不留檔名和路徑。
 // 同一個工作階段換了程序接著用（--resume）：第一次寫之前先把檔案裡今天的數加回來
 type Day = { day: string; turns: number; tools: number; work: number; longest: number; commits: number; testPass: number; testFail: number; files: string[] }
@@ -358,7 +359,7 @@ async function writeDay($: EngineInterface, book: DayBook): Promise<void> {
     const dir = await stateDir($); if (!dir) return
     let sid = ''; try { sid = await $.session.id() } catch {}
     if (!sid) return
-    const file = `${dir}${sep}claude-day-${encodeURIComponent(sid).slice(0, 100)}.json`
+    const file = `${dir}${sep}claude-day-${bookDay(book).day}-${encodeURIComponent(sid).slice(0, 100)}.json`
     if (!book.loaded) { book.loaded = true; try { book.day = mergeDay(bookDay(book), JSON.parse(await $.fs.read(file))) } catch {} }
     await writeLatest($, file, JSON.stringify(bookDay(book)))
   } catch {}   // 記不了就算了：不能影響 Claude

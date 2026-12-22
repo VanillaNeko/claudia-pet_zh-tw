@@ -23,7 +23,8 @@ namespace Claudia
 
             var actions = BuildActionMenu(Item);
             if (actions != null) menu.Items.Add(actions);
-            menu.Items.Add(Item("今天的成績", SayDayStats));
+            menu.Items.Add(Item("今天的成績", () => SayStats(false)));
+            menu.Items.Add(Item("最近 7 天的成績", () => SayStats(true)));
             Sep();
             menu.Items.Add(Item("設定…", () => OpenSettings()));
             menu.Items.Add(Item("回到預設位置", Recenter));
@@ -35,8 +36,8 @@ namespace Claudia
             SoftMenu.Apply(menu);
         }
 
-        /// <summary>右鍵「今天的成績」：把各工作階段今天的統計加起來（DayStats），她用氣泡一句一句說</summary>
-        void SayDayStats() => Js($"sayLines({Store.Json.Serialize(DayStats.Summary(Store.State, DateTime.Now))})");
+        /// <summary>右鍵「今天的成績」「最近 7 天的成績」：把各工作階段的統計加起來（DayStats），她用氣泡一句一句說</summary>
+        void SayStats(bool week) => Js($"sayLines({Store.Json.Serialize(DayStats.Summary(Store.State, DateTime.Now, week))})");
 
         /// <summary>系統匣選單：滑鼠穿透開著、點不到她時從這裡操作</summary>
         void FillTrayMenu(Forms.ContextMenuStrip menu)

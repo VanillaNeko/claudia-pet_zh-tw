@@ -25,6 +25,10 @@ namespace Claudia
             Check(policy.Accept("a:1:1", "complete", 120, 120, true, false), "First session was suppressed");
             Check(policy.Accept("b:1:1", "complete", 121, 121, true, false), "Second session was swallowed by the first one's burst");
             Check(!policy.Accept("a:2:2", "complete", 122, 122, true, false), "Burst within one session was not coalesced");
+            var (noticeTitle, noticeText) = TaskNoticePolicy.Describe("complete", "proj", true);
+            Check(noticeTitle == "proj：任務已完成" && noticeText.Contains("按這裡"), "Notification does not name the project");
+            (noticeTitle, noticeText) = TaskNoticePolicy.Describe("waiting", null, false);
+            Check(noticeTitle == "Claude 需要你確認" && !noticeText.Contains("按這裡"), "Notification promises a jump it cannot make");
             // Only the window of the session itself counts as "in front".
             Check(SessionWindow.IsFront(7, "Code.exe", "proj", 7, "a.cs - proj - Visual Studio Code"), "Own editor window was not recognised");
             Check(!SessionWindow.IsFront(7, "Code.exe", "proj", 7, "a.cs - other - Visual Studio Code"), "Another project's editor window counted as this session's");
@@ -167,8 +171,15 @@ namespace Claudia
             if (string.Join("|", said) != "今天陪你跑了 1 輪、共 不到 1 分鐘，用了 4 次工具|測試跑了 3 次，全都綠燈") throw new Exception("Day stats (small): " + string.Join("|", said));
             said = DayStats.Summary(new[] { R("2026-12-08", 1, 1, 1, 1, 0, 0, 0) }, "2026-12-09");
             if (said.Length != 1 || said[0] != "今天還沒一起工作過喔") throw new Exception("Day stats counted another day");
+            // 最近 7 天：12-03～12-09；同一個檔案跨天只算一個，範圍外的不算
+            said = DayStats.Summary(new[] { R("2026-12-09", 1, 5, 600, 600, 1, 1, 0, "a"), R("2026-12-07", 2, 6, 3000, 1800, 0, 0, 0, "a", "b"), R("2026-12-07", 1, 1, 600, 600, 0, 0, 0),
+                R("2026-12-03", 1, 1, 60, 60, 0, 0, 0), R("2026-12-02", 99, 99, 99999, 99999, 9, 9, 9, "z"), R("2026-12-10", 99, 99, 99999, 99999, 9, 9, 9, "y") }, "2026-12-09", "2026-12-03");
+            want = new[] { "最近 7 天陪你跑了 5 輪、共 1 小時 11 分，用了 13 次工具", "改了 2 個檔案，commit 1 次", "測試跑了 1 次，全都綠燈，最長一輪 30 分鐘", "有 3 天一起工作，最忙的是 12/7（一），共 1 小時" };
+            if (string.Join("|", said) != string.Join("|", want)) throw new Exception("Week stats: " + string.Join("|", said));
+            said = DayStats.Summary(new[] { R("2026-12-09", 1, 1, 60, 60, 0, 0, 0) }, "2026-12-09", "2026-12-03");
+            if (said.Length != 2) throw new Exception("Week stats named a busiest day out of one: " + string.Join("|", said));
             if (DayStats.Duration(3600) != "1 小時" || DayStats.Duration(89) != "1 分鐘") throw new Exception("Day stats duration");
-            Console.WriteLine("PASS: day stats add up today's sessions only and dedupe edited files");
+            Console.WriteLine("PASS: day stats add up the asked days only, dedupe edited files and name the busiest day");
         }
 
         /// <summary>按工作階段卡片時挑哪個視窗：標題裡有專案資料夾名的優先，否則最上面那個沒被別的工作階段認走的</summary>
