@@ -20,6 +20,17 @@ namespace Claudia
             Check(!policy.Accept("one", "complete", 102, 112, true, false), "Duplicate event replayed");
             Check(!policy.Accept("burst", "complete", 103, 103, true, false), "Burst was not coalesced");
             Check(!policy.Accept("off", "error", 104, 104, false, false), "Notified while switched off");
+            // Bursts are coalesced per session: two sessions finishing together both notify.
+            Check(TaskNoticePolicy.SessionOf("s:1:1700000000000:3") == "s:1" && TaskNoticePolicy.SessionOf("one") == "" && TaskNoticePolicy.SessionOf(null) == "", "Session was not read from the event id");
+            Check(policy.Accept("a:1:1", "complete", 120, 120, true, false), "First session was suppressed");
+            Check(policy.Accept("b:1:1", "complete", 121, 121, true, false), "Second session was swallowed by the first one's burst");
+            Check(!policy.Accept("a:2:2", "complete", 122, 122, true, false), "Burst within one session was not coalesced");
+            // Only the window of the session itself counts as "in front".
+            Check(SessionWindow.IsFront(7, "Code.exe", "proj", 7, "a.cs - proj - Visual Studio Code"), "Own editor window was not recognised");
+            Check(!SessionWindow.IsFront(7, "Code.exe", "proj", 7, "a.cs - other - Visual Studio Code"), "Another project's editor window counted as this session's");
+            Check(SessionWindow.IsFront(7, "Code.exe", "proj", 7, "Welcome"), "Editor title without a project was rejected");
+            Check(SessionWindow.IsFront(8, "WindowsTerminal.exe", "proj", 8, "x - y"), "Terminal window was not recognised");
+            Check(!SessionWindow.IsFront(8, "WindowsTerminal.exe", "proj", 7, "proj") && !SessionWindow.IsFront(0, null, null, 0, ""), "Unrelated window counted as the session's");
             Console.WriteLine("PASS: notification freshness, foreground gating, duplicate/burst suppression and the on/off switch");
             Store.Settings = new Dictionary<string, object>(); // Test process only; no user files touched.
 

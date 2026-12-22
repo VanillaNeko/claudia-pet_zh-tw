@@ -54,12 +54,5 @@ namespace Claudia
         [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc proc, IntPtr lParam);
         public static bool MoveTo(IntPtr hwnd, int x, int y) =>
             SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-
-        public static uint ForegroundPid()
-        {
-            var front = GetForegroundWindow();
-            if (front == IntPtr.Zero) return 0;
-            GetWindowThreadProcessId(front, out var pid); return pid;
-        }
     }
 }

@@ -86,6 +86,17 @@ namespace Claudia
             return wins[0].Handle;
         }
 
+        static readonly HashSet<string> EditorHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { "code.exe", "code - insiders.exe", "cursor.exe", "windsurf.exe", "kiro.exe" };
+        /// <summary>前景視窗（程序編號 frontPid、標題 title）是不是這個工作階段的。和網頁 userActive 同一套規則，改了要一起改：
+        /// 編輯器一個程序開好幾個視窗，標題要有專案資料夾名才算（沒有「 - 」的標題也算）；別的宿主對得上程序就算</summary>
+        public static bool IsFront(uint host, string hostExe, string project, uint frontPid, string title)
+        {
+            if (host == 0 || host != frontPid) return false;
+            if (!EditorHosts.Contains(hostExe ?? "") || string.IsNullOrEmpty(project)) return true;
+            return title.Contains(project) || !title.Contains(" - ");
+        }
+
         /// <summary>從 self 的父程序往上，最多 16 層；父程序不在了、繞回來了就停</summary>
         static IEnumerable<int> Ancestors(int self, Dictionary<int, (int parent, string exe)> procs)
         {

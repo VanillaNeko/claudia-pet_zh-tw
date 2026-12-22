@@ -13,20 +13,22 @@ namespace Claudia
         void TaskNotice(string id, string kind, double timestamp)
         {
             // 正看著那個工作階段所在的視窗時不彈：結果就在眼前，氣泡也留著那句話
-            if (!taskNotices.Accept(id, kind, timestamp, NoticeNow, Store.AppOn("notify"), SessionHostInFront())) return;
+            if (!taskNotices.Accept(id, kind, timestamp, NoticeNow, Store.AppOn("notify"), SessionInFront(TaskNoticePolicy.SessionOf(id)))) return;
             var title = kind == "waiting" ? "Claude 需要你確認" : kind == "error" ? "Claude 任務出錯" : "Claude 任務已完成";
             var text = kind == "waiting" ? "有授權申請或問題等待你處理，回到 Claude 看一下吧。" :
                 kind == "error" ? "這一輪未能正常完成，請回到 Claude 檢視。" : "這一輪工作已結束，可以回到 Claude 檢視結果。";
             tray?.ShowBalloonTip(6000, title, text, kind == "error" ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
         }
-        /// <summary>前景是不是哪個 Claude Code 工作階段所在的視窗（VS Code、終端機、Claude 桌面端……；外掛記下的 host 程序編號）</summary>
-        bool SessionHostInFront()
+        /// <summary>前景是不是 sid 這個工作階段所在的視窗（VS Code、終端機、Claude 桌面端……；外掛記下的 host、hostExe、project）。不認得的工作階段算不是</summary>
+        bool SessionInFront(string sid)
         {
-            var front = Native.ForegroundPid();
-            if (front == 0) return false;
-            foreach (var s in sessionBook.Values)
-                try { if (s.TryGetValue("host", out var h) && h != null && Convert.ToUInt32(h) == front) return true; } catch { }
-            return false;
+            var st = sessionBook.Values.FirstOrDefault(s => s["sid"] as string == sid);
+            if (st == null) return false;
+            string Text(string key) => st.TryGetValue(key, out var v) ? v as string : null;
+            var host = 0u;
+            try { if (st.TryGetValue("host", out var h) && h != null) host = Convert.ToUInt32(h); } catch { }
+            var (pid, title) = BackNative.Front();
+            return SessionWindow.IsFront(host, Text("hostExe"), Text("project"), pid, title);
         }
         void PollTaskNotices()
         {

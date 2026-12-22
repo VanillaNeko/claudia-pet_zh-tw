@@ -1737,7 +1737,7 @@ function wakeUp(line) {
   if (!leaveVia(wake)) { show(canShow('yawn') ? 'yawn' : 'idle', true); say(line) }
   return true
 }
-// 外殼：留著的時候有新的鍵盤 / 滑鼠輸入，前景視窗是 pid 這個程序、標題 title
+// 外殼：留著的時候有新的鍵盤 / 滑鼠輸入，前景視窗是 pid 這個程序、標題 title。Windows 通知用同一套規則（SessionWindow.IsFront），改了要一起改
 function userActive(pid, title) {
   const t = String(title || '')
   const hits = [...unseen.keys()].filter(sid => {
