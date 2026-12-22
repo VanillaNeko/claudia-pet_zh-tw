@@ -106,7 +106,7 @@ namespace Claudia
             if (dirs.Count > 0) env["CLAUDE_CODE_PLUGIN_DIRS"] = string.Join(";", dirs); else env.Remove("CLAUDE_CODE_PLUGIN_DIRS");
             if (env.Count == 0) settings.Remove("env");
             var backup = Backup(file);
-            Store.WriteJson(file, settings);
+            Store.WriteJsonPretty(file, settings);
             return (install ? "已接入 Claude Code 外掛。新開的 Code 工作階段生效。" : "已撤銷 Claude Code 外掛。")
                 + $"\n\n改了：{file}" + (backup != null ? $"\n備份：{backup}" : "");
         }
@@ -121,7 +121,7 @@ namespace Claudia
             servers.Remove(Store.AppName);
             if (servers.Count == 0) cfg.Remove("mcpServers");
             var backup = Backup(file);
-            Store.WriteJson(file, cfg);
+            Store.WriteJsonPretty(file, cfg);
             return $"已撤掉 Claude 桌面端的 MCP 接入（這個功能拿掉了）。改了：{file}" + (backup != null ? $"，備份：{backup}" : "");
         }
 

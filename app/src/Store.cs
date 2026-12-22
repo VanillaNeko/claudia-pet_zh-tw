@@ -52,13 +52,62 @@ namespace Claudia
 
         /// <summary>先寫暫存檔再一次 rename 蓋上去（MoveFileEx，見 Native）。暫存檔名每次不同：兩邊同時寫同一個檔案時，
         /// 固定的 .tmp 會被互相截斷（2026-12-09）。目標檔正被別的程序開著、或另一隻同時在換時可能暫時失敗：退避重試幾次，還不行才拋出</summary>
-        public static void WriteJson(string path, object data)
+        public static void WriteJson(string path, object data) => WriteText(path, Json.Serialize(data));
+
+        /// <summary>改別人的設定檔（~/.claude/settings.json 等）用：WriteJson 會壓成一行、&amp;&amp; 變成 \u0026，之後很難手改。
+        /// 這裡和 JSON.stringify(x, null, 2) 同樣排版，縮排、換行、檔尾換行照原來的檔案</summary>
+        public static void WriteJsonPretty(string path, object data)
+        {
+            var old = ReadText(path) ?? "";
+            var indent = System.Text.RegularExpressions.Regex.Match(old, @"\n([ \t]+)\S").Groups[1].Value;
+            var text = new System.Text.StringBuilder();
+            Pretty(text, data, "\n", indent == "" ? "  " : indent);
+            if (old == "" || old.EndsWith("\n")) text.Append('\n');
+            WriteText(path, old.Contains("\r\n") ? text.Replace("\n", "\r\n").ToString() : text.ToString());
+        }
+        static void Pretty(System.Text.StringBuilder o, object v, string line, string indent)
+        {
+            void Items<T>(char open, char close, IEnumerable<T> items, Action<T> write)
+            {
+                o.Append(open);
+                var any = false;
+                foreach (var x in items) { o.Append(any ? "," : "").Append(line).Append(indent); write(x); any = true; }
+                o.Append(any ? line : "").Append(close);
+            }
+            if (v is string s) Quote(o, s);
+            else if (v is Dictionary<string, object> d)
+                Items('{', '}', d, kv => { Quote(o, kv.Key); o.Append(": "); Pretty(o, kv.Value, line + indent, indent); });
+            else if (v is System.Collections.IEnumerable list)
+                Items('[', ']', list.Cast<object>(), x => Pretty(o, x, line + indent, indent));
+            else o.Append(Json.Serialize(v));   // 數字、true / false、null
+        }
+        static void Quote(System.Text.StringBuilder o, string s)
+        {
+            o.Append('"');
+            for (var i = 0; i < s.Length; i++)
+            {
+                var c = s[i];
+                if (i + 1 < s.Length && char.IsSurrogatePair(c, s[i + 1])) { o.Append(c).Append(s[++i]); continue; }   // emoji 照原樣
+                switch (c)
+                {
+                    case '"': o.Append("\\\""); break;
+                    case '\\': o.Append("\\\\"); break;
+                    case '\n': o.Append("\\n"); break;
+                    case '\r': o.Append("\\r"); break;
+                    case '\t': o.Append("\\t"); break;
+                    default: if (c < ' ' || char.IsSurrogate(c)) o.Append("\\u").Append(((int)c).ToString("x4")); else o.Append(c); break;
+                }
+            }
+            o.Append('"');
+        }
+
+        static void WriteText(string path, string text)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var tmp = $"{path}.{Guid.NewGuid():N}.tmp";
             // 先把暫存檔寫到磁碟上再 rename：同一顆磁碟上 rename 不會幫你 flush，斷電、藍屏後換上去的檔案可能是空的，
             // 名單（pets.json）空了以後每次都讀不到、一直開不起來（2026-12-12 review）
-            var bytes = new System.Text.UTF8Encoding(false).GetBytes(Json.Serialize(data));
+            var bytes = new System.Text.UTF8Encoding(false).GetBytes(text);
             using (var fs = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 fs.Write(bytes, 0, bytes.Length);

@@ -186,6 +186,33 @@ namespace Claudia
             Console.WriteLine("PASS: session card picks the window titled with its project, else the topmost one no other session claims");
         }
 
+        /// <summary>接入 / 撤銷外掛只動自己那一項：其餘排版、字元、順序照舊（用暫存資料夾裡的 settings.json，不碰真的）</summary>
+        static void TestPluginSettings(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            Environment.SetEnvironmentVariable("CLAUDE_CONFIG_DIR", dir);
+            var file = Path.Combine(dir, "settings.json");
+            foreach (var original in new[]
+            {
+                "{\n  \"env\": {\n    \"A\": \"1\"\n  },\n  \"hooks\": [\n    {\n      \"cmd\": \"a && b > \\\"c\\\" 'x' \\\\ \\t 中文 😀\"\n    }\n  ],\n  \"n\": 1.50,\n  \"on\": true,\n  \"none\": null,\n  \"e\": [],\n  \"o\": {}\n}\n",
+                "{\r\n\t\"env\": {\r\n\t\t\"A\": \"1\"\r\n\t}\r\n}",
+            })
+            {
+                File.WriteAllText(file, original);
+                Pet.SetPlugin(true);
+                var text = File.ReadAllText(file);
+                var env = (Dictionary<string, object>)Store.ReadJson(file)["env"];
+                if (!((string)env["CLAUDE_CODE_PLUGIN_DIRS"]).EndsWith("plugin") || (string)env["A"] != "1") throw new Exception("Plugin was not added: " + text);
+                Pet.SetPlugin(false);
+                text = File.ReadAllText(file);
+                if (text != original) throw new Exception("settings.json was reformatted:\n" + text);
+            }
+            File.Delete(file);
+            Pet.SetPlugin(true);
+            if (!File.ReadAllText(file).StartsWith("{\n  \"env\": {\n    \"CLAUDE_CODE_PLUGIN_DIRS\": ")) throw new Exception("New settings.json is not indented");
+            Console.WriteLine("PASS: connecting and disconnecting the plugin leaves the rest of settings.json exactly as it was");
+        }
+
         [STAThread]
         static int Main()
         {
@@ -193,7 +220,7 @@ namespace Claudia
             var data = Path.Combine(Path.GetTempPath(), "claudia-" + id);
             Environment.SetEnvironmentVariable("CLAUDIA_DATA_DIR", data);
             Environment.SetEnvironmentVariable("CLAUDIA_STATE_DIR", Path.Combine(data, "state"));
-            try { Pet.TestHandoff(); TestCharacterMigration(id); TestSessionBook(); TestUpdateCheck(); TestDayStats(); TestSessionWindowPick(); return 0; }
+            try { Pet.TestHandoff(); TestCharacterMigration(id); TestSessionBook(); TestUpdateCheck(); TestDayStats(); TestSessionWindowPick(); TestPluginSettings(Path.Combine(data, "claude")); return 0; }
             catch (Exception e) { Console.Error.WriteLine(e); return 1; }
             finally { if (Directory.Exists(data)) Directory.Delete(data, true); }
         }
