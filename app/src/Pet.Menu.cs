@@ -28,9 +28,9 @@ namespace Claudia
             Sep();
             menu.Items.Add(Item("設定…", () => OpenSettings()));
             menu.Items.Add(Item("回到預設位置", Recenter));
-            menu.Items.Add(Item(HotkeyLabel != null ? $"暫時隱藏（{HotkeyLabel}）" : "暫時隱藏", () => SetUserHidden(true)));
+            menu.Items.Add(Item("暫時隱藏", () => SetUserHidden(true)));
             // 滑鼠穿透：開了以後點不到她、右鍵不出選單，要從系統匣圖示關
-            menu.Items.Add(Item("滑鼠穿透（點擊落到後面的視窗）", () => SetClickThrough(!ClickThrough), ClickThrough));
+            menu.Items.Add(Item("滑鼠穿透", () => SetClickThrough(!ClickThrough), ClickThrough));
             Sep();
             menu.Items.Add(Item("退出", QuitByUser));
             SoftMenu.Apply(menu);
@@ -51,8 +51,8 @@ namespace Claudia
                 return i;
             }
             menu.Items.Add(Item("叫她出來", ShowAgain));
-            menu.Items.Add(Item(HotkeyLabel != null ? $"暫時隱藏（{HotkeyLabel}）" : "暫時隱藏", () => SetUserHidden(true)));
-            menu.Items.Add(Item("滑鼠穿透（點擊落到後面的視窗）", () => SetClickThrough(!ClickThrough), ClickThrough));
+            menu.Items.Add(Item("暫時隱藏", () => SetUserHidden(true)));
+            menu.Items.Add(Item("滑鼠穿透", () => SetClickThrough(!ClickThrough), ClickThrough));
             menu.Items.Add(Item("設定…", () => OpenSettings()));
             menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add(Item("退出", QuitByUser));

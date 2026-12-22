@@ -12,7 +12,6 @@ namespace Claudia
         const int HotKeyId = 0x4350;
         static readonly (string id, string label, uint vk)[] HotkeyChoices = { ("p", "Ctrl+Alt+P", 0x50), ("h", "Ctrl+Alt+H", 0x48) };
         static string HideHotkey => Store.App.TryGetValue("hideHotkey", out var v) && v is string s ? s : "p";
-        static string HotkeyLabel => HotkeyChoices.FirstOrDefault(h => h.id == HideHotkey).label;
         bool userHidden, hotkeyFailed;
         void RegisterHideHotKey()
         {
