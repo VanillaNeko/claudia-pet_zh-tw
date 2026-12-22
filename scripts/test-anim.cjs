@@ -492,6 +492,27 @@ function manifest() {
     await page.evaluate(() => setQuota('claude', { text: 't', low: false, bars: [{ label: '5小時', left: .6 }, { label: '本週', left: .3 }] }))
     await waitSheet(); s = await state(); assert.equal(s.pose, 'quota_count'); assert.equal(s.url, '余额-数金皱眉.webm')
     await page.evaluate(() => { clearTimeout(revertTimer); setPose('idle', true) })
+    // 換檔時在工作：不演，閒下來補演現在這一檔（帶台詞）；「完成」還留在氣泡裡時等看過；超過 15 分鐘、回到原來那一檔、額度資料沒了都不補
+    assert.deepEqual(await page.evaluate(() => {
+      const r = [], q = left => setQuota('claude', { text: 't', low: false, bars: [{ label: '本週', left }] })
+      const work = () => { charState.claude = { pose: 'writing', event: 'PreToolUse', ts: Date.now() / 1000 }; setPose('writing', true); cancelExit() }
+      const rest = () => { delete charState.claude; clearTimeout(revertTimer); clearTimeout(pending); cancelExit(); setPose('idle', true); say('') }
+      const step = () => { playQuotaTier(); r.push(pose) }
+      tiredShown.claude = true
+      work(); q(.22); r.push(pose); q(.2); step()                       // 工作中跨過 75%：還在寫
+      rest(); unseen.set('x', { kind: 'done', ts: Date.now() / 1000, project: 'p' }); step()
+      unseen.clear(); say(''); step(); r.push(linesOf('quota_empty').includes($('bubble').textContent), quotaTierDue)
+      rest(); step()                                                    // 只補一次
+      work(); q(.05); quotaTierDue.at -= QUOTA_LATE_MAX + 1; rest(); step(); r.push(quotaTierDue, quotaTierSeen)
+      work(); q(.9); q(.05); rest(); step()                             // 又回到原來那一檔
+      work(); q(.9); setQuota('claude', { text: '', low: false, bars: [] }); rest(); step()
+      delete tiredShown.claude; q(.3); rest(); quotaTierSeen = 'quota_count'; quotaTierDue = null
+      return r }), ['writing', 'writing', 'idle', 'quota_empty', true, null, 'idle', 'idle', null, 'quota_broke', 'idle', 'idle'], 'a quota change missed while working plays once she is free, within 15 minutes')
+    // 不用再有新資料：閒下來後幾秒內自己補演
+    await page.evaluate(() => { charState.claude = { pose: 'writing', event: 'PreToolUse', ts: Date.now() / 1000 }; setPose('writing', true); cancelExit(); tiredShown.claude = true
+      setQuota('claude', { text: 't', low: false, bars: [{ label: '本週', left: .2 }] }); delete charState.claude; setPose('idle', true); cancelExit() })
+    await page.waitForFunction(() => pose === 'quota_empty', null, { timeout: 8000 })
+    await page.evaluate(() => { delete tiredShown.claude; clearTimeout(revertTimer); quotaRaw.claude = { text: 't', low: false, bars: [{ label: '5小時', left: .6 }, { label: '本週', left: .3 }] }; quotaTierSeen = 'quota_count'; applyQuota('claude'); setPose('idle', true); say('') })
 
     // 閒置隨機池：按分組展開（測試裡直接限定分組，設定頁已不能挑）；關掉動畫就沒有動畫小動作
     const pool = (groups, animatedSprites = true) => page.evaluate(([g, on]) => { setBehavior({ idleEnabled: true, idleFrequency: 'lively', animatedSprites: on }); idleSettings.actions = g; clearTimeout(idleTimer)

@@ -672,8 +672,31 @@ function walkEnded(reason) {
 }
 function stopWalk() { if (!walking) return; walking = null; clearTimeout(walkTimer); window.chrome?.webview?.postMessage({ walk: null }) }
 
-// 餘額分五檔（按剩得最少的那個視窗）：換了一檔就演一下對應的錢袋；剛啟動第一次拿到額度時不演
-let quotaTierSeen = null
+// 餘額分五檔（按剩得最少的那個視窗）：換了一檔就演一下對應的錢袋；剛啟動第一次拿到額度時不演。
+// 額度多半在 Claude 工作時更新，那時不演：記下來，等她閒下來補演現在這一檔（2026-12-22 使用者定）；
+// 換檔後超過 QUOTA_LATE_MAX 還沒機會就算了，免得隔太久才說；期間又回到原來那一檔也不演
+const QUOTA_LATE_MAX = 15 * 60 * 1000
+let quotaTierSeen = null       // 演過（或放棄了）的那一檔
+let quotaTierDue = null        // 換了檔還沒演：{ tier, at 換檔的時間 }
+let quotaTierTimer = null
+function noteQuotaTier(tier) {
+  if (!tier) { quotaTierDue = null; return }   // 沒有額度資料了（換成別家模型）
+  if (quotaTierSeen === null || tier === quotaTierSeen) { quotaTierSeen = tier; quotaTierDue = null; return }
+  if (quotaTierDue?.tier !== tier) quotaTierDue = { tier, at: Date.now() }
+  playQuotaTier()
+}
+function playQuotaTier() {
+  clearTimeout(quotaTierTimer)
+  if (!quotaTierDue) return
+  const { tier, at } = quotaTierDue
+  if (pose === tier || !anim(tier) || Date.now() - at > QUOTA_LATE_MAX) { quotaTierSeen = tier; quotaTierDue = null; return }   // 閒著時剛好抽到它，也算演過
+  // 有「完成 / 出錯」留在氣泡裡（unseen）時台詞會被那句蓋掉，也等你看過再演
+  const busy = pageHidden || aiActivity() || multi || tumble || farewellLine !== null || unseen.size || clickSequence.busy || motionMood.pending
+    || document.documentElement.classList.contains('moving') || !(pose === 'idle' || pose === 'sleeping')
+  if (busy) { quotaTierTimer = setTimeout(playQuotaTier, 3000); return }
+  quotaTierSeen = tier; quotaTierDue = null
+  show(tier, true)
+}
 function quotaTier(q) {
   const left = Math.min(...(q?.bars || []).map(b => b.left))
   if (!isFinite(left)) return null
@@ -1828,9 +1851,7 @@ function applyQuota(id) {
   if (id !== charId) return
   renderQuota()
   if (pose === 'tired' && !anim('tired')) setPose('idle')   // 舊版額度低時停在靜態「累了」：換上動畫後不再常駐
-  const tier = quotaTier(q)
-  if (tier && quotaTierSeen && tier !== quotaTierSeen && anim(tier) && !aiActivity() && !multi && !tumble && farewellLine === null && RESTING.has(pose)) show(tier, true)
-  if (tier) quotaTierSeen = tier
+  noteQuotaTier(quotaTier(q))
   tiredOnDrop()   // 剛演了額度檔的動畫就不是 idle，等下一次閒置抽動作
 }
 
