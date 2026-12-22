@@ -70,7 +70,7 @@ namespace Claudia
             if (updateToSay != null && ready && !concealed && !userHidden)
             {
                 var v = updateToSay; updateToSay = null;
-                Js($"say({Q($"有新版本 {v} 啦，去設定「關於」裡看看～")})");
+                Js($"say({Q($"有新版本 {v} 啦，去設定「通用」裡看看～")})");
                 var d = UpdateCheck.Load(); d["notified"] = v; UpdateCheck.Save(d);   // 同一個版本只說一次
             }
             if (updateChecking || !Store.AppOn("checkUpdates")) return;

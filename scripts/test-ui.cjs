@@ -40,9 +40,9 @@ const root = path.resolve(__dirname, '..');
     await page.screenshot({ path: path.join(root, 'build/physics-settings.png'), fullPage: true });
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.screenshot({ path: path.join(root, 'build/physics-settings-dark.png'), fullPage: true });
-    // 2026-11-27 重排：額度並進外觀、日常並進互動；2026-12-21 拿掉位置與多開。舊名字（記住的上次那頁）換到新位置
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs button')].map(b => b.dataset.tab)), ['look', 'physics', 'claude', 'general', 'about']);
-    assert.deepEqual(await page.evaluate(() => ['quota', 'daily', 'pets', 'nope'].map(t => { showTab(t); return document.querySelector('#tabs .on').dataset.tab })), ['look', 'physics', 'general', 'look']);
+    // 2026-11-27 重排：額度並進外觀、日常並進互動；2026-12-21 拿掉位置與多開；2026-12-22 閒置從互動分出來、檢查更新搬到通用。舊名字（記住的上次那頁）換到新位置
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs button')].map(b => b.dataset.tab)), ['look', 'physics', 'idle', 'claude', 'general', 'about']);
+    assert.deepEqual(await page.evaluate(() => ['quota', 'daily', 'pets', 'nope'].map(t => { showTab(t); return document.querySelector('#tabs .on').dataset.tab })), ['look', 'idle', 'general', 'look']);
     // 置頂三檔在通用頁，選中狀態跟著最新的
     await page.evaluate(s => { setState({ ...s, deskLayer: 'yield' }); showTab('general') }, state);
     assert.equal(await page.locator('#deskLayer').isVisible(), true);
@@ -51,7 +51,7 @@ const root = path.resolve(__dirname, '..');
     await page.evaluate(() => showTab('look'));
     assert.equal(await page.locator('#deskLayer').isVisible(), false);
     assert.equal(await page.evaluate(() => !!document.getElementById('runMode') || !!document.getElementById('pets')), false, 'run mode and multi-pet are gone');
-    for (const tab of ['look','claude','general']) {
+    for (const tab of ['look','idle','claude','general']) {
       await page.evaluate(tab => showTab(tab), tab);
       for (const width of [388,528]) {
         await page.setViewportSize({width,height:760});
@@ -60,7 +60,7 @@ const root = path.resolve(__dirname, '..');
       await page.screenshot({path:path.join(root,`build/${tab}-settings.png`),fullPage:true});
     }
     // 天氣的位置（2026-12-12）：貼座標直接設定，打城市名送去搜尋，結果帶縣市和國家、點一個就設定，「用 IP 判斷」改回自動
-    await page.evaluate(s => { setState({ ...s, weather: true, weatherPlace: { manual: false, detected: 'Taipei, Taiwan', search: null } }); showTab('physics'); messages.length = 0 }, state);
+    await page.evaluate(s => { setState({ ...s, weather: true, weatherPlace: { manual: false, detected: 'Taipei, Taiwan', search: null } }); showTab('idle'); messages.length = 0 }, state);
     assert.match(await page.locator('#wxPlaceNote').textContent(), /按 IP 判斷（現在判斷是 Taipei, Taiwan）/);
     assert.equal(await page.locator('#wxPlaceAuto').isDisabled(), true);
     await page.fill('#wxPlaceQ', '24.8138， 120.9675'); await page.press('#wxPlaceQ', 'Enter');
@@ -83,13 +83,13 @@ const root = path.resolve(__dirname, '..');
     await page.click('#wxPlaceAuto');
     assert.deepEqual(await page.evaluate(() => messages.at(-1)), { cmd: 'set', key: 'weatherPlace', value: '' });
     await page.evaluate(s => setState(s), state);
-    await page.evaluate(() => showTab('physics'));
+    await page.evaluate(() => showTab('idle'));
     await page.locator('#idleFrequency [data-v="lively"]').click();
     assert.ok(await page.evaluate(() => messages.some(m => m.key === 'idleFrequency' && m.value === 'lively')));
     assert.equal(await page.locator('[data-idle-action]').count(), 0);
-    // 檢查更新（2026-11-28）：「關於」頁顯示新版本和下載頁按鈕，「現在檢查」交給外殼，問完顯示已是最新
+    // 檢查更新（2026-11-28）：「通用」頁顯示新版本和下載頁按鈕，「現在檢查」交給外殼，問完顯示已是最新
     await page.evaluate(s => { setState({ ...s, appVersion: '0.5.1', checkUpdates: true,
-      update: { latest: '0.6.0', newer: true, url: 'https://github.com/VanillaNeko/claudia-pet_zh-tw/releases/tag/v0.6.0', checkedAt: 1764300000, checking: false } }); showTab('about') }, state);
+      update: { latest: '0.6.0', newer: true, url: 'https://github.com/VanillaNeko/claudia-pet_zh-tw/releases/tag/v0.6.0', checkedAt: 1764300000, checking: false } }); showTab('general') }, state);
     assert.equal(await page.locator('#openRelease').isVisible(), true, 'download button shows for a newer release');
     assert.match(await page.locator('#updateNote').textContent(), /0\.6\.0/);
     assert.equal(await page.locator('[data-key="checkUpdates"]').isChecked(), true);

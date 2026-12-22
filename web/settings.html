@@ -88,7 +88,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 <div class="sub" id="version"></div>
 
 <nav class="tabs" id="tabs">
-  <button data-tab="look">外觀</button><button data-tab="physics">互動</button><button data-tab="claude">接入 Claude</button><button data-tab="general">通用</button><button data-tab="about">關於</button>
+  <button data-tab="look">外觀</button><button data-tab="physics">互動</button><button data-tab="idle">閒置</button><button data-tab="claude">接入 Claude</button><button data-tab="general">通用</button><button data-tab="about">關於</button>
 </nav>
 
 <div class="card" data-tab="look">
@@ -100,7 +100,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
     <div class="ctl"><label class="switch"><input type="checkbox" data-key="showQuota" aria-label="額度"><span></span></label></div></div>
   <div class="item hidden" data-only="sysLoad"><div class="label">電腦負載<small>額度下面兩行：CPU / 記憶體使用量，系統碟 I/O 忙碌程度 / 網路速度；90% 以上變紅</small></div>
     <div class="ctl"><label class="switch"><input type="checkbox" data-key="sysLoad" aria-label="電腦負載"><span></span></label></div></div>
-  <div class="item hidden" data-only="weatherShow"><div class="label">頭上顯示天氣<small>頭的右上角一個小貼紙：天氣圖示和氣溫，超過 3 小時沒更新會變淡。會連網，和「互動 → 跟著天氣」用同一份天氣</small></div>
+  <div class="item hidden" data-only="weatherShow"><div class="label">頭上顯示天氣<small>頭的右上角一個小貼紙：天氣圖示和氣溫，超過 3 小時沒更新會變淡。會連網，和「閒置 → 跟著天氣」用同一份天氣</small></div>
     <div class="ctl"><label class="switch"><input type="checkbox" data-key="weatherShow" aria-label="頭上顯示天氣"><span></span></label></div></div>
   <div class="item"><div class="label">背景光暈<small>人物後面一圈柔和的光；深色桌布上會比較顯眼</small></div>
     <div class="ctl"><label class="switch"><input type="checkbox" data-key="aura" aria-label="背景光暈"><span></span></label></div></div>
@@ -122,8 +122,8 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
   <div class="item"><div class="label">頂部反彈<small>關閉後碰頂就停住、自然落下</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="ceilingBounce" aria-label="頂部反彈"><span></span></label></div></div>
   <div class="item"><div class="label">恢復預設手感<small>這一組全部還原（不含 Q 彈幅度）</small></div><div class="ctl"><button id="resetPhysics">恢復預設</button></div></div>
 </div>
-<div class="card" data-tab="physics">
-  <h2>閒著時</h2>
+
+<div class="card" data-tab="idle">
   <div class="item"><div class="label">隨機小動作<small>不會打斷工作、拖曳或手動選的動作</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="idleEnabled" aria-label="隨機小動作"><span></span></label></div></div>
   <div class="item"><div class="label">活躍程度<small>大約每 90 / 45 / 20 秒一次</small></div><div class="ctl"><div class="seg" id="idleFrequency"><button data-v="quiet">安靜</button><button data-v="normal">標準</button><button data-v="lively">活潑</button></div></div></div>
   <div class="item hidden" data-only="weather"><div class="label">跟著天氣<small>下雨才撐傘、接雨滴，熱天多搖扇、吃刨冰，冷天多抱暖手爐。會連網：一小時最多一次，按 IP 查大概位置（geojs.io），再查那裡的天氣（Open-Meteo）；關著時照月份</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="weather" aria-label="跟著天氣"><span></span></label></div></div>
@@ -155,11 +155,12 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
     <div class="ctl"><button data-action="openCharacters">角色</button><button data-action="openData">資料和記錄檔</button></div></div>
 </div>
 
-<div class="card" data-tab="about">
+<div class="card" data-tab="general">
   <div class="item" id="updateAuto"><div class="label">自動檢查更新<small>一天最多一次，只向 GitHub 問最新版本號；不上傳任何資料，不自動下載</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="checkUpdates" aria-label="自動檢查更新"><span></span></label></div></div>
   <div class="item"><div class="label">目前版本 <span id="currentVersion"></span><small id="updateNote">還沒檢查過</small></div>
     <div class="ctl"><button id="openRelease" class="hidden" data-action="openRelease">開啟下載頁</button><button id="checkNow" class="hidden">現在檢查</button></div></div>
 </div>
+
 <div class="card about" data-tab="about">
   <p><b>claudia-pet</b> · Claude 娘桌寵<small>桌寵 claudia 待在你的桌面上，跟著 Claude Code 的工作狀態陪你寫程式碼。只認 Claude，不收集使用資料。會連網的只有檢查更新（預設開，可以關）和天氣（預設關，會依 IP 或你指定的位置查）。</small></p>
   <p>基於 CrossPet 修改<small>claudia-pet 基於 lokicorvus 的 CrossPet 開發，沿用其基礎程式碼與設計，採用 MIT 授權條款。</small>
@@ -339,7 +340,7 @@ for (const b of $('idleFrequency').children) b.onclick = () => post({ cmd: 'set'
 $('hideHotkey').onchange = () => post({ cmd: 'set', key: 'hideHotkey', value: $('hideHotkey').value })
 
 // 標籤頁：記住上次看的是哪一頁（存不下也沒關係）
-const OLD_TABS = { quota: 'look', daily: 'physics', pets: 'general' }   // 並掉的頁：記住的換到新位置（pets：位置與多開，2026-12-21 拿掉）
+const OLD_TABS = { quota: 'look', daily: 'idle', pets: 'general' }   // 並掉的頁：記住的換到新位置（pets：位置與多開，2026-12-21 拿掉）
 function showTab(tab) {
   tab = OLD_TABS[tab] || tab
   if (!document.querySelector(`.card[data-tab="${tab}"]`)) tab = 'look'

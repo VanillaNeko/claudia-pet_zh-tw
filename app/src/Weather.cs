@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace Claudia
 {
-    /// <summary>窗外的天氣（2026-12-12 使用者定：預設關，在設定「互動 → 閒著時」打開）。移植自 DeskShardling 的 Weather.cs。
+    /// <summary>窗外的天氣（2026-12-12 使用者定：預設關，在設定「閒置」頁打開）。移植自 DeskShardling 的 Weather.cs。
     /// 用來讓時令小動作跟著實際天氣走：下雨才撐傘、接雨滴，熱天多搖扇、吃刨冰，冷天多抱暖手爐（規則在網頁 whenOk / idleWeight）。
     /// 兩步、都不用金鑰：先按 IP 問大概的位置（geojs.io，每次啟動只問一次，經緯度只放記憶體），再問那裡現在的天氣（Open-Meteo）。
     /// IP 定位不準時可以在設定裡手動指定位置（app.json 的 weatherPlace = {name, lat, lon}，2026-12-12）：搜尋城市名（Open-Meteo 的地名搜尋）或直接貼座標；
