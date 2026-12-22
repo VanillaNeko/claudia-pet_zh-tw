@@ -109,7 +109,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 <div class="card" data-tab="physics">
   <h2>Q 彈</h2>
   <div class="item"><div class="label">Q 彈<small>點她、落地時貼著地面往下壓扁再彈回來，只上下壓；落得越快壓得越深</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="clickBounce" aria-label="Q 彈"><span></span></label></div></div>
-  <div class="item physics-row"><div class="label"><label for="elasticity">Q 彈幅度</label><small>點選和落地一起變；100% 和 dsh-pet 一樣，0 不壓</small></div><div class="ctl"><input type="range" id="elasticity" data-physics="elasticity"><output class="val" id="elasticityVal" for="elasticity"></output></div></div>
+  <div class="item physics-row"><div class="label"><label for="elasticity">Q 彈幅度</label><small>點擊和落地一起變；100% 和 dsh-pet 一樣，0 不壓</small></div><div class="ctl"><input type="range" id="elasticity" data-physics="elasticity"><output class="val" id="elasticityVal" for="elasticity"></output></div></div>
   <div class="item"><div class="label">碰邊動作<small>扔出去撞到邊框時偶爾撞頭、摔倒或趴地；點她會扶她起來</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="tumbleActions" aria-label="碰邊動作"><span></span></label></div></div>
 </div>
 <div class="card" data-tab="physics">
@@ -124,7 +124,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 </div>
 <div class="card" data-tab="physics">
   <h2>閒著時</h2>
-  <div class="item"><div class="label">隨機小動作<small>不會打斷工作、拖曳或手動點播</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="idleEnabled" aria-label="隨機小動作"><span></span></label></div></div>
+  <div class="item"><div class="label">隨機小動作<small>不會打斷工作、拖曳或手動選的動作</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="idleEnabled" aria-label="隨機小動作"><span></span></label></div></div>
   <div class="item"><div class="label">活躍程度<small>大約每 90 / 45 / 20 秒一次</small></div><div class="ctl"><div class="seg" id="idleFrequency"><button data-v="quiet">安靜</button><button data-v="normal">標準</button><button data-v="lively">活潑</button></div></div></div>
   <div class="item hidden" data-only="weather"><div class="label">跟著天氣<small>下雨才撐傘、接雨滴，熱天多搖扇、吃刨冰，冷天多抱暖手爐。會連網：一小時最多一次，按 IP 查大概位置（geojs.io），再查那裡的天氣（Open-Meteo）；關著時照月份</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="weather" aria-label="跟著天氣"><span></span></label></div></div>
   <div class="item stack hidden" data-only="weatherPlace"><div class="label">天氣的位置<small id="wxPlaceNote"></small></div>
@@ -142,7 +142,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 </div>
 <div class="card" data-tab="claude">
   <h2>系統通知</h2>
-  <div class="item"><div class="label">Windows 通知<small>一輪幹完、出錯，或等你授權、回答時彈一則，寫明是哪個專案，按一下切到那個視窗；正看著那個工作階段的視窗（VS Code、終端機……）時不打擾。中斷不提醒，系統勿擾也會擋住</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="notify" aria-label="Windows 通知"><span></span></label></div></div>
+  <div class="item"><div class="label">Windows 通知<small>一輪做完、出錯，或等你授權、回答時彈一則，寫明是哪個專案，按一下切到那個視窗；正看著那個工作階段的視窗（VS Code、終端機……）時不打擾。中斷不提醒，系統勿擾也會擋住</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="notify" aria-label="Windows 通知"><span></span></label></div></div>
 </div>
 
 <div class="card" data-tab="general">
@@ -150,23 +150,23 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
     <div class="ctl"><div class="seg" id="deskLayer"><button data-v="top">始終最上面</button><button data-v="yield">全螢幕時讓開</button><button data-v="normal">不置頂</button></div></div></div>
   <div class="item hidden" data-only="hotkeys"><div class="label">隱藏 / 顯示的快速鍵<small id="hotkeyNote">按一下藏起來，再按一下出來；也可以按兩下系統匣圖示叫她出來</small></div>
     <div class="ctl"><select id="hideHotkey" aria-label="隱藏快速鍵"></select></div></div>
-  <div class="item hidden" data-only="clickThrough"><div class="label">滑鼠穿透<small>點選直接落到後面的視窗；開著時右鍵選單也打不開，要從系統匣選單裡關</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="clickThrough" aria-label="滑鼠穿透"><span></span></label></div></div>
+  <div class="item hidden" data-only="clickThrough"><div class="label">滑鼠穿透<small>點擊直接落到後面的視窗；開著時右鍵選單也打不開，要從系統匣選單裡關</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="clickThrough" aria-label="滑鼠穿透"><span></span></label></div></div>
   <div class="item"><div class="label">資料夾<small>角色素材（動畫影片、立繪）、設定和記錄檔</small></div>
     <div class="ctl"><button data-action="openCharacters">角色</button><button data-action="openData">資料和記錄檔</button></div></div>
 </div>
 
 <div class="card" data-tab="about">
   <div class="item" id="updateAuto"><div class="label">自動檢查更新<small>一天最多一次，只向 GitHub 問最新版本號；不上傳任何資料，不自動下載</small></div><div class="ctl"><label class="switch"><input type="checkbox" data-key="checkUpdates" aria-label="自動檢查更新"><span></span></label></div></div>
-  <div class="item"><div class="label">當前版本 <span id="currentVersion"></span><small id="updateNote">還沒檢查過</small></div>
+  <div class="item"><div class="label">目前版本 <span id="currentVersion"></span><small id="updateNote">還沒檢查過</small></div>
     <div class="ctl"><button id="openRelease" class="hidden" data-action="openRelease">開啟下載頁</button><button id="checkNow" class="hidden">現在檢查</button></div></div>
 </div>
 <div class="card about" data-tab="about">
   <p><b>claudia-pet</b> · Claude 娘桌寵<small>桌寵 claudia 待在你的桌面上，跟著 Claude Code 的工作狀態陪你寫程式碼。只認 Claude，不收集、不上傳任何資料；只有打開「跟著天氣」或「頭上顯示天氣」時才會連網查天氣。</small></p>
-  <p>基於 CrossPet 修改<small>claudia-pet 基於 lokicorvus 的 CrossPet 開發，沿用其基礎程式碼與設計，遵循 MIT 協議。</small>
+  <p>基於 CrossPet 修改<small>claudia-pet 基於 lokicorvus 的 CrossPet 開發，沿用其基礎程式碼與設計，採用 MIT 授權條款。</small>
     <small><button class="srclink" data-action="openUpstream">github.com/lokicorvus/crosspet</button></small></p>
-  <p>參考 dsh-pet<small>拖曳、拋擲的物理公式摘錄自 PC2005-cloud 的 dsh-pet，右鍵動作選單和選單樣式參照了 dsh-pet（MIT 協議）。</small>
+  <p>參考 dsh-pet<small>拖曳、拋擲的物理公式摘錄自 PC2005-cloud 的 dsh-pet，右鍵動作選單和選單樣式參照了 dsh-pet（MIT 授權條款）。</small>
     <small><button class="srclink" data-action="openDshPet">github.com/PC2005-cloud/dsh-pet</button></small></p>
-  <p>角色立繪<small>Claude 孃的立繪、設定和台詞來自 CrossPet（由 CrossPet 用 AI 生圖工具繪製，形象參考社群流行的 Claude 娘設定），採用 CC BY-NC-SA 4.0：可以轉載和二次創作，但要署名、不能商用，衍生作品也要用同樣的協議。</small></p>
+  <p>角色立繪<small>Claude 娘的立繪、設定和台詞來自 CrossPet（由 CrossPet 用 AI 生圖工具繪製，形象參考社群流行的 Claude 娘設定），採用 CC BY-NC-SA 4.0：可以轉載和二次創作，但要署名、不能商用，衍生作品也要用同樣的授權條款。</small></p>
   <p>動畫動作<small>待機、思考、摸頭、節日等動畫來自 hunmer 的 claude-pet 動作包（以 CrossPet 的 Claude 娘為基準 AI 生成），經作者授權使用。派任務、查資料、有事問你、道歉、抱 Clawd 等是本專案以作者的幀為首尾幀、用 Seedance 等影片模型生成的。都採用 CC BY-NC-SA 4.0，播放時轉成了帶透明通道的 WebM 影片。</small>
     <small><button class="srclink" data-action="openAboutmePets">github.com/hunmer/aboutme-pets</button></small></p>
   <p>參考 DeskShardling<small>天氣查詢移植自 ifchen0 的 DeskShardling，經作者同意。</small></p>
@@ -216,7 +216,7 @@ function showUpdate(s) {
   const when = u.checkedAt ? new Date(u.checkedAt * 1000).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
   note.textContent = checking ? '正在檢查…'
     : u.newer ? `有新版本 ${u.latest}，可以去下載頁看看`
-    : u.error && u.checkedAt ? `上次檢查沒成（${when}）：${u.error}`
+    : u.error && u.checkedAt ? `上次檢查失敗（${when}）：${u.error}`
     : u.latest ? `已是最新版本（${when} 檢查）`
     : '還沒檢查過'
   note.classList.toggle('warn', !checking && !!u.newer)

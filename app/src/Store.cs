@@ -215,7 +215,7 @@ namespace Claudia
         public static bool SetApp(string key, string text, out string error)
         {
             object value;
-            error = "這一項設定沒認出來";
+            error = "無法辨識這項設定";
             if (key == "notify" || key == "clickThrough" || key == "checkUpdates" || key == "activityBubble" || key == "activityFull" || key == "weather" || key == "weatherShow")
             {
                 if (text != "true" && text != "false") return false;
@@ -231,10 +231,10 @@ namespace Claudia
                 {
                     Dictionary<string, object> d;
                     try { d = Json.DeserializeObject(text) as Dictionary<string, object>; } catch { d = null; }
-                    if (d == null || !(d.TryGetValue("lat", out var la) && la != null) || !(d.TryGetValue("lon", out var lo) && lo != null)) { error = "位置沒認出來"; return false; }
+                    if (d == null || !(d.TryGetValue("lat", out var la) && la != null) || !(d.TryGetValue("lon", out var lo) && lo != null)) { error = "無法辨識這個位置"; return false; }
                     double lat, lon;
                     try { lat = Convert.ToDouble(d?["lat"], System.Globalization.CultureInfo.InvariantCulture); lon = Convert.ToDouble(d?["lon"], System.Globalization.CultureInfo.InvariantCulture); }
-                    catch { error = "位置沒認出來"; return false; }
+                    catch { error = "無法辨識這個位置"; return false; }
                     if (double.IsNaN(lat) || double.IsNaN(lon) || Math.Abs(lat) > 90 || Math.Abs(lon) > 180) { error = "座標超出範圍"; return false; }
                     var name = (d.TryGetValue("name", out var n) ? n as string ?? "" : "").Trim();
                     value = new Dictionary<string, object> { ["name"] = name.Length > 60 ? name.Substring(0, 60) : name, ["lat"] = Math.Round(lat, 4), ["lon"] = Math.Round(lon, 4) };

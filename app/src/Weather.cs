@@ -85,7 +85,7 @@ namespace Claudia
                         {
                             var geo = Store.Json.DeserializeObject(await http.GetStringAsync(PlaceUrl).ConfigureAwait(false)) as Dictionary<string, object>;
                             // geojs 的經緯度是字串
-                            if (geo == null || !(Coord(geo, "latitude") is double lat) || !(Coord(geo, "longitude") is double lon)) return (null, null, "沒認出 IP 對應的位置");
+                            if (geo == null || !(Coord(geo, "latitude") is double lat) || !(Coord(geo, "longitude") is double lon)) return (null, null, "無法辨識 IP 對應的位置");
                             var city = string.Join(", ", new[] { "city", "region", "country" }.Select(k => geo.TryGetValue(k, out var x) ? x as string : null)
                                 .Where(x => !string.IsNullOrWhiteSpace(x)).Distinct());
                             place = (lat, lon, city);
@@ -96,13 +96,13 @@ namespace Claudia
                     var doc = Store.Json.DeserializeObject(await http.GetStringAsync(url).ConfigureAwait(false)) as Dictionary<string, object>;
                     if (doc == null || !(doc.TryGetValue("current", out var c) && c is Dictionary<string, object> cur)
                         || !cur.TryGetValue("temperature_2m", out var t) || t == null || !cur.TryGetValue("weather_code", out var w) || w == null)
-                        return (null, null, "沒認出天氣資料");
+                        return (null, null, "無法辨識天氣資料");
                     var code = Convert.ToInt32(w, CultureInfo.InvariantCulture);
                     var day = !(cur.TryGetValue("is_day", out var dy) && dy != null && Convert.ToInt32(dy, CultureInfo.InvariantCulture) == 0);
                     return ((Raining(code), Convert.ToDouble(t, CultureInfo.InvariantCulture), code, day), at.Value.name, null);
                 }
             }
-            catch (Exception e) { return (null, null, "沒問到天氣（" + e.GetBaseException().Message + "）"); }
+            catch (Exception e) { return (null, null, "查不到天氣（" + e.GetBaseException().Message + "）"); }
         }
 
         /// <summary>設定裡搜尋城市名（Open-Meteo 的地名搜尋，只送打的字）。返回最多 8 個 {name 名字, label 帶縣市和國家的說明, lat, lon}；沒找到是空清單</summary>
@@ -129,7 +129,7 @@ namespace Claudia
                     return (list, null);
                 }
             }
-            catch (Exception e) { return (null, "沒搜到（" + e.GetBaseException().Message + "）"); }
+            catch (Exception e) { return (null, "搜尋失敗（" + e.GetBaseException().Message + "）"); }
         }
 
         static double? Coord(Dictionary<string, object> d, string key) =>

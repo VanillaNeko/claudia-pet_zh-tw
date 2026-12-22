@@ -102,7 +102,7 @@ namespace Claudia
             catch (Exception e) { Store.Log("渲染恢復接班失敗: " + e.Message); return false; }
             if (args[3] == "stop")
             {
-                MessageBoxW(IntPtr.Zero, Store.AppName + " 的圖形元件連續出錯，已停止自動重啟以免迴圈。請手動重新開啟。設定和角色檔案已保留。", Store.AppName, 0x30);
+                MessageBoxW(IntPtr.Zero, Store.AppName + " 的圖形元件連續出錯，已停止自動重啟以免一直重複。請手動重新開啟。設定和角色檔案已保留。", Store.AppName, 0x30);
                 return false;
             }
             Store.Log("渲染恢復接班：舊程序已退出，開始重新開啟");

@@ -20,7 +20,7 @@ namespace Claudia
         public static (string title, string text) Describe(string kind, string project, bool canJump)
         {
             var what = kind == "waiting" ? "需要你確認" : kind == "error" ? "任務出錯" : "任務已完成";
-            var text = kind == "waiting" ? "有授權申請或問題等你處理" : kind == "error" ? "這一輪沒有正常完成" : "這一輪工作已結束";
+            var text = kind == "waiting" ? "有授權要求或問題等你處理" : kind == "error" ? "這一輪沒有正常完成" : "這一輪工作已結束";
             return ((string.IsNullOrEmpty(project) ? "Claude " : project + "：") + what, text + (canJump ? "，按這裡切到那個視窗。" : "，回到 Claude 看一下吧。"));
         }
         public bool Accept(string id, string kind, double timestamp, double now, bool enabled, bool foreground)

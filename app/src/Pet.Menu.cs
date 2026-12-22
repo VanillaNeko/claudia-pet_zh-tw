@@ -30,7 +30,7 @@ namespace Claudia
             menu.Items.Add(Item("回到預設位置", Recenter));
             menu.Items.Add(Item(HotkeyLabel != null ? $"暫時隱藏（{HotkeyLabel}）" : "暫時隱藏", () => SetUserHidden(true)));
             // 滑鼠穿透：開了以後點不到她、右鍵不出選單，要從系統匣圖示關
-            menu.Items.Add(Item("滑鼠穿透（點選落到後面的視窗）", () => SetClickThrough(!ClickThrough), ClickThrough));
+            menu.Items.Add(Item("滑鼠穿透（點擊落到後面的視窗）", () => SetClickThrough(!ClickThrough), ClickThrough));
             Sep();
             menu.Items.Add(Item("退出", QuitByUser));
             SoftMenu.Apply(menu);
@@ -52,7 +52,7 @@ namespace Claudia
             }
             menu.Items.Add(Item("叫她出來", ShowAgain));
             menu.Items.Add(Item(HotkeyLabel != null ? $"暫時隱藏（{HotkeyLabel}）" : "暫時隱藏", () => SetUserHidden(true)));
-            menu.Items.Add(Item("滑鼠穿透（點選落到後面的視窗）", () => SetClickThrough(!ClickThrough), ClickThrough));
+            menu.Items.Add(Item("滑鼠穿透（點擊落到後面的視窗）", () => SetClickThrough(!ClickThrough), ClickThrough));
             menu.Items.Add(Item("設定…", () => OpenSettings()));
             menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add(Item("退出", QuitByUser));
@@ -89,10 +89,10 @@ namespace Claudia
             ["delegating"] = "派任務", ["compact"] = "整理記憶", ["busy"] = "忙碌",
             ["swamped"] = "忙不過來", ["update"] = "拆禮物",
             ["happy"] = "開心", ["proud"] = "得意", ["surprised"] = "吃驚", ["oops"] = "哎呀", ["sorry"] = "道歉", ["asking"] = "有事問你",
-            ["annoyed"] = "不耐煩", ["puffed"] = "鼓臉", ["redhot"] = "紅溫", ["sulk"] = "賭氣", ["coaxed"] = "被哄", ["forgiven"] = "原諒你了", ["dizzy"] = "暈乎乎",
+            ["annoyed"] = "不耐煩", ["puffed"] = "鼓臉", ["redhot"] = "紅溫", ["sulk"] = "賭氣", ["coaxed"] = "被哄", ["forgiven"] = "原諒你了", ["dizzy"] = "頭暈",
             ["pat"] = "被摸頭", ["pout"] = "傲嬌", ["bye"] = "再見",
             ["bonk"] = "撞頭", ["stagger"] = "站不穩", ["fallen"] = "摔倒", ["faceplant"] = "趴地",
-            ["greet_morning"] = "早安", ["greet_noon"] = "中午好", ["greet_afternoon"] = "下午好", ["greet_evening"] = "晚上好", ["greet_night"] = "晚安",
+            ["greet_morning"] = "早安", ["greet_noon"] = "午安", ["greet_afternoon"] = "下午茶", ["greet_evening"] = "晚安", ["greet_night"] = "夜深了",
             ["fest_newyear"] = "元旦迎新", ["fest_spring"] = "春節舞獅", ["fest_lantern"] = "元宵吃湯圓", ["fest_dragonboat"] = "端午吃粽子",
             ["look"] = "東張西望", ["tap"] = "敲桌面", ["cube"] = "玩魔術方塊", ["bubbles"] = "吹泡泡",
             ["bookspirit"] = "書靈現世", ["flower"] = "憑空生花", ["dove"] = "變鴿子",
@@ -106,7 +106,7 @@ namespace Claudia
             ["quota_full"] = "錢袋滿溢", ["quota_jingle"] = "金袋叮噹", ["quota_count"] = "數金皺眉", ["quota_empty"] = "袋空如洗", ["quota_broke"] = "分文不剩",
             ["fest_midautumn"] = "中秋賞月",["fest_halloween"] = "萬聖節討糖", ["fest_christmas"] = "聖誕裝點彩樹",
             // 2026-11-07 接入的作者新動作
-            ["toes"] = "伸腳趾", ["nails"] = "咬指甲", ["scratch"] = "抓癢", ["leg_bounce"] = "抖腿", ["finger_count"] = "掰手指", ["eye_rub"] = "揉眼睛", ["tummy"] = "摸肚子", ["hand_flick"] = "甩手甩水", ["wrist_roll"] = "轉手腕", ["pen_spin"] = "轉筆", ["leaf_flute"] = "吹葉笛", ["glass_harp"] = "彈玻璃杯沿", ["air_guitar"] = "空氣吉他", ["music_box"] = "手搖八音盒", ["woodfish"] = "敲木魚", ["curtsy"] = "淑女屈膝禮", ["jenga"] = "疊疊樂", ["dandelion"] = "吹蒲公英", ["forehead_flick"] = "彈腦門", ["bubble_wrap"] = "戳泡泡紙", ["skip_stone"] = "打水漂", ["diabolo"] = "抖空竹", ["hat_toss"] = "拋帽接帽", ["apple_toss"] = "拋接小蘋果", ["dice"] = "搖骰盅", ["cats_cradle"] = "翻花繩", ["shadow_step"] = "踩影子", ["umbrella_spin"] = "轉傘", ["plate_spin"] = "轉盤子", ["chocolate"] = "分巧克力", ["shaved_ice"] = "刨冰屑", ["chestnut"] = "剝栗子", ["pudding"] = "吸布丁", ["cracker"] = "咬脆餅", ["corn"] = "啃玉米", ["soup"] = "喝湯吹涼", ["fishbone"] = "挑魚刺", ["onigiri"] = "捏飯糰", ["soda"] = "搖汽水瓶", ["sweet_potato"] = "烤地瓜", ["honey"] = "舀蜂蜜", ["sunshade"] = "舉手遮陽偷看", ["snow_step"] = "原地踏雪", ["cicada"] = "聽蟬", ["hand_warmer"] = "抱暖手爐", ["snowflake"] = "掌心接雪花", ["raindrop"] = "接雨滴", ["warm_breath"] = "搓手哈氣取暖", ["clear_umbrella"] = "撐透明小傘", ["windy"] = "被風吹亂髮型", ["beads"] = "串珠鏈", ["paper_boat"] = "折小紙船", ["clay"] = "捏陶土", ["ink"] = "磨墨", ["grasshopper"] = "編草蚱蜢", ["abacus"] = "撥算盤珠", ["mutter_lazy"] = "犯懶碎碎念",
+            ["toes"] = "伸腳趾", ["nails"] = "咬指甲", ["scratch"] = "抓癢", ["leg_bounce"] = "抖腿", ["finger_count"] = "掰手指", ["eye_rub"] = "揉眼睛", ["tummy"] = "摸肚子", ["hand_flick"] = "甩手甩水", ["wrist_roll"] = "轉手腕", ["pen_spin"] = "轉筆", ["leaf_flute"] = "吹葉笛", ["glass_harp"] = "彈玻璃杯沿", ["air_guitar"] = "空氣吉他", ["music_box"] = "手搖音樂盒", ["woodfish"] = "敲木魚", ["curtsy"] = "淑女屈膝禮", ["jenga"] = "疊疊樂", ["dandelion"] = "吹蒲公英", ["forehead_flick"] = "彈額頭", ["bubble_wrap"] = "戳泡泡紙", ["skip_stone"] = "打水漂", ["diabolo"] = "扯鈴", ["hat_toss"] = "拋帽接帽", ["apple_toss"] = "拋接小蘋果", ["dice"] = "搖骰盅", ["cats_cradle"] = "翻花繩", ["shadow_step"] = "踩影子", ["umbrella_spin"] = "轉傘", ["plate_spin"] = "轉盤子", ["chocolate"] = "分巧克力", ["shaved_ice"] = "刨冰屑", ["chestnut"] = "剝栗子", ["pudding"] = "吸布丁", ["cracker"] = "咬脆餅", ["corn"] = "啃玉米", ["soup"] = "喝湯吹涼", ["fishbone"] = "挑魚刺", ["onigiri"] = "捏飯糰", ["soda"] = "搖汽水瓶", ["sweet_potato"] = "烤地瓜", ["honey"] = "舀蜂蜜", ["sunshade"] = "舉手遮陽偷看", ["snow_step"] = "原地踏雪", ["cicada"] = "聽蟬", ["hand_warmer"] = "抱暖手爐", ["snowflake"] = "掌心接雪花", ["raindrop"] = "接雨滴", ["warm_breath"] = "搓手哈氣取暖", ["clear_umbrella"] = "撐透明小傘", ["windy"] = "被風吹亂髮型", ["beads"] = "串珠鏈", ["paper_boat"] = "折小紙船", ["clay"] = "捏陶土", ["ink"] = "磨墨", ["grasshopper"] = "編草蚱蜢", ["abacus"] = "撥算盤珠", ["mutter_lazy"] = "犯懶碎碎念",
         };
 
         Forms.ToolStripMenuItem BuildActionMenu(Func<string, Action, bool?, Forms.ToolStripMenuItem> item)

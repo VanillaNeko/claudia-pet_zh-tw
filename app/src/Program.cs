@@ -53,7 +53,7 @@ namespace Claudia
                     try
                     {
                         if (t == "plugin") msg = Pet.SetPlugin(install);
-                        else if (t == "mcp" && !install) msg = Pet.RemoveMcp() ?? "桌面端 MCP 沒有接入，不用撤銷。";
+                        else if (t == "mcp" && !install) msg = Pet.RemoveMcp() ?? "桌面版 MCP 沒有接入，不用撤銷。";
                         else throw new ArgumentException("不認識：" + t);
                     }
                     catch (Exception e)
@@ -91,7 +91,7 @@ namespace Claudia
                 catch { version = null; }
                 if (string.IsNullOrEmpty(version))
                 {
-                    if (MessageBox.Show(Store.AppName + " 需要系統元件「Microsoft Edge WebView2 執行時」（Windows 11 自帶）。\n\n要現在開啟微軟官網下載嗎？",
+                    if (MessageBox.Show(Store.AppName + " 需要系統元件「Microsoft Edge WebView2 執行階段」（Windows 11 內建）。\n\n要現在開啟 Microsoft 官網下載嗎？",
                         Store.AppName, MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
                         Process.Start(new ProcessStartInfo(WebView2Download) { UseShellExecute = true });
                     return;

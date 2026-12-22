@@ -59,7 +59,7 @@ namespace Claudia
             try
             {
                 var f = Path.Combine(Store.State, "seen-plugin");
-                if (!File.Exists(f) || !double.TryParse(File.ReadAllText(f).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var ts)) return "還沒收到過訊息：新開一個 Code 工作階段、讓她乾點活試試";
+                if (!File.Exists(f) || !double.TryParse(File.ReadAllText(f).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var ts)) return "還沒收到過訊息：新開一個 Code 工作階段、讓她做點事試試";
                 var ago = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - ts;
                 return "上次收到訊息：" + (ago < 60 ? "剛剛" : ago < 3600 ? $"{(int)(ago / 60)} 分鐘前" : ago < 86400 ? $"{(int)(ago / 3600)} 小時前" : $"{(int)(ago / 86400)} 天前");
             }
@@ -94,7 +94,7 @@ namespace Claudia
         internal static string SetPlugin(bool install)
         {
             if (install && !File.Exists(Path.Combine(PluginDir, ".claude-plugin", "plugin.json")))
-                throw new InvalidOperationException("沒找到外掛資料夾：" + PluginDir + "\n請用完整的安裝包重新安裝 " + Store.AppName + "。");
+                throw new InvalidOperationException("沒找到外掛資料夾：" + PluginDir + "\n請用完整的安裝檔重新安裝 " + Store.AppName + "。");
             var file = ClaudeSettings;
             var settings = Store.ReadJson(file);
             if (settings == null && File.Exists(file)) throw new InvalidDataException("讀不懂 " + file + "，這次沒有改。");
@@ -121,7 +121,7 @@ namespace Claudia
             if (servers.Count == 0) cfg.Remove("mcpServers");
             var backup = Backup(file);
             Store.WriteJsonPretty(file, cfg);
-            return $"已撤掉 Claude 桌面端的 MCP 接入（這個功能拿掉了）。改了：{file}" + (backup != null ? $"，備份：{backup}" : "");
+            return $"已撤掉 Claude 桌面版的 MCP 接入（這個功能拿掉了）。改了：{file}" + (backup != null ? $"，備份：{backup}" : "");
         }
 
         /// <summary>改之前留一份：&lt;檔案&gt;.bak-claudia-時間；只留最近 3 份</summary>

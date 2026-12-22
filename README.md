@@ -6,7 +6,7 @@ claudia-pet 是一個 Claude 的桌寵，執行在 Windows 上（目前只在 Wi
 
 claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/claudia-pet) fork 出來的繁體中文（台灣）版：台詞、選單、設定頁、說明文件和程式碼註解都改成台灣用語的繁體中文。程式本身仍叫 claudia-pet，執行檔、安裝目錄和資料目錄的名稱都沒有改。
 
-本倉庫目前的版本是 1.0.0。版本號是本倉庫自己編的，和上游的版本號無關；本倉庫是從上游 0.5.2 fork 出來的。除了翻譯，本倉庫在上游 0.5.2 之上另外加了幾項功能（上游沒有）：
+本儲存庫目前的版本是 1.0.0。版本號是本儲存庫自己編的，和上游的版本號無關；本儲存庫是從上游 0.5.2 fork 出來的。除了翻譯，本儲存庫在上游 0.5.2 之上另外加了幾項功能（上游沒有）：
 
 - 氣泡裡說一句 Claude 正在做什麼
 - 測試、建置、commit、push 的結果和一輪跑很久時的反應
@@ -17,16 +17,16 @@ claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/
 - 多顯示器之間拖曳、設定視窗在副螢幕上開啟的修正
 - 時令小動作和台詞跟著窗外的天氣：下雨才撐傘，熱天多搖扇，冷天多抱暖手爐，問候後接一句天氣，下起雨會說；頭上可以掛一個天氣小貼紙（都預設關，會連網）
 
-釋出包在本倉庫的 [Releases](https://github.com/VanillaNeko/claudia-pet_zh-tw/releases) 下載。程式裡的檢查更新查的是本倉庫的 Releases（不是上游），有新版時她會說一聲，設定「關於」頁也會顯示。有任何問題請直接到本倉庫的 [Issues](https://github.com/VanillaNeko/claudia-pet_zh-tw/issues) 回報，不用再回上游。
+發布包在本儲存庫的 [Releases](https://github.com/VanillaNeko/claudia-pet_zh-tw/releases) 下載。程式裡的檢查更新查的是本儲存庫的 Releases（不是上游），有新版時她會說一聲，設定「關於」頁也會顯示。有任何問題請直接到本儲存庫的 [Issues](https://github.com/VanillaNeko/claudia-pet_zh-tw/issues) 回報，不用再回上游。
 
-上游 claudia-pet 基於 [CrossPet](https://github.com/lokicorvus/crosspet)（lokicorvus）修改而來，並參考了 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet)（PC2005-cloud）。本倉庫的天氣查詢移植自 [DeskShardling](https://github.com/ifchen0/DeskShardling)（ifchen0）。程式碼、立繪、圖示各自的來源和授權寫在本文末尾的「來源與授權」和 [NOTICE.md](NOTICE.md) 裡。這是非官方同人專案，與 Anthropic 無關。
+上游 claudia-pet 基於 [CrossPet](https://github.com/lokicorvus/crosspet)（lokicorvus）修改而來，並參考了 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet)（PC2005-cloud）。本儲存庫的天氣查詢移植自 [DeskShardling](https://github.com/ifchen0/DeskShardling)（ifchen0）。程式碼、立繪、圖示各自的來源和授權寫在本文末尾的「來源與授權」和 [NOTICE.md](NOTICE.md) 裡。這是非官方同人專案，與 Anthropic 無關。
 
 ## 她會做什麼
 
-- **待在桌面上**：按兩下就出來；預設在最上面，全螢幕看影片、放 PPT 時自動讓開，也可以開滑鼠穿透，點選直接落到後面的視窗。活動範圍是所在顯示器的工作區，不會進工作列；可以拖到另一塊顯示器上。Claude Code 工作階段開始時，外掛也會把她叫出來。
-- **跟著 Claude Code 工作**：你發訊息、她思考、讀檔案、寫程式碼、跑指令、上網查、派子任務、壓縮上下文、等你回答、完成、出錯，各有一套動作和台詞。好幾個 Code 工作階段同時工作時，她身邊會出現每個工作階段的小卡片，下面寫著專案資料夾的名字；按一下卡片就切到那個工作階段所在的視窗（VS Code、Windows Terminal、Claude 桌面端等）。氣泡裡還會說一句 Claude 正在做什麼（「讀 Pet.cs」「改 index.html」或指令的說明），可以在設定裡關掉。測試、建置跑完、commit 或 push 之後，她會說一句對應的話（「測試紅了…」「推上去了！」）；一輪跑了 3 分鐘以上，完成時會說花了多久。完成或出錯的那句話會留在氣泡裡，直到你回到那個工作階段的視窗（切到前景並動一下鍵盤或滑鼠）、點她、拖她或發下一則訊息；好幾個沒看的會合成一句（「A、B 做完了，等你看看～」），最長留 8 小時。多工作階段時打勾或變紅的卡片也一樣留到你回來。
+- **待在桌面上**：按兩下就出來；預設在最上面，全螢幕看影片、放 PPT 時自動讓開，也可以開滑鼠穿透，點擊直接落到後面的視窗。活動範圍是所在顯示器的工作區，不會進工作列；可以拖到另一塊顯示器上。Claude Code 工作階段開始時，外掛也會把她叫出來。
+- **跟著 Claude Code 工作**：你傳訊息、她思考、讀檔案、寫程式碼、跑指令、上網查、派子任務、壓縮上下文、等你回答、完成、出錯，各有一套動作和台詞。好幾個 Code 工作階段同時工作時，她身邊會出現每個工作階段的小卡片，下面寫著專案資料夾的名字；按一下卡片就切到那個工作階段所在的視窗（VS Code、Windows Terminal、Claude 桌面版等）。氣泡裡還會說一句 Claude 正在做什麼（「讀 Pet.cs」「改 index.html」或指令的說明），可以在設定裡關掉。測試、建置跑完、commit 或 push 之後，她會說一句對應的話（「測試紅了…」「推上去了！」）；一輪跑了 3 分鐘以上，完成時會說花了多久。完成或出錯的那句話會留在氣泡裡，直到你回到那個工作階段的視窗（切到前景並動一下鍵盤或滑鼠）、點她、拖她或傳下一則訊息；好幾個沒看的會合成一句（「A、B 做完了，等你看看～」），最長留 8 小時。多工作階段時打勾或變紅的卡片也一樣留到你回來。
 - **顯示額度**：腳下顯示 Claude 的 5 小時 / 每週額度，每個額度一條額度條，標的是已經用掉的百分比，墊一塊深色半透明底，花俏的桌布上也看得清。可以在設定裡關掉；額度和電腦負載都關著時，腳下什麼都不留，她直接站在底邊上。
-- **電腦負載**（預設關）：額度下面兩行：CPU / 記憶體使用量，系統碟 / 網路，和額度一樣畫成短條。系統碟是 Windows 所在實體磁碟的使用時間（I/O 忙碌程度），和工作管理員「磁碟」那欄一樣，不是容量；網路是實體網卡每秒的下載 / 上傳量加總（例如 ↓1.2MB ↑85KB），只顯示數字。兩者讀 Windows 效能計數器，讀不到的機器上那一格不顯示。CPU 是整機負載、2 秒平均，和工作管理員的「CPU」接近（工作管理員按頻率算，仍可能差幾 %）。CPU 持續 90% 以上超過 10 秒、她又閒著時會說一句，10 分鐘最多一次，這個不用開；電腦負載關著時只取 CPU。
+- **電腦負載**（預設關）：額度下面兩行：CPU / 記憶體使用量，系統碟 / 網路，和額度一樣畫成短條。系統碟是 Windows 所在實體磁碟的使用時間（I/O 忙碌程度），和工作管理員「磁碟」那欄一樣，不是容量；網路是實體網卡每秒的下載 / 上傳量加總（例如 ↓1.2MB ↑85KB），只顯示數字。兩者讀 Windows 效能計數器，讀不到的機器上那一格不顯示。CPU 是整機負載、2 秒平均，和工作管理員的「CPU」接近（工作管理員依頻率算，仍可能差幾 %）。CPU 持續 90% 以上超過 10 秒、她又閒著時會說一句，10 分鐘最多一次，這個不用開；電腦負載關著時只取 CPU。
 - **頭上的天氣**（預設關）：頭的右上角一個小貼紙，單色天氣圖示加取整的氣溫（例如 ☂ 18°）。圖示分晴、晴時多雲、陰、霧、雨、雪、雷雨，晚上的晴天換成月亮。超過 3 小時沒更新變淡，超過 12 小時收起來；好幾個工作階段的卡片出來時讓開。天氣和「跟著天氣」是同一份（見下文「本機資料 → 連網」）。
 - **可以拖、可以扔**：按住拖曳時帶彈性地跟著滑鼠，快速鬆手能把她扔出去，碰到視窗邊會反彈，落地時 Q 彈一下（落得越快壓得越深）、再滑一段。
 - **會被摸、會生氣**：按一下摸頭；按住來回晃她會頭暈、不耐煩，晃久了會紅溫賭氣，要摸頭哄回來。
@@ -40,12 +40,12 @@ claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/
 | 左鍵按一下 | 摸摸頭。先輕輕 Q 彈一下，再演「被摸頭」；生氣時按一下就是在哄她（見下文「情緒」）；睡著時按一下會把她叫醒 |
 | 按住左鍵拖曳 | 帶彈性地跟著滑鼠走，可以拖到另一塊顯示器 |
 | 拖曳中快速鬆手 | 把她扔出去：按鬆手時的速度飛，受重力下落，碰到視窗邊反彈，落地後橫向滑行減速 |
-| 拖曳中輕輕鬆手 | 停在當前位置 |
-| 按住來回快速晃 | 積攢「紅溫值」，停穩約 1 秒後才做反應（見下文「情緒」） |
+| 拖曳中輕輕鬆手 | 停在目前位置 |
+| 按住來回快速晃 | 累積「紅溫值」，停穩約 1 秒後才做反應（見下文「情緒」） |
 | 右鍵 | 開啟選單：動作、今天的成績、最近 7 天的成績、設定…、回到預設位置、暫時隱藏、滑鼠穿透、退出 |
 | 右鍵 →「今天的成績」 | 她把今天所有 Code 工作階段加起來說給你聽：跑了幾輪、共多久、用了幾次工具、改了幾個檔案、commit 幾次、測試綠了紅了幾次、最長一輪多久 |
 | 右鍵 →「最近 7 天的成績」 | 同上，加總最近 7 天（含今天），再說有幾天一起工作、哪天最忙。她沒開著時的工作也算 |
-| 右鍵 →「動作」 | 按分組（日常、工作、心情、互動、問候、小動作、才藝、玩耍、吃喝、節日、四季等）列出全部動作，點一個就演 6 秒，然後回到待機 |
+| 右鍵 →「動作」 | 依分組（日常、工作、心情、互動、問候、小動作、才藝、玩耍、吃喝、節日、四季等）列出全部動作，點一個就演 6 秒，然後回到待機 |
 | 系統匣圖示右鍵 | 開啟較短的選單：叫她出來、暫時隱藏、滑鼠穿透、設定…、退出。開了滑鼠穿透後點不到她，要從這裡關 |
 | 按兩下系統匣圖示 | 被「暫時隱藏」時把她叫出來，位置不變；要回到預設位置，在她身上按右鍵選「回到預設位置」 |
 | 快速鍵 `Ctrl+Alt+P`（可改） | 暫時隱藏 / 再按一次顯示。可在設定裡換成 `Ctrl+Alt+H` 或關閉；快速鍵被別的程式佔用時註冊會失敗，設定頁會提示 |
@@ -64,7 +64,7 @@ claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/
 
 | 動作 | 什麼時候出現 |
 |---|---|
-| 聽你說 | 你發出一條訊息時，片刻後轉為「思考」 |
+| 聽你說 | 你送出一則訊息時，片刻後轉為「思考」 |
 | 思考 | 兩次工具呼叫之間、等模型回覆時 |
 | 看書 | Claude 讀檔案、搜檔案、列目錄（名字裡含 read、grep、glob、list、view、cat 的工具） |
 | 寫東西 | Claude 寫入或修改檔案（含 write、edit、patch、replace、create 的工具） |
@@ -77,7 +77,7 @@ claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/
 | 得意 | 一輪裡用了 8 次及以上工具、或跑了 5 分鐘以上後完成，帶勝利特效 |
 | 哎呀 | 某個工具出錯或被拒絕，或一輪以出錯結束；測試或建置失敗時換一句「測試紅了…」「建置失敗了…」 |
 | 吃驚 | 你中途打斷了這一輪 |
-| 道歉 | 出錯或被打斷後 3 分鐘內你又發了訊息（多半是在糾正她），她會先說一句「You're absolutely right!」 |
+| 道歉 | 出錯或被打斷後 3 分鐘內你又傳了訊息（多半是在糾正她），她會先說一句「You're absolutely right!」 |
 | 忙碌（左 / 右） | 同時有 2 個工作階段在工作或等你回答：左右來回看，身邊每個工作階段一張小卡片（最多 4 張，多的顯示 +N）。卡片下面寫專案資料夾名，按一下切到那個工作階段的視窗：開了好幾個 VS Code 視窗時，挑標題裡有這個資料夾名的那個；Windows Terminal 只能切到視窗，切不到分頁 |
 | 忙不過來（左 / 右） | 同時有 3 個及以上工作階段在工作 |
 | 累了 | 5 小時或每週額度剩 15% 以下時：剛降下去、她又閒著就演一次，之後還低著時偶爾再演。額度夠時，也會偶爾當成閒著時的小動作出現 |
@@ -89,11 +89,11 @@ claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/
 | 動作 | 什麼時候出現 |
 |---|---|
 | 待機 | 平時的樣子，一段循環播放的動畫 |
-| 哼歌、伸懶腰、抱 Clawd，以及才藝、玩耍、吃喝、時令等小動作 | 閒著時隨機出現。間隔按「活躍程度」：安靜約 90 秒、標準約 45 秒、活潑約 20 秒，每次上下浮動 20% |
+| 哼歌、伸懶腰、抱 Clawd，以及才藝、玩耍、吃喝、時令等小動作 | 閒著時隨機出現。間隔依「活躍程度」：安靜約 90 秒、標準約 45 秒、活潑約 20 秒，每次上下浮動 20% |
 | 打哈欠 | 同上，但要你已經 3 分鐘沒理她才會出現 |
 | 睡覺 | 要開著隨機小動作，分兩種。**深睡**：你沒動鍵盤滑鼠、Claude 也沒動靜滿 10 分鐘，她會一直睡，你一碰鍵盤或滑鼠就醒。**打盹**：你還在用電腦，但 Claude 超過 10 分鐘沒動靜、你也沒理她，她偶爾會睡 1–3 分鐘再自己醒（午後和深夜比較容易，早上比較少）。兩種都可以按一下叫醒她 |
 
-隨機小動作不會打斷工作、拖曳、點選或右鍵點播的動作，可以在設定裡整體關閉。
+隨機小動作不會打斷工作、拖曳、點擊或右鍵選的動作，可以在設定裡整體關閉。
 
 ### 問候和節日
 
@@ -111,7 +111,7 @@ claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/
 | 動作 | 什麼時候出現 |
 |---|---|
 | 被摸頭 | 左鍵按一下 |
-| 暈乎乎 | 晃她但還沒到生氣的程度，停下後 |
+| 頭暈 | 晃她但還沒到生氣的程度，停下後 |
 | 不耐煩 → 鼓臉 → 紅溫 | 晃得越久紅溫值越高：到 25 不耐煩，到 55 鼓臉，到 90 紅溫（冒蒸汽、發抖） |
 | 賭氣 | 紅溫約 3.5 秒後背過身去；45 秒沒人哄會自己慢慢消氣 |
 | 被哄 | 生氣或賭氣時按一下摸頭 |
@@ -120,11 +120,11 @@ claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/
 | 撞頭 | 扔出去撞到螢幕的頂邊，或撞到左右邊時（三分之一）偶爾出現，撞上那一刻就換 |
 | 摔倒 / 站不穩 → 趴地 | 扔出去落到底邊（6 成摔倒、4 成站不穩）或撞到左右邊（各三分之一）時偶爾出現，停穩後開始演，演完直接站起來；坐著或趴著時按一下她會扶她起來 |
 
-碰邊動作不是每次都有：碰撞夠快才算一次碰邊，第 1 次約 7% 的機會，之後每次加約 7%，第 7 次起封頂 50%；演過一次、或 1 分鐘沒碰邊就從頭算，一次扔出去最多演一次。之前被晃出火氣時，她摔的時候說的是生氣的話，站起來後再按火氣發作；演過就不再暈乎乎。撞頭時頭頂會轉小星星，摔倒、站不穩、趴地著地時會揚起一團灰。Claude 在工作時只閃一下就回去工作，在等你回答時只說一句「好痛」，好幾個工作階段在忙時不會出現。可以在設定「互動」頁關掉。
+碰邊動作不是每次都有：碰撞夠快才算一次碰邊，第 1 次約 7% 的機會，之後每次加約 7%，第 7 次起最高 50%；演過一次、或 1 分鐘沒碰邊就從頭算，一次扔出去最多演一次。之前被晃出火氣時，她摔的時候說的是生氣的話，站起來後再按火氣發作；演過就不再頭暈。撞頭時頭頂會轉小星星，摔倒、站不穩、趴地著地時會揚起一團灰。Claude 在工作時只閃一下就回去工作，在等你回答時只說一句「好痛」，好幾個工作階段在忙時不會出現。可以在設定「互動」頁關掉。
 
 紅溫值不管它也會每秒降 4（賭氣時不降，要哄）。在下面幾種情況下，晃她不會馬上生氣：
 
-- **Claude 正在工作**：她只抱怨一句「別晃啦，我在工作呢」，然後接著幹；等這一輪幹完，再按積攢的火氣發作，換一套「工作時被晃」的台詞。
+- **Claude 正在工作**：她只抱怨一句「別晃啦，我在工作呢」，然後繼續做；等這一輪做完，再依累積的火氣發作，換一套「工作時被晃」的台詞。
 - **在等你回答**：她不會換掉提問的樣子，只催你快回答。
 - **好幾個工作階段同時在忙**：身邊的小卡片會被晃得東倒西歪。
 
@@ -135,20 +135,20 @@ claudia-pet_zh-tw 是從 [kirito1207/claudia-pet](https://github.com/kirito1207/
 | 頁面 | 可以改什麼 |
 |---|---|
 | 外觀 | **大小**（60%–160%，人物、氣泡和額度一起縮放，可還原）；**額度**開關（預設開）；**電腦負載**開關（預設關）；**頭上顯示天氣**（預設關，會連網）；**背景光暈**開關 |
-| 互動 | Q 彈：**Q 彈**開關（點她和落地時貼著地面上下壓扁再彈回來，落得越快壓得越深）、**Q 彈幅度**（點選和落地一起變，0 不壓）、**碰邊動作**（撞頭、摔倒、趴地）開關。拖曳和拋擲：**彈性跟手**開關（關閉後直接跟手、不會被扔出去）；**力度**、**重力**（0 為無重力）、**反彈**、**地面摩擦**；**頂部反彈**開關；一鍵恢復預設手感。閒著時：**隨機小動作**開關、**活躍程度**（安靜 / 標準 / 活潑），從哼歌、伸懶腰、打哈欠、抱 Clawd 和發呆小動作、魔法、偷吃零食、Claude 梗、才藝、玩耍、吃喝（偏在飯點，按季節、節氣）、時令（按季節，開了跟著天氣時看天氣，七夕 / 中元 / 重陽前後）、手工、自己走動這些組裡隨機挑；**跟著天氣**開關（預設關，會連網，見下文「本機資料 → 連網」）；**天氣的位置**（IP 判斷不準時搜尋城市或貼座標手動指定，「用 IP 判斷」改回自動） |
-| 接入 Claude | Claude Code 外掛的接入和撤銷，並顯示外掛上次發來訊息的時間；氣泡說明的兩個開關（見下文「本機資料」）；**Windows 通知**開關（預設開）：完成或出錯、等你授權或回答時彈一則，按一下切到那個視窗，正看著那個工作階段的視窗時不打擾 |
+| 互動 | Q 彈：**Q 彈**開關（點她和落地時貼著地面上下壓扁再彈回來，落得越快壓得越深）、**Q 彈幅度**（點擊和落地一起變，0 不壓）、**碰邊動作**（撞頭、摔倒、趴地）開關。拖曳和拋擲：**彈性跟手**開關（關閉後直接跟手、不會被扔出去）；**力度**、**重力**（0 為無重力）、**反彈**、**地面摩擦**；**頂部反彈**開關；一鍵恢復預設手感。閒著時：**隨機小動作**開關、**活躍程度**（安靜 / 標準 / 活潑），從哼歌、伸懶腰、打哈欠、抱 Clawd 和發呆小動作、魔法、偷吃零食、Claude 梗、才藝、玩耍、吃喝（偏在飯點，依季節、節氣）、時令（依季節，開了跟著天氣時看天氣，七夕 / 中元 / 重陽前後）、手工、自己走動這些組裡隨機挑；**跟著天氣**開關（預設關，會連網，見下文「本機資料 → 連網」）；**天氣的位置**（IP 判斷不準時搜尋城市或貼座標手動指定，「用 IP 判斷」改回自動） |
+| 接入 Claude | Claude Code 外掛的接入和撤銷，並顯示外掛上次傳來訊息的時間；氣泡說明的兩個開關（見下文「本機資料」）；**Windows 通知**開關（預設開）：完成或出錯、等你授權或回答時彈一則，按一下切到那個視窗，正看著那個工作階段的視窗時不打擾 |
 | 通用 | **置頂**（始終最上面 / 全螢幕時讓開 / 不置頂）；**隱藏快速鍵**、**滑鼠穿透**；開啟**角色**資料夾和**資料和記錄檔**資料夾 |
 | 關於 | 版本、專案來源、素材授權和商標說明；**自動檢查更新**開關（預設開）、**現在檢查**，有新版時出現**開啟下載頁** |
 
 Windows 的勿擾模式和通知設定會影響任務通知能不能彈出來。
 
-內建角色從安裝目錄讀取。資料目錄裡與當前內建角色逐檔案一致的映象會自動清理。改過的同名角色會保留，有有效待機素材時仍優先使用。要手動切回內建角色，可以通過「通用 → 角色」開啟角色目錄，把同名資料夾移到別處，再重啟桌寵。
+內建角色從安裝目錄讀取。資料目錄裡與目前內建角色逐檔一致的副本會自動清理。改過的同名角色會保留，有有效待機素材時仍優先使用。要手動切回內建角色，可以透過「通用 → 角色」開啟角色目錄，把同名資料夾移到別處，再重啟桌寵。
 
 ## 安裝
 
-目前只在 Windows 11 上測試過。執行需要 .NET Framework 4.8（Windows 自帶）和 Microsoft Edge WebView2 執行時（Windows 11 自帶）。
+目前只在 Windows 11 上測試過。執行需要 .NET Framework 4.8（Windows 內建）和 Microsoft Edge WebView2 執行階段（Windows 11 內建）。
 
-**直接下載**：在本倉庫的 [Releases](https://github.com/VanillaNeko/claudia-pet_zh-tw/releases) 下載 `claudia-pet-版本號-win.zip`，解壓到一個以後不會挪動的資料夾（比如 `%LOCALAPPDATA%\Programs\claudia-pet`），按兩下裡面的 `claudia-pet.exe`，她就待在桌面上。想讓她跟著 Claude Code 工作，按下面「接入 Claude」接入。Claude Code 的設定裡記著程式所在的位置，以後挪了資料夾，要重新接入一次。
+**直接下載**：在本儲存庫的 [Releases](https://github.com/VanillaNeko/claudia-pet_zh-tw/releases) 下載 `claudia-pet-版本號-win.zip`，解壓縮到一個以後不會移動的資料夾（比如 `%LOCALAPPDATA%\Programs\claudia-pet`），按兩下裡面的 `claudia-pet.exe`，她就待在桌面上。想讓她跟著 Claude Code 工作，按下面「接入 Claude」接入。Claude Code 的設定裡記著程式所在的位置，以後移動了資料夾，要重新接入一次。
 
 **自己建置**：建置只需要 PowerShell 7，不用裝 .NET SDK 或 Visual Studio。第一次建置會從 nuget.org 下載 WebView2 SDK。在專案根目錄執行：
 
@@ -157,15 +157,15 @@ pwsh -NoProfile -File scripts/build.ps1
 pwsh -NoProfile -File scripts/install.ps1
 ```
 
-程式裝在 `%LOCALAPPDATA%\Programs\claudia-pet`，設定、記錄檔和狀態檔案在 `%USERPROFILE%\.claudia`，不需要管理員權限，也不會加開機自啟。`install.ps1` 加 `-Connect` 會在安裝後順便接入 Claude（見下節）。
+程式裝在 `%LOCALAPPDATA%\Programs\claudia-pet`，設定、記錄檔和狀態檔案在 `%USERPROFILE%\.claudia`，不需要管理員權限，也不會加開機自動啟動。`install.ps1` 加 `-Connect` 會在安裝後順便接入 Claude（見下節）。
 
 ## 接入 Claude
 
 右鍵她 →「設定…」→「接入 Claude」，在「Claude Code 外掛」那一項點「接入」，新開一個 Code 工作階段後生效。外掛負責工作狀態、額度和通知，工作階段開始時也會把她叫出來。
 
-接入前會先備份要改的配置 `~/.claude/settings.json`，備份名為 `settings.json.bak-claudia-時間`，只保留最近 3 份；檔案裡其他內容和排版不變。也可以執行安裝目錄裡的 `claudia-pet.exe --connect plugin`。
+接入前會先備份要改的設定檔 `~/.claude/settings.json`，備份名為 `settings.json.bak-claudia-時間`，只保留最近 3 份；檔案裡其他內容和排版不變。也可以執行安裝目錄裡的 `claudia-pet.exe --connect plugin`。
 
-以前的版本還有「Claude 桌面端（MCP）」這一項，現在拿掉了。接入過的，新版第一次啟動時會自動從 `claude_desktop_config.json` 撤掉（先備份）。
+以前的版本還有「Claude 桌面版（MCP）」這一項，現在拿掉了。接入過的，新版第一次啟動時會自動從 `claude_desktop_config.json` 撤掉（先備份）。
 
 ## 解除安裝
 
@@ -173,15 +173,15 @@ pwsh -NoProfile -File scripts/install.ps1
 pwsh -NoProfile -File scripts/uninstall.ps1
 ```
 
-解除安裝會撤銷 Claude Code 外掛的接入（以前接過的桌面端 MCP 也一起撤掉），刪除程式和資料；加 `-KeepData` 可以保留設定和資料。
+解除安裝會撤銷 Claude Code 外掛的接入（以前接過的桌面版 MCP 也一起撤掉），刪除程式和資料；加 `-KeepData` 可以保留設定和資料。
 
 ## 本機資料
 
 ### 連網
 
 - claudia-pet 自己不向任何模型 API 發請求，動作和台詞都是預設的。
-- **檢查更新**（設定「關於」，預設開）：一天最多一次（啟動一分鐘後才第一次）向 GitHub 問本倉庫 Releases 的最新版本號，只帶程式名當 User-Agent，不上傳資料、不自動下載；有新版時她說一次，同一個版本只說一次。
-- **跟著天氣**（設定「互動 → 閒著時」）和**頭上顯示天氣**（設定「外觀」），都預設關：任一個開著時一小時最多一次，先按你的 IP 向 [geojs.io](https://www.geojs.io/) 查大概的位置，再把這個經緯度送到 [Open-Meteo](https://open-meteo.com/) 查現在的氣溫、天氣代碼和是不是白天。這兩個請求只帶程式名當 User-Agent，不帶別的資料；經緯度只放在記憶體裡，資料目錄的 `weather.json` 只記氣溫、天氣代碼、下不下雨、是不是白天、查詢的時間，和位置的名字（IP 判斷出來的城市名或你指定的名字，設定頁顯示用）。查到的超過 3 小時，動作和台詞就不用、照月份，頭上的貼紙變淡。IP 定位可能不準（公司網路、VPN 時可能定到別的城市）。不準的話在設定「互動 → 天氣的位置」手動指定：打城市名搜尋（送到 Open-Meteo 的地名搜尋，只送你打的字；中文常搜到同名的小地方，結果會列出縣市和國家，中文搜不到時試英文），或直接貼上座標（例如 Google 地圖按右鍵複製的「25.03, 121.56」，不送出去）。指定了位置就不再向 geojs.io 查 IP 位置，換了位置會馬上重查。
+- **檢查更新**（設定「關於」，預設開）：一天最多一次（啟動一分鐘後才第一次）向 GitHub 問本儲存庫 Releases 的最新版本號，只帶程式名當 User-Agent，不上傳資料、不自動下載；有新版時她說一次，同一個版本只說一次。
+- **跟著天氣**（設定「互動 → 閒著時」）和**頭上顯示天氣**（設定「外觀」），都預設關：任一個開著時一小時最多一次，先依你的 IP 向 [geojs.io](https://www.geojs.io/) 查大概的位置，再把這個經緯度送到 [Open-Meteo](https://open-meteo.com/) 查現在的氣溫、天氣代碼和是不是白天。這兩個請求只帶程式名當 User-Agent，不帶別的資料；經緯度只放在記憶體裡，資料目錄的 `weather.json` 只記氣溫、天氣代碼、下不下雨、是不是白天、查詢的時間，和位置的名字（IP 判斷出來的城市名或你指定的名字，設定頁顯示用）。查到的超過 3 小時，動作和台詞就不用、照月份，頭上的貼紙變淡。IP 定位可能不準（公司網路、VPN 時可能定到別的城市）。不準的話在設定「互動 → 天氣的位置」手動指定：打城市名搜尋（送到 Open-Meteo 的地名搜尋，只送你打的字；中文常搜到同名的小地方，結果會列出縣市和國家，中文搜不到時試英文），或直接貼上座標（例如 Google 地圖按右鍵複製的「25.03, 121.56」，不送出去）。指定了位置就不再向 geojs.io 查 IP 位置，換了位置會馬上重查。
 - 上面這幾項都不開時，執行時不會主動連網（只有建置時會下載 WebView2 SDK）。
 
 ### Claude Code 外掛寫了什麼
@@ -190,8 +190,8 @@ pwsh -NoProfile -File scripts/uninstall.ps1
 
 | 內容 | 寫什麼、不寫什麼 |
 |---|---|
-| 基本狀態 | 當前動作、用到的工具名、工作階段編號、額度百分比和通知事件 |
-| 工作階段卡片 | 工作目錄的資料夾名（不寫完整路徑），和工作階段所在視窗的程序編號、程式名（工作階段開始時外掛執行一次 `claudia-pet.exe --whoami` 查到的） |
+| 基本狀態 | 目前動作、用到的工具名、工作階段編號、額度百分比和通知事件 |
+| 工作階段卡片 | 工作目錄的資料夾名（不寫完整路徑），和工作階段所在視窗的處理程序編號（PID）、程式名（工作階段開始時外掛執行一次 `claudia-pet.exe --whoami` 查到的） |
 | 指令結果 | 只寫指令屬於哪一類（測試、建置、commit、push）和成功沒有，指令本身不寫 |
 | 成績 | 每個工作階段每天一份 `claude-day-*.json`：只有次數、秒數，和改過的檔案路徑的短雜湊（只用來數有幾個不同的檔案），不寫檔名或路徑；超過 8 天的由桌寵自動刪掉 |
 | 氣泡裡的說明 | 由下面兩個開關決定 |
@@ -218,22 +218,22 @@ claudia-pet 不是從零寫的，下面這些部分來自別人的作品，請�
 
 | 部分 | 來源 | 授權 |
 |---|---|---|
-| 程式主體（WPF + WebView2 外殼、網頁、特效、Claude Code 外掛），以及大部分玩法：工作狀態動作、晃她生氣和哄好、時段和節日問候、多工作階段卡片、出錯後認錯、額度顯示 | 改自 [CrossPet](https://github.com/lokicorvus/crosspet) v1.3.8，作者 lokicorvus 及 CrossPet contributors | MIT，原版權宣告保留在 [LICENSE](LICENSE) 和 [upstream/CrossPet-LICENSE](upstream/CrossPet-LICENSE) |
-| 拖曳、拋擲的物理公式（`web/dsh-physics.js`） | 原樣摘錄自 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 0.3.7 的 `runtime/electron-helper/shared-core.js`，作者 PC2005-cloud | MIT，許可全文在 [NOTICE.md](NOTICE.md) |
-| 右鍵「動作」分組選單、柔和選單樣式 | 參照 dsh-pet 的互動和樣式自行實現（懸停色換成了淺橙） | 本專案程式碼，MIT |
-| 拖曳適配層、點選 Q 彈、碰邊動作、晃動後停穩再反應及其優先順序、日常動作的頻率和開關、Windows 任務通知策略 | claudia-pet 在 CrossPet 基礎上新增或改寫 | 本專案程式碼，MIT |
-| 桌面模式（始終置頂並定時重新置頂、按顯示器工作區活動） | 參照 dsh-pet 桌面模式的行為自行實現 | 本專案程式碼，MIT |
+| 程式主體（WPF + WebView2 外殼、網頁、特效、Claude Code 外掛），以及大部分玩法：工作狀態動作、晃她生氣和哄好、時段和節日問候、多工作階段卡片、出錯後認錯、額度顯示 | 改自 [CrossPet](https://github.com/lokicorvus/crosspet) v1.3.8，作者 lokicorvus 及 CrossPet contributors | MIT，原版權聲明保留在 [LICENSE](LICENSE) 和 [upstream/CrossPet-LICENSE](upstream/CrossPet-LICENSE) |
+| 拖曳、拋擲的物理公式（`web/dsh-physics.js`） | 原樣摘錄自 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 0.3.7 的 `runtime/electron-helper/shared-core.js`，作者 PC2005-cloud | MIT，授權全文在 [NOTICE.md](NOTICE.md) |
+| 右鍵「動作」分組選單、柔和選單樣式 | 參照 dsh-pet 的互動和樣式自行實作（滑鼠停留時的顏色換成了淺橙） | 本專案程式碼，MIT |
+| 拖曳轉接層、點擊 Q 彈、碰邊動作、晃動後停穩再反應及其優先順序、日常動作的頻率和開關、Windows 任務通知策略 | claudia-pet 在 CrossPet 基礎上新增或改寫 | 本專案程式碼，MIT |
+| 桌面模式（始終置頂並定時重新置頂、依顯示器工作區活動） | 參照 dsh-pet 桌面模式的行為自行實作 | 本專案程式碼，MIT |
 | 碰邊動作立繪（撞頭、搖晃、摔倒、趴地、爬起） | 以 CrossPet 的設計參考圖和現有立繪為參考，在 OpenAI Codex 中用其內建 image_gen 工具生成，再由 `scripts/prepare-sprites.py` 統一大小和底邊對齊 | 作為 CrossPet 素材的衍生作品，沿用 CC BY-NC-SA 4.0；提示詞和附圖見 [docs/prompts/](docs/prompts/) |
-| Claude 娘立繪、角色設定、台詞（碰邊動作的立繪和台詞除外，台詞為本專案新寫） | 來自 CrossPet，立繪和台詞與 CrossPet v1.3.8 原檔案一致，只把預設名字從「Claude」改成了「claudia」。按 CrossPet 的說明，立繪由 CrossPet 用 AI 生圖工具繪製，形象參考社群流行的 Claude 娘設定（CrossPet 列出的參考有 [ai-school-op](https://github.com/lshhhhhhh/ai-school-op)、[openpet-ai-girls](https://github.com/AwesomeHou/openpet-ai-girls)）；社群設定最初的作者未確認 | CC BY-NC-SA 4.0，見 [characters/LICENSE.md](characters/LICENSE.md)（CrossPet 原文，未改動） |
-| 按動畫比例重畫的立繪（聽你說、看書、忙碌、查資料、哎呀、累了、鼓臉、賭氣、暈乎乎、被哄、原諒你、六個時段問候、元旦） | 以 CrossPet 的設計參考圖、動作包待機幀（比例）和原有同名立繪（姿勢）為參考，在 OpenAI Codex 中生成，再由 `scripts/prepare-sprites.py` 統一大小和底邊對齊 | 作為上述素材的衍生作品，沿用 CC BY-NC-SA 4.0；提示詞和附圖見 [docs/prompts/立绘重画-统一比例/](docs/prompts/立绘重画-统一比例/) |
-| 動畫動作（待機、思考、寫東西、敲指令、整理記憶、睡覺、開心、吃驚、被摸頭、不耐煩、再見、哼歌、伸懶腰、打哈欠、六個節日，以及被拎起來、閒置小動作、才藝、玩耍、吃喝、時令、偷吃零食、餘額錢袋和走路，`characters/claude/anim/`） | 作者 hunmer，來源 [hunmer/aboutme-pets](https://github.com/hunmer/aboutme-pets)（`pets/claude` 動作包）；以 CrossPet 的 Claude 娘為基準 AI 生成並摳像轉換，原樣使用 | CC BY-NC-SA 4.0，作者在 [hunmer/aboutme-pets#1](https://github.com/hunmer/aboutme-pets/issues/1) 書面授權；見 [NOTICE.md](NOTICE.md) |
+| Claude 娘立繪、角色設定、台詞（碰邊動作的立繪和台詞除外，台詞為本專案新寫） | 來自 CrossPet，立繪和台詞與 CrossPet v1.3.8 原檔案一致，只把預設名字從「Claude」改成了「claudia」。依 CrossPet 的說明，立繪由 CrossPet 用 AI 生圖工具繪製，形象參考社群流行的 Claude 娘設定（CrossPet 列出的參考有 [ai-school-op](https://github.com/lshhhhhhh/ai-school-op)、[openpet-ai-girls](https://github.com/AwesomeHou/openpet-ai-girls)）；社群設定最初的作者未確認 | CC BY-NC-SA 4.0，見 [characters/LICENSE.md](characters/LICENSE.md)（CrossPet 原文，未改動） |
+| 依動畫比例重畫的立繪（聽你說、看書、忙碌、查資料、哎呀、累了、鼓臉、賭氣、頭暈、被哄、原諒你、六個時段問候、元旦） | 以 CrossPet 的設計參考圖、動作包待機幀（比例）和原有同名立繪（姿勢）為參考，在 OpenAI Codex 中生成，再由 `scripts/prepare-sprites.py` 統一大小和底邊對齊 | 作為上述素材的衍生作品，沿用 CC BY-NC-SA 4.0；提示詞和附圖見 [docs/prompts/立绘重画-统一比例/](docs/prompts/立绘重画-统一比例/) |
+| 動畫動作（待機、思考、寫東西、敲指令、整理記憶、睡覺、開心、吃驚、被摸頭、不耐煩、再見、哼歌、伸懶腰、打哈欠、六個節日，以及被拎起來、閒置小動作、才藝、玩耍、吃喝、時令、偷吃零食、餘額錢袋和走路，`characters/claude/anim/`） | 作者 hunmer，來源 [hunmer/aboutme-pets](https://github.com/hunmer/aboutme-pets)（`pets/claude` 動作包）；以 CrossPet 的 Claude 娘為基準 AI 生成並去背轉檔，原樣使用 | CC BY-NC-SA 4.0，作者在 [hunmer/aboutme-pets#1](https://github.com/hunmer/aboutme-pets/issues/1) 書面授權；見 [NOTICE.md](NOTICE.md) |
 | 軟體圖示（claudia 抱 Clawd） | 以 CrossPet 原圖示中的 Claude 娘頭像、CrossPet 立繪 `characters/claude/clawd.webp` 為參考，在 OpenAI Codex 中用其內建 image_gen 工具編輯生成，之後只做了格式和尺寸轉換 | 作為上述素材的衍生作品，沿用 CC BY-NC-SA 4.0；完整提示詞見 [icon/README.md](icon/README.md) |
-| Clawd（立繪和圖示裡的橙色畫素螃蟹玩偶） | Anthropic 為 Claude Code 使用的形象 | 相關權利歸 Anthropic 所有，本專案只作同人致敬，不對其主張任何權利 |
-| 天氣（`app/src/Weather.cs`）：按 IP 定位、向 Open-Meteo 查目前天氣、WMO 代碼裡哪些算下雨 | 照 [DeskShardling](https://github.com/ifchen0/DeskShardling) 1.10.0 的 `Weather.cs` 改寫，作者 ifchen0；天氣資料來自 [Open-Meteo](https://open-meteo.com/) | 經作者同意移植；Open-Meteo 的資料以 CC BY 4.0 提供 |
-| WebView2 SDK | 建置時從 nuget.org 下載的 `Microsoft.Web.WebView2` 1.0.3537.50，不放在倉庫裡 | 按微軟該包的許可 |
+| Clawd（立繪和圖示裡的橙色像素螃蟹玩偶） | Anthropic 為 Claude Code 使用的形象 | 相關權利歸 Anthropic 所有，本專案只作同人致敬，不對其主張任何權利 |
+| 天氣（`app/src/Weather.cs`）：依 IP 定位、向 Open-Meteo 查目前天氣、WMO 代碼裡哪些算下雨 | 照 [DeskShardling](https://github.com/ifchen0/DeskShardling) 1.10.0 的 `Weather.cs` 改寫，作者 ifchen0；天氣資料來自 [Open-Meteo](https://open-meteo.com/) | 經作者同意移植；Open-Meteo 的資料以 CC BY 4.0 提供 |
+| WebView2 SDK | 建置時從 nuget.org 下載的 `Microsoft.Web.WebView2` 1.0.3537.50，不放在儲存庫裡 | 依 Microsoft 該套件的授權 |
 
-- **CC BY-NC-SA 4.0** 意思是：可以轉載和改編，但要署名、**不能商用**，改編後的素材也要用同樣的協議釋出。
+- **CC BY-NC-SA 4.0** 意思是：可以轉載和改編，但要署名、**不能商用**，改編後的素材也要用同樣的授權條款發布。
 - 「Claude」和 Clawd 相關權利歸 Anthropic 所有。claudia-pet 是非官方同人專案，沒有獲得 Anthropic、CrossPet、dsh-pet 或 DeskShardling 作者的官方背書。
 - 如果你是相關作品的作者，對這裡的使用方式有異議，請提 Issue，我們會盡快修改或移除。
 
-更完整的說明見 [NOTICE.md](NOTICE.md)、[素材說明](characters/README.md) 和 [圖示說明](icon/README.md)。釋出前檢查見 [釋出審計](docs/PUBLISHING_AUDIT.md)。
+更完整的說明見 [NOTICE.md](NOTICE.md)、[素材說明](characters/README.md) 和 [圖示說明](icon/README.md)。發布前檢查見 [發布審計](docs/PUBLISHING_AUDIT.md)。

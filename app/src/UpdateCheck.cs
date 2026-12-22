@@ -87,12 +87,12 @@ namespace Claudia
                         if (!r.IsSuccessStatusCode) return (null, "GitHub 回了 " + (int)r.StatusCode);
                         var body = await r.Content.ReadAsStringAsync().ConfigureAwait(false);
                         var release = Parse(body);
-                        if (release == null) return (null, "沒認出最新版本號");
+                        if (release == null) return (null, "無法辨識最新版本號");
                         return (release, null);
                     }
                 }
             }
-            catch (Exception e) { return (null, "沒連上 GitHub（" + e.GetBaseException().Message + "）"); }
+            catch (Exception e) { return (null, "連不上 GitHub（" + e.GetBaseException().Message + "）"); }
         }
 
         /// <summary>給設定頁的一份：開沒開、最新版本、比現在的新不新、下載頁、上次什麼時候問的、上次沒問成的原因、正在問</summary>
