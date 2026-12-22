@@ -914,15 +914,13 @@ function setSysLoad(cpu, mem, disk, down, up) {
   sysHot.update(cpu, Date.now())
   renderSysLoad()
 }
-let sysLoadShape = ''
 function renderSysLoad() {
   const el = $('sysload')
   const list = sysLoadShow ? SysLoad.lines(sysCpu, sysMem, sysDisk, sysDown, sysUp) : []
-  if (list.length) SysLoad.render(el, list); else el.replaceChildren()
+  // 每秒只是數字變了：行高、格寬不變，不用重排額度、重報能點的區域；多了 / 少了一行一格才要，看額度條還放不放得下
+  if (!SysLoad.render(el, list)) return
   el.className = list.length ? 'bars' : ''
-  // 每秒只是數字變了：行高不變，不用重排額度；多了 / 少了一行一格才重排，看額度條還放不放得下
-  const shape = list.map(l => l.map(r => r.key).join()).join('/')
-  if (shape !== sysLoadShape) { sysLoadShape = shape; renderQuota() }
+  renderQuota()
   scheduleHitRects()
 }
 const SYS_HOT_LINES = ['電腦好燙…', 'CPU 在冒煙了…', '風扇轉好快…']

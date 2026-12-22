@@ -186,6 +186,33 @@ namespace Claudia
             Console.WriteLine("PASS: session card picks the window titled with its project, else the topmost one no other session claims");
         }
 
+        /// <summary>監看 state 目錄：寫檔、改名蓋上去都會通知；別的檔案不會；目錄被刪掉重建後 Ensure 接著盯</summary>
+        static void TestStateWatch(string dir)
+        {
+            using (var hit = new AutoResetEvent(false))
+            using (var watch = new StateWatch(dir, () => hit.Set()))
+            {
+                if (!watch.Ok) throw new Exception("State folder is not watched");
+                File.WriteAllText(Path.Combine(dir, "seen-plugin"), "1");
+                if (hit.WaitOne(500)) throw new Exception("Unrelated file raised a state change");
+                var file = Path.Combine(dir, "claude-state.json");
+                File.WriteAllText(file, "{}");
+                if (!hit.WaitOne(3000)) throw new Exception("New state file was not noticed");
+                Thread.Sleep(200); hit.Reset();
+                File.WriteAllText(file, "{\"pose\":\"idle\"}");
+                if (!hit.WaitOne(3000)) throw new Exception("Changed state file was not noticed");
+                Directory.Delete(dir, true);
+                for (var i = 0; i < 30 && Directory.Exists(dir); i++) Thread.Sleep(100);
+                Thread.Sleep(200);
+                watch.Ensure();
+                Thread.Sleep(200); hit.Reset();
+                if (!watch.Ok) throw new Exception("State folder is not watched after it was recreated");
+                File.WriteAllText(file, "{}");
+                if (!hit.WaitOne(3000)) throw new Exception("State change was missed after the folder was recreated");
+            }
+            Console.WriteLine("PASS: state folder watch reports state files only and recovers when the folder is recreated");
+        }
+
         /// <summary>接入 / 撤銷外掛只動自己那一項：其餘排版、字元、順序照舊（用暫存資料夾裡的 settings.json，不碰真的）</summary>
         static void TestPluginSettings(string dir)
         {
@@ -220,7 +247,7 @@ namespace Claudia
             var data = Path.Combine(Path.GetTempPath(), "claudia-" + id);
             Environment.SetEnvironmentVariable("CLAUDIA_DATA_DIR", data);
             Environment.SetEnvironmentVariable("CLAUDIA_STATE_DIR", Path.Combine(data, "state"));
-            try { Pet.TestHandoff(); TestCharacterMigration(id); TestSessionBook(); TestUpdateCheck(); TestDayStats(); TestSessionWindowPick(); TestPluginSettings(Path.Combine(data, "claude")); return 0; }
+            try { Pet.TestHandoff(); TestCharacterMigration(id); TestSessionBook(); TestUpdateCheck(); TestDayStats(); TestSessionWindowPick(); TestPluginSettings(Path.Combine(data, "claude")); TestStateWatch(Path.Combine(data, "watch")); return 0; }
             catch (Exception e) { Console.Error.WriteLine(e); return 1; }
             finally { if (Directory.Exists(data)) Directory.Delete(data, true); }
         }

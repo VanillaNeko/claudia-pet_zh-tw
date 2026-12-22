@@ -104,6 +104,7 @@ namespace Claudia
         void AppChanged()
         {
             Store.LoadApp();
+            PollSoon();   // 開了天氣、換了位置、開了檢查更新：不等 5 秒的兜底
             if (Host != null) Host.ForcePassThrough = concealed || ClickThrough;
             UpdateDeskLayer();
             RegisterHideHotKey();

@@ -48,3 +48,36 @@ assert.deepEqual(SysLoad.lines(null, null, null, null, null), []);
 assert.deepEqual([0, 85.4, 999, 1000, 1228.8, 10240, 1048576 * 1.5].map(SysLoad.speed), ['0KB', '85KB', '999KB', '1.0MB', '1.2MB', '10MB', '1.5GB']);
 assert.deepEqual(SysLoad.lines(5, 6, 3, 1228.8, 85)[1], [{ key: 'disk', label: 'Disk', pct: 3, level: 'ok' }, { key: 'net', label: 'Net', down: '1.2MB', up: '85KB' }]);
 console.log('PASS: sys load (rows, lines, speed, level, hot watch hold/hysteresis/cooldown)');
+
+// 頁面：只是數字變了就原地改（元素不重建、不重報能點的區域），格子多了少了才重建
+(async () => {
+  let chromium;
+  try { ({ chromium } = require('playwright')); } catch { console.log('SKIP: page checks (no Playwright)'); return; }
+  const path = require('path'), { pathToFileURL } = require('url');
+  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 380, height: 362 } });
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await page.goto(pathToFileURL(path.resolve(__dirname, '../web/index.html')).href);
+    const r = await page.evaluate(() => {
+      const el = $('sysload'), html = () => el.innerHTML;
+      const fresh = (...a) => { const d = document.createElement('div'); SysLoad.render(d, SysLoad.lines(...a)); return d.innerHTML; };
+      const out = {};
+      setSysLoadMode(true); setSysLoad(10, 20, 3, 5, 6);
+      const nodes = [...el.querySelectorAll('*')];
+      let quotaRedraws = 0; const old = renderQuota; renderQuota = () => { quotaRedraws++; old(); };
+      setSysLoad(95, 21, 4, 1228.8, 85);
+      out.kept = [...el.querySelectorAll('*')].every((n, i) => n === nodes[i]);
+      out.same = html() === fresh(95, 21, 4, 1228.8, 85);
+      out.low = !!el.querySelector('.cpu.low'); out.redraws = quotaRedraws;
+      setSysLoad(10, 21, 4, 5, 6); out.back = html() === fresh(10, 21, 4, 5, 6);
+      setSysLoad(10, 21, null, 5, 6); out.lessCells = el.querySelectorAll('.sl').length; out.redrawsAfter = quotaRedraws;
+      setSysLoadMode(false); out.off = [el.children.length, el.className];
+      setSysLoadMode(true); setSysLoad(1, 2, 3, 4, 5); out.again = el.querySelectorAll('.sl').length; out.cls = el.className;
+      return out;
+    });
+    assert.deepEqual(r, { kept: true, same: true, low: true, redraws: 0, back: true, lessCells: 3, redrawsAfter: 1, off: [0, ''], again: 4, cls: 'bars' });
+    assert.deepEqual(errors, []);
+    console.log('PASS: sys load page (numbers update in place, cells rebuild only when they change)');
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exitCode = 1; });

@@ -177,6 +177,7 @@ namespace Claudia
             grabFx = r.Right > r.Left ? (pointer.X - r.Left) / (double)(r.Right - r.Left) : .5;
             grabFy = r.Bottom > r.Top ? (pointer.Y - r.Top) / (double)(r.Bottom - r.Top) : .5;
             regrabPending = false;
+            DeskSoon();   // 拖曳、飛行時每 0.1 秒更新活動範圍
             dragging = true; dragTick0 = Environment.TickCount; sentAny = false;
             StartDragPump();
             StartDragHook();

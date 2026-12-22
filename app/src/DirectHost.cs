@@ -38,9 +38,18 @@ namespace Claudia
         public bool ForcePassThrough
         {
             get => forcePass;
-            set { forcePass = value; UpdatePassThrough(); }
+            set { forcePass = value; UpdatePassThrough(); SyncPassTimer(); }
         }
         bool forcePass;
+        /// <summary>人不在（鎖定螢幕）：不用看滑鼠在哪</summary>
+        public bool Away { set { away = value; SyncPassTimer(); } }
+        bool away;
+        /// <summary>一直穿著、或人不在時，滑鼠在哪都一樣：計時器停掉，不白白每秒醒 30 次</summary>
+        void SyncPassTimer()
+        {
+            if (forcePass || away || IsDisposed) passTimer.Stop();
+            else if (!passTimer.IsEnabled) passTimer.Start();
+        }
 
         public DirectHost(string title, int width, int height)
         {

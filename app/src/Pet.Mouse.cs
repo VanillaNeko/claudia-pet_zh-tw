@@ -21,6 +21,7 @@ namespace Claudia
             var zoom = width / pageW;   // 畫布畫素 → 視窗裡的物理畫素
             Host.SetHitRects(HitRectsToWindow(hitRects, zoom));
             appliedHitRects = hitRects; appliedHitWidth = width;
+            DeskSoon();   // 人物本體大小可能變了：夾回看得見的地方
         }
         static IEnumerable<System.Drawing.Rectangle> HitRectsToWindow(object[] rects, double zoom) =>
             rects.OfType<object[]>().Where(r => r.Length == 4).Select(r => new System.Drawing.Rectangle(

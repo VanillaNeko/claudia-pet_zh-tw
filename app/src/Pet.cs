@@ -77,7 +77,7 @@ namespace Claudia
 
             SetupTray();
             WatchShowSignal();
-            Every(TimeSpan.FromMilliseconds(300), Poll);
+            StartPolling();
             StartSysLoad();
             StartDesktop();
             StartBackWatch();
@@ -89,16 +89,18 @@ namespace Claudia
                     {
                         var locked = e.Reason == SessionSwitchReason.SessionLock;
                         sessionLocked = locked;
+                        Host.Away = locked;
                         UpdatePageHidden();
                     }));
             };
         }
 
-        static void Every(TimeSpan t, Action a)
+        static DispatcherTimer Every(TimeSpan t, Action a)
         {
             var timer = new DispatcherTimer { Interval = t };
             timer.Tick += (_, __) => { try { a(); } catch (Exception e) { Store.Log("定時任務出錯: " + e); } };
             timer.Start();
+            return timer;
         }
 
         int imageErrors, jsErrors, videoErrors;

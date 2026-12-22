@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
+using System.Windows.Threading;
 
 namespace Claudia
 {
@@ -17,6 +19,38 @@ namespace Claudia
             catch { return "null"; }
         }
         public static string Q(string s) => Store.Json.Serialize(s);
+
+        // ---- 什麼時候掃 state 目錄 ----
+        // 外掛寫檔時 StateWatch 通知，0.05 秒後掃（同一批寫入併成一次），0.3 秒後再補掃一次（剛好讀到寫一半的檔案）；一直在寫時每 0.3 秒一次。
+        // 平時每 5 秒兜底掃一次，到點的事（檢查更新、天氣、清舊檔）也靠它。監看不了時退回每 0.3 秒
+        static readonly TimeSpan PollFast = TimeSpan.FromMilliseconds(300), PollIdle = TimeSpan.FromSeconds(5);
+        StateWatch stateWatch;
+        DispatcherTimer pollTimer;
+        bool pollAgain;
+        int pollQueued;   // 已經請介面執行緒安排、還沒輪到：同一批檔案變動不重複請
+        void StartPolling()
+        {
+            pollTimer = Every(PollFast, PollTick);
+            stateWatch = new StateWatch(Store.State, () =>
+            {
+                if (Interlocked.Exchange(ref pollQueued, 1) == 0)
+                    ui.BeginInvoke(new Action(() => { Volatile.Write(ref pollQueued, 0); PollSoon(); }));
+            });
+        }
+        /// <summary>有東西變了：馬上掃一次，之後再補掃一次</summary>
+        void PollSoon()
+        {
+            pollAgain = true;
+            if (pollTimer != null && pollTimer.Interval > PollFast) pollTimer.Interval = TimeSpan.FromMilliseconds(50);
+        }
+        void PollTick()
+        {
+            stateWatch?.Ensure();
+            var next = pollAgain || stateWatch?.Ok != true ? PollFast : PollIdle;
+            pollAgain = false;
+            if (pollTimer.Interval != next) pollTimer.Interval = next;
+            Poll();
+        }
 
         /// <summary>讀取 Claude 外掛寫入 state 目錄的狀態和額度，有變化就交給網頁</summary>
         void Poll()

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Windows.Threading;
 
 namespace Claudia
 {
@@ -18,12 +19,26 @@ namespace Claudia
 
         void StartDesktop()
         {
-            Every(TimeSpan.FromMilliseconds(100), DesktopPlace);
+            deskTimer = Every(DeskFast, DeskTick);
+            Host.RawMessage += (msg, _, __) => { if (msg == WM_DISPLAYCHANGE || msg == WM_SETTINGCHANGE) DeskSoon(); };   // 解析度、工作列變了
             // 前景換了就重擺層級：被別的置頂視窗擠下去時釘回來、不置頂時讓到新前景視窗後面、剛進獨佔全螢幕時讓開。
             // 回呼在介面執行緒上（WINEVENT_OUTOFCONTEXT）；新視窗有時啟用後才把自己提上來，0.3 秒後再擺一次
             foregroundHook = DeskNative.OnForeground(() => { UpdateDeskLayer(); After(300, UpdateDeskLayer); });
         }
         IntPtr foregroundHook;
+        const int WM_SETTINGCHANGE = 0x001A, WM_DISPLAYCHANGE = 0x007E;
+
+        // 站著不動時每秒看一次就夠；拖著、飛著、走著、還沒擺好時每 0.1 秒。
+        // 會讓她需要重擺的事（開始拖、能點的區域變了、螢幕或工作列變了）用 DeskSoon 提前叫
+        static readonly TimeSpan DeskFast = TimeSpan.FromMilliseconds(100), DeskIdle = TimeSpan.FromSeconds(1);
+        DispatcherTimer deskTimer;
+        void DeskSoon() { if (deskTimer != null && deskTimer.Interval != DeskFast) deskTimer.Interval = DeskFast; }
+        void DeskTick()
+        {
+            DesktopPlace();
+            var next = dragging || flying || walking || !placed ? DeskFast : DeskIdle;
+            if (deskTimer.Interval != next) deskTimer.Interval = next;
+        }
 
         /// <summary>她能活動的範圍：所在顯示器的工作區（拖著時按滑鼠所在的顯示器）</summary>
         bool AreaRect(out Native.RECT r) => DeskNative.WorkArea(hwnd, dragging, out r);
@@ -57,7 +72,7 @@ namespace Claudia
             y = Math.Max(a.Top - mt, Math.Min(y, Math.Max(a.Top - mt, a.Bottom - h)));
         }
 
-        /// <summary>每 0.1 秒：還沒擺好就擺；解析度、工作列變了就夾回看得見的地方；每秒看一眼層級</summary>
+        /// <summary>DeskTick 定時叫：還沒擺好就擺；解析度、工作列變了就夾回看得見的地方；每秒看一眼層級</summary>
         void DesktopPlace()
         {
             if (hwnd == IntPtr.Zero) return;
@@ -73,7 +88,7 @@ namespace Claudia
             // 層級由全螢幕通知和前景切換來擺（Pet.Fullscreen）；另外每秒看一眼該不該讓開：網頁裡點影片全螢幕、F11 時前景視窗沒換，
             // 系統工作列不在（MyDockFinder 之類）時全螢幕通知也不一定來。只量一下前景視窗，變了才動層級
             // 拖著、飛著時先不查（要從她往上翻一遍視窗，介面執行緒會頓一下，拖曳就忽快忽慢；放下後馬上補上，2026-11-27）
-            if ((DateTime.UtcNow - deskLayerAt).TotalSeconds >= 1)
+            if ((DateTime.UtcNow - deskLayerAt).TotalSeconds >= 0.9)   // 計時器也是 1 秒一次：留點誤差，免得隔次才看
             {
                 deskLayerAt = DateTime.UtcNow;
                 if (ShouldYield() != yielding || !appBarOn && ++deskLayerChecks % 5 == 0) UpdateDeskLayer();   // 全螢幕通知登記失敗：每 5 秒再釘一次置頂

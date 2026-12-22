@@ -28,8 +28,25 @@
   const lines = (cpu, mem, disk, down, up) =>
     [rows(cpu, mem), [pctRow('disk', 'Disk', disk), netRow(down, up)].filter(Boolean)].filter(l => l.length)
 
-  // 畫進名牌下面（只在瀏覽器裡用）：每行一個 .slline，百分比畫短條，網路只寫數字
+  // 畫進名牌下面（只在瀏覽器裡用）：每行一個 .slline，百分比畫短條，網路只寫數字。
+  // 每秒都會來：格子沒增減時只改變了的字、條長和顏色，不重建元素。返回 true = 重建過（格子變了）
+  const shapeOf = lineList => lineList.map(l => l.map(r => r.key).join()).join('/')
+  function update(el, lineList) {
+    const text = (n, t) => { if (n.textContent !== t) n.textContent = t }
+    const cells = el.querySelectorAll('.sl')
+    lineList.flat().forEach((r, i) => {
+      const c = cells[i]
+      if (r.key === 'net') { text(c.children[1], '↓' + r.down); text(c.children[2], '↑' + r.up); return }
+      const cls = `sl ${r.key} ${r.level}`, fill = c.children[1].firstChild, width = r.pct + '%'
+      if (c.className !== cls) c.className = cls
+      if (fill.style.width !== width) fill.style.width = width
+      text(c.children[2], width)
+    })
+  }
   function render(el, lineList) {
+    const shape = shapeOf(lineList)
+    if (el.dataset.shape === shape) { update(el, lineList); return false }
+    el.dataset.shape = shape
     const span = (cls, t) => { const s = document.createElement('span'); s.className = cls; if (t != null) s.textContent = t; return s }
     const cell = r => {
       if (r.key === 'net') {
@@ -45,6 +62,7 @@
       return c
     }
     el.replaceChildren(...lineList.map(l => { const d = document.createElement('div'); d.className = 'slline'; d.append(...l.map(cell)); return d }))
+    return true
   }
 
   // CPU 持續很忙：≥ ON% 連續 HOLD 毫秒算「很忙」，降到 OFF% 以下才算過去（中間來回跳不重新計時）；
