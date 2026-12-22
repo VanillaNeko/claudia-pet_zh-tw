@@ -25,7 +25,7 @@ claudia-pet 是 Windows 上的 Claude 桌寵，名字叫 claudia。她待在桌�
 
 **直接下載**：從 [Releases](https://github.com/VanillaNeko/claudia-pet_zh-tw/releases) 下載 `claudia-pet-版本號-win.zip`，解壓縮到固定的資料夾（例如 `%LOCALAPPDATA%\Programs\claudia-pet`），按兩下 `claudia-pet.exe`。
 
-> 本文寫的是 `main` 目前的樣子。1.0.0 是 2026-12-16 發布的，之後的改動（例如「最近 7 天的成績」、拿掉聊天視窗和多開）要自己建置才有。
+目前版本是 1.1.0（2026-12-22）。升級時先在選單按「退出」，刪掉舊的程式資料夾，再把新版解壓縮到同一個位置；設定和資料在 `%USERPROFILE%\.claudia`，不受影響。
 
 **自己建置**：需要 PowerShell 7，不用裝 .NET SDK 或 Visual Studio。第一次會從 nuget.org 下載 WebView2 SDK。在專案根目錄執行：
 
