@@ -4,7 +4,7 @@ using System.Globalization;
 namespace Claudia
 {
     // 只管異常恢復的持久記賬；啟動成功並穩定兩分鐘後由 UI 執行緒清除。
-    // 不依賴 WPF / WebView2，LogicTests 可以重放連續失敗和時間邊界。
+    // 不依賴 WPF / WebView2，時間和狀態都由外面給。
     sealed class RenderRestartState
     {
         public const int MaxAttempts = 3;

@@ -1,16 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
-using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -34,12 +27,6 @@ namespace Claudia
         IntPtr hwnd;
         bool ready;
         string current;
-        bool paused;
-        public bool Paused                     // 開發者控制台測試時，先不把真實 AI 的狀態交給桌寵
-        {
-            get => paused;
-            set => paused = value;
-        }
         public string ManifestJson { get; private set; } = "{}";
         readonly Dictionary<string, string> stamps = new Dictionary<string, string>();
         Forms.NotifyIcon tray;
@@ -136,7 +123,7 @@ namespace Claudia
                     ready = false;
                     if (!a.IsSuccess) { Store.Log("桌寵頁面載入失敗: " + a.WebErrorStatus); return; }
                     LoadCharacters();
-                    await core.ExecuteScriptAsync($"init({ManifestJson}); setCharacter({Q(current)}, true); setAura({(AuraOn ? "true" : "false")}); setShowQuota({(ShowQuota ? "true" : "false")}); {SysLoadModeJs}; setBehavior({Store.Json.Serialize(BehaviorState())}); setWeather({Weather.WebArgs()}); setPointerBridge(true)");   // 滑鼠由網頁交給外殼（見 HandlePointer）
+                    await core.ExecuteScriptAsync($"init({ManifestJson}); setCharacter({Q(current)}); setAura({(AuraOn ? "true" : "false")}); setShowQuota({(ShowQuota ? "true" : "false")}); {SysLoadModeJs}; setBehavior({Store.Json.Serialize(BehaviorState())}); setWeather({Weather.WebArgs()}); setPointerBridge(true)");   // 滑鼠由網頁交給外殼（見 HandlePointer）
                     sentCpu = sentMem = -2;   // 新頁面還沒有電腦負載數字
                     ready = true;
                     UpdateHitRects();

@@ -29,7 +29,7 @@ html.no-foot #foot { display: none; }
   background: radial-gradient(circle closest-side, var(--aura) 0%, color-mix(in srgb, var(--aura) 45%, transparent) 45%, transparent 100%);
   transition: --aura 0.8s, opacity .8s; }   /* 呼吸（放大 4%）由指令碼按 12 幀設，見 auraPulse */
 /* 背景光暈：淺色背景上是柔和的氛圍，深色背景上會變成一圈發亮的圓盤（像佛光）。設定頁一個開關，關掉時 html 上有 aura-off */
-html.aura-off #aura, html.aura-off .aura-rings { display: none; }
+html.aura-off #aura { display: none; }
 #shadow { position: absolute; left: 50%; bottom: 7px; width: 110px; height: 10px; margin-left: -55px;
   border-radius: 50%; background: rgba(0,0,0,.13); }
 #impact { position: absolute; inset: 0; transform-origin: 50% 94%; }
@@ -100,12 +100,11 @@ html.frozen *, html.frozen *::before, html.frozen *::after { animation-play-stat
 #poof.go i { animation: puff .6s ease-out forwards; }
 @keyframes puff { 0% { opacity: .95; transform: translate(0,0) scale(.3); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.3); } }
 .m-dash  { animation: dash 2.2s ease-in-out forwards; }
-.m-leave { animation: leave 1s ease-in forwards; }
 #stage.leaving { animation: leave 1s ease-in forwards; }   /* 退出時整層一起走開：光暈、腳下影子跟著人走，不留在原地（2026-11-25 使用者反饋） */
 @keyframes leave { 0% { transform: none; } 100% { transform: translateX(28%) rotate(4deg); opacity: 0; } }
 @keyframes dash { 0%, 55% { transform: none; } 100% { transform: translateX(28%) rotate(4deg); opacity: 0; } }
 /* 額度和電腦負載畫在深色半透明底上（#panel），字和條用淺色 */
-#quota, #sysload { --lt: #f3e3d6; --lt-dim: #c9b3a3; --lt-low: #ff7a66; --lt-rule: rgba(255,240,230,.25); }
+#quota, #sysload { --lt: #f3e3d6; --lt-dim: #c9b3a3; --lt-low: #ff7a66; }
 #quota { max-width: 236px; text-align: center; line-height: 1.35; margin-top: 2px; padding: 1px 8px;
   border-radius: 7px; background: transparent; color: var(--lt); font-weight: 600; font-size: 10px; }
 #quota:empty { display: none; }
@@ -123,33 +122,10 @@ html.frozen *, html.frozen *::before, html.frozen *::after { animation-play-stat
 #quota .qtrack i { display: block; height: 100%; border-radius: inherit; background: var(--bar); }
 #quota .qp { padding-left: 4px; font-weight: 700; color: var(--bar); text-align: right; white-space: nowrap; }
 #quota .qt { padding-left: 4px; font-size: 8.5px; color: var(--lt-dim); white-space: nowrap; }
-#quota .qc.qbarcell { display: flex; align-items: center; gap: 3px; }   /* 合併顯示裡的短條格子 */
-#quota .qc.qbarcell .ql { padding-right: 0; }
-#quota .qc.qbarcell .qtrack { width: 34px; min-width: 0; flex: none; }
-#quota.tight .qc.qbarcell .qtrack { width: 20px; }   /* 四家都開、併成三格時放不下：條短一點 */
-#quota .qc.qbarcell .qp { padding-left: 0; }
 #quota .ok, #quota .low { --bar: #ec8c6c; }
 #quota .qbar.low .qp { color: var(--lt-low); }
 #quota .qbar .qt { padding-left: 3px; }
 #quota .qnote { font-size: 8.5px; color: var(--lt-dim); }
-/* 峰谷時段（設定裡選款式）。時間條：一天 24 小時，紅 = 高峰、綠 = 空閒，豎線 = 現在（北京時間）；顏色要夠深，淺色桌面上也看得清 */
-#quota .peak { padding: 2px 0 0; }
-#quota .peakbar { position: relative; width: 150px; height: 6px; margin: 0 auto; border-radius: 3px; overflow: hidden; background: #7cc493; box-shadow: inset 0 0 0 .5px rgba(74,36,24,.35); }
-#quota .peakbar i { position: absolute; top: 0; bottom: 0; }
-#quota .peakbar i.peak-on { background: #ec8174; }
-#quota .peakbar i.valley-on { background: #7cc493; }
-#quota .peaknow { position: absolute; top: -1px; width: 150px; left: 50%; margin-left: -75px; height: 8px; pointer-events: none; }
-#quota .peaknow b { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #3a2219; border-radius: 1px; box-shadow: 0 0 0 1px #fff; }
-#quota .peakwrap { position: relative; }
-#quota .peakticks { position: relative; width: 150px; height: 11px; margin: 0 auto; font-size: 8px; color: var(--lt); }
-#quota .peakticks span { position: absolute; top: 0; transform: translateX(-50%); }
-#quota .peakticks span:first-child { transform: none; }
-#quota .peakticks span:last-child { transform: translateX(-100%); }
-/* 文字款：一行「● 高峰」或「● 空閒」 */
-#quota .peaktext { font-weight: 600; }
-#quota .peaktext.peak-on { color: #ff8a7c; }
-#quota .peaktext.valley-on { color: #7fd69a; }
-#quota .peaktext::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: currentColor; vertical-align: .5px; }
 /* 電腦負載（sys-load.js）：額度下面兩行，CPU / 記憶體、系統碟 / 網路，字比額度小一號；條的顏色和 Claude 橙分開（CPU 灰藍、記憶體藍、系統碟綠）。
    網路只寫收 / 送速度不畫條（2026-12-09） */
 #sysload { display: flex; flex-direction: column; align-items: center; white-space: nowrap; color: var(--lt); font-weight: 600;
@@ -186,17 +162,6 @@ html.frozen *, html.frozen *::before, html.frozen *::after { animation-play-stat
 #panel:has(> :not(:empty)) { margin-top: 2px; padding: 2px 4px;
   border-radius: 8px; background: #2a1e18; opacity: .8; box-shadow: inset 0 0 0 1px #4a3d36; }
 #panel #quota { margin-top: 0; }
-/* 額度合併顯示：一家 AI 一行，名字一列、每個額度視窗一列（quota-aggregate.js），只有緊張的百分比變紅 */
-#quota.agg:not(:empty) { display: grid; justify-content: center; text-align: left; font-variant-numeric: tabular-nums; }
-#quota .qn { white-space: nowrap; padding-right: 7px; font-weight: 600; }
-#quota .qc { white-space: nowrap; padding: 0 6px; }
-#quota .qn + .qc { padding-left: 0; }
-#quota .qc + .qc { border-left: 1px solid var(--lt-rule); }
-#quota .qc .low { color: var(--lt-low); font-weight: 700; }
-/* 四家都有時 4 行要塞進底欄（#foot 的 62px 預算裡額度小窗最多約 43px），人物才不會被頂上去；字放大時預算也按 k 放大 */
-#quota.tight { font-size: 9px; line-height: 1.1; }
-#quota.tight .qc { padding: 0 4px; }
-#quota.tight .qn { padding-right: 5px; }
 
 /* 身體動作：切換時用 animation 平滑接上 */
 .m-bob   { animation: bob 3.2s ease-in-out infinite; }
@@ -1094,19 +1059,10 @@ function init(m) {
   // 正在換角色、要換上的那個還在新清單裡：讓它換完（換衣服時外殼會重新 init）
   if (characterTarget && manifest.characters[characterTarget]) return
   if (characterTarget) { ++characterGeneration; clearTimeout(characterTimer); characterTimer = null; characterTarget = null; $('stage').classList.remove('swap') }
-  if (!charId || !manifest.characters[charId]) setCharacter(Object.keys(m.characters).sort()[0], true)
+  if (!charId || !manifest.characters[charId]) setCharacter(Object.keys(m.characters).sort()[0])
 }
 
-// 登場台詞冷卻：同一個角色 30 分鐘內只打一次招呼，在幾個 AI 的 App 之間來回切時不用每次都聽「XX 來了」
-const GREET_COOLDOWN = 30 * 60 * 1000
-const greetedAt = {}
-function greetDue(id) {
-  if (Date.now() - (greetedAt[id] || 0) < GREET_COOLDOWN) return false
-  greetedAt[id] = Date.now()
-  return true
-}
-
-function setCharacter(id, quiet) {
+function setCharacter(id) {
   if (!manifest.characters[id] || id === characterTarget) return
   if (id === charId && !characterTimer) return
   const generation = ++characterGeneration
@@ -1145,9 +1101,7 @@ function setCharacter(id, quiet) {
     setPose(busy ? s.pose : restPose(), true)
     if (busy) watchStuck()   // 接著演她自己的活：卡住兜底按她自己的時間重新算
     if (busy && s.pose === 'listening') thinkTimer = characterTimeout(() => show('thinking'), LISTEN_TO_THINKING)
-    // 這個時段 / 節日還沒打過招呼：演專屬的登場動作；打過了就用平常那句（30 分鐘冷卻）
-    if (quiet) say('')
-    else if (!timeGreet(id, busy)) say(greetDue(id) ? (c.greeting || `${c.name} 在這兒～`) : '')
+    say('')
     // 冒煙時 Claude 剛好做完一輪：上面只補回「還在工作」的樣子，完成的動作、台詞、留到你回來的提示要另外補（2026-12-12 實測）
     const ended = swapStop
     swapStop = null
@@ -1213,7 +1167,6 @@ function timeGreet(id, busy) {
   else if (!done.includes(slotKey) && has('greet_' + slot)) p = 'greet_' + slot
   if (!p) return false
   greetMemory(m => { m[id] = [...(m[id] || []).filter(k => k.includes(day) || k.includes(ymd(now))), slotKey, ...(fest ? [festKey] : [])] })
-  greetedAt[id] = Date.now()
   const wx = weatherAt(now), lines = c.lines?.[p] || [c.greeting || '']
   const line = pick(wx?.rain && lines.some(l => !l.includes('陽光')) ? lines.filter(l => !l.includes('陽光')) : lines)   // 下雨天不說陽光
   const remark = p.startsWith('greet_') ? weatherRemark(wx) : ''   // 時段問候後接一句天氣；節日不接
@@ -1228,18 +1181,6 @@ setInterval(() => {
   if ((pose !== 'idle' && pose !== 'tired') || Date.now() - awaySince() > SLEEP_AFTER) return
   timeGreet(charId, false)
 }, 60000)
-
-// 換了衣服（皮膚）：外殼重新 init 過立繪清單後調它，正在顯示的就是這個角色就重新換上
-function refreshLook(id) {
-  if (charId !== id || (characterTarget && characterTarget !== id)) return
-  charId = null
-  setCharacter(id, true)
-}
-
-function setName(id, name) {
-  if (!manifest.characters[id]) return
-  manifest.characters[id].name = name
-}
 
 // 兜底：工作的樣子（思考、讀寫、跑指令……）停了這麼久沒有任何新事件，就當這一輪已經停了，回去待機。
 // Claude 被你中途打斷時不一定發「結束」，不然她會一直停在思考。
@@ -1823,7 +1764,6 @@ function applyCharState(id, s) {
     refreshSticky()
   }
   if (multi) return   // 正在演多工作階段：她的樣子由各對話的狀態決定（refreshMulti），這裡不動
-  if (Date.now() < shakingUntil && s.event !== 'Stop') return   // 正被甩著：先只記下狀態，甩停了 resumeWork 回到最新的活上
   clearTimeout(thinkTimer)
   watchStuck()
   const ev = s.event || ''
@@ -2068,13 +2008,6 @@ function resolveMotionMood() {
   } else if (!tumbled) show('dizzy', true)
   tumbled = false
 }
-// 甩停了：回到手上的活（AI 最新的那個動作；不換台詞，抱怨還留在氣泡裡）
-function resumeWork() {
-  if (aiActivity() !== 'work') return react()
-  const p = charState[charId].pose
-  setPose(p === 'listening' ? 'thinking' : p)
-  shownAt = Date.now()
-}
 // AI 現在在幹嘛：'asking'（等你回答）/ 'work'（工作）/ null（閒著）。看 AI 寫來的最新狀態，太久沒動靜的不算
 function aiActivity() {
   const s = charState[charId]
@@ -2085,7 +2018,7 @@ function aiActivity() {
 }
 // 抱怨一句：同一種 4 秒內只說一次，3.5 秒後收起
 const complainedAt = {}
-let complainTimer = null, wobbleTimer = null, shakingUntil = 0
+let complainTimer = null, wobbleTimer = null
 function complain(key, fallback) {
   if (Date.now() - (complainedAt[key] || 0) < 4000) return
   complainedAt[key] = Date.now()

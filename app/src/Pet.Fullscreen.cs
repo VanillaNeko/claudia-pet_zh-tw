@@ -192,7 +192,6 @@ namespace Claudia
                    $"和她同一個螢幕 {(pet == IntPtr.Zero ? "?" : SameMonitor(h, pet).ToString())}，判斷 {(CoversMonitor(h, out var why) ? "全螢幕" : "不是")}{(why != null ? "（" + why + "）" : "")}";
         }
 
-        public static bool CoversMonitor(IntPtr front) => CoversMonitor(front, out _);
         /// <param name="why">鋪滿了整個螢幕時說明算不算：「算全螢幕」「最大化，不算」「有標題欄，不算」；沒鋪滿、不是普通視窗時為 null</param>
         public static bool CoversMonitor(IntPtr front, out string why)
         {

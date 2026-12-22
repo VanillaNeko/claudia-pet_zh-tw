@@ -35,9 +35,6 @@ const note = (x        , y        , ch        , begin        , color = '#d9822b'
   `<g transform="translate(${x} ${y})" opacity="0"><text font-size="38" fill="${color}" stroke="#fff" stroke-width="2" paint-order="stroke" font-family="serif">${ch}</text>${fadeLoop('2.6s', begin)}${rise('2.6s', begin, -60, 16)}</g>`
 const mark = (x        , y        , ch        , color        , size = 54) =>
   `<text x="${x}" y="${y}" font-size="${size}" font-weight="900" fill="${color}" stroke="#fff" stroke-width="4" paint-order="stroke" font-family="sans-serif">${ch}<animateTransform attributeName="transform" type="translate" values="0 0;0 -8;0 0" dur="0.9s" ${loop}/></text>`
-const sweat = (x        , y        ) =>
-  `<path d="M0 0 C-8 12 -8 22 0 22 C8 22 8 12 0 0Z" fill="#8fd3ff" stroke="#4aa3d8" stroke-width="2"><animateTransform attributeName="transform" type="translate" values="${x} ${y};${x} ${y + 18};${x} ${y}" dur="1.6s" ${loop}/></path>`
-
 // 思考雲朵，裡面三個點依次亮
 const thoughtCloud = (() => {
   const x = 470, y = 58

@@ -1,10 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Interop;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
@@ -97,7 +94,6 @@ namespace Claudia
         bool closed;
 
         public void Show() { window.Show(); window.Activate(); }
-        public Size Size => new Size(window.ActualWidth, window.ActualHeight);
         /// <summary>頁面底部的提示條（設定沒存成時說原因）</summary>
         public void Notice(string text)
         {

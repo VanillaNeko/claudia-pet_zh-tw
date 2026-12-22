@@ -31,7 +31,6 @@ namespace Claudia
             return good;
         }
         public List<Dictionary<string, object>> Values => bySid.Values.ToList();
-        public IEnumerable<string> Ids => bySid.Keys;
         public int Count => bySid.Count;
     }
 }

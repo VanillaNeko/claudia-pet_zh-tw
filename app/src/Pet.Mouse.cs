@@ -38,7 +38,7 @@ namespace Claudia
             switch (pointer)
             {
                 case "down":
-                    StopMotion(); releasedEarly = false;   // 飛著的時候一把抓住
+                    StopMotion();   // 飛著的時候一把抓住
                     var cursor = Forms.Cursor.Position;
                     downX = cursor.X; downY = cursor.Y; pressed = true;
                     break;
@@ -53,7 +53,7 @@ namespace Claudia
                     // 拖曳開始後網頁收到的鬆手。平常掛鉤和按鍵狀態早就收完尾了，這裡只補一種情況：
                     // 讀不到按鍵、手又在掛鉤掛上之前就鬆開，掛鉤等不到放開，拖曳停不下來
                     pressed = false;
-                    if (dragging) { releasedEarly = true; EndDrag(hookUpSeen ? unchecked((int)hookUpAt) : Environment.TickCount); }
+                    if (dragging) EndDrag(hookUpSeen ? unchecked((int)hookUpAt) : Environment.TickCount);
                     break;
                 case "click":
                     pressed = false;

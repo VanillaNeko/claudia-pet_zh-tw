@@ -130,7 +130,7 @@ namespace Claudia
             var book = new SessionBook();
             var got = book.Merge(new[] { S("a", now - 5, "old"), S("a", now, "new"), S("b", now - 900), S("c", double.NaN), S("", now) });
             if (string.Join(",", got.Select(x => x["sid"])) != "a,a,b") throw new Exception("Session book kept bad records: " + string.Join(",", got.Select(x => x["sid"])));
-            if (!book.Ids.SequenceEqual(new[] { "a" })) throw new Exception("Session book kept an expired session");
+            if (book.Count != 1 || (string)book.Values[0]["sid"] != "a") throw new Exception("Session book kept an expired session");
             book.Merge(new[] { S("a", now - 1, "late") });
             if ((string)book.Values[0]["pose"] != "new") throw new Exception("An older session state arriving late won");
 

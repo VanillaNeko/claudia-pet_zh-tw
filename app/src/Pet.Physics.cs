@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
-using System.Windows.Media;
 using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 
@@ -298,7 +296,6 @@ namespace Claudia
             }
             finally { if (buf != IntPtr.Zero) Marshal.FreeHGlobal(buf); CloseHandle(token); }
         }
-        bool releasedEarly;   // 已按上面的辦法鬆手了，遲到的滑鼠訊息只收尾，不算按一下、不再開始拖曳
         // 拖曳中每幀交一次軌跡、看一次按鍵。以前掛在 WPF 的 CompositionTarget.Rendering（每畫一幀來一次）上；
         // 換成 DirectHost 後螢幕上沒有 WPF 視窗在畫，它不一定還來，改用 16 毫秒（約 60 次 / 秒）的計時器，優先順序和畫面重新整理一樣
         DispatcherTimer dragPump;
@@ -316,7 +313,7 @@ namespace Claudia
         {
             if (!dragging) { StopDragPump(); return; }
             // 鬆手按掛鉤記下的準確時刻算；掛鉤沒掛上（或鬆手還沒傳到）才退回「現在」
-            if (!PrimaryButtonDown()) { releasedEarly = true; EndDrag(hookUpSeen ? unchecked((int)hookUpAt) : Environment.TickCount); return; }
+            if (!PrimaryButtonDown()) { EndDrag(hookUpSeen ? unchecked((int)hookUpAt) : Environment.TickCount); return; }
             PumpDragPointer((uint)Environment.TickCount);
             if (regrabPending) TryRegrab();
         }
@@ -349,7 +346,7 @@ namespace Claudia
                     // 最高優先順序回介面執行緒收尾：軌跡只取到鬆手那一刻，鬆手後滑鼠往回帶的那一點不算
                     ui.BeginInvoke(DispatcherPriority.Send, new Action(() =>
                     {
-                        if (dragging && motionId == id && !PrimaryButtonDown()) { releasedEarly = true; EndDrag(unchecked((int)time)); }
+                        if (dragging && motionId == id && !PrimaryButtonDown()) EndDrag(unchecked((int)time));
                     }));
                 });
         }

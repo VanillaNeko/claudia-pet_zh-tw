@@ -24,12 +24,6 @@ namespace Claudia
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
-        /// <summary>不搶焦點、不出現在 Alt+Tab 裡</summary>
-        public static void MakeToolWindow(IntPtr hwnd) =>
-            SetWindowLong(hwnd, GWL_EXSTYLE, GetWindowLong(hwnd, GWL_EXSTYLE) | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW);
-
-        [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
-
         static readonly uint MyPid = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
         /// <summary>取消置頂（變成普通視窗，會被別的視窗擋住）</summary>
         /// 取消置頂後系統會把它放在所有普通視窗最前面，還是壓在你正在用的視窗上，要等那個視窗再啟用一次才蓋過來：
@@ -50,8 +44,6 @@ namespace Claudia
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd, StringBuilder name, int max);
         [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
-        public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-        [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc proc, IntPtr lParam);
         public static bool MoveTo(IntPtr hwnd, int x, int y) =>
             SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }

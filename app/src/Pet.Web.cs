@@ -1,21 +1,6 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
-using System.Linq;
-using System.Net.Http;
-using System.Text;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Interop;
-using System.Windows.Media;
-using System.Windows.Threading;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.Wpf;
-using Microsoft.Win32;
-using Forms = System.Windows.Forms;
 
 namespace Claudia
 {
@@ -31,7 +16,6 @@ namespace Claudia
             try { return web?.CoreWebView2 == null ? "null" : await web.CoreWebView2.ExecuteScriptAsync(code); }
             catch { return "null"; }
         }
-        public void Reload() { ready = false; web?.CoreWebView2?.Reload(); }
         public static string Q(string s) => Store.Json.Serialize(s);
 
         /// <summary>讀取 Claude 外掛寫入 state 目錄的狀態和額度，有變化就交給網頁</summary>
@@ -55,7 +39,6 @@ namespace Claudia
                 if (value == null) continue;   // 可能正被另一邊寫一半，下次再讀
                 stamps[key] = stamp;
                 var json = Store.Json.Serialize(value);
-                if (Paused) continue;
                 if (kind == "state")
                 {
                     Js($"applyCharState({Q(id)}, {json})");

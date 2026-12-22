@@ -115,14 +115,14 @@ const {pathToFileURL}=require('url');
     await reset();
     await page.evaluate(()=>{markSeen();const ts=Date.now()/1000;
       applyCharState('claude',{sid:'swap',pose:'writing',event:'PreToolUse',ts:ts-2});
-      refreshLook('claude');
+      charId=null;setCharacter('claude');
       setTimeout(()=>applyCharState('claude',{sid:'swap',pose:'happy',event:'Stop',ts:Date.now()/1000}),100);});
     await page.waitForFunction(()=>charId==='claude'&&!characterTarget,null,{timeout:3000});
     assert.deepEqual(await page.evaluate(()=>({pose,unseen:unseen.size,done:!!doneLines.swap})),{pose:'happy',unseen:1,done:true},'Stop during the costume swap was dropped');
     // 冒煙時收到 Stop、但換好之前又開始下一輪：不補演舊的那個完成
     await reset();
     await page.evaluate(()=>{markSeen();const ts=Date.now()/1000;
-      refreshLook('claude');
+      charId=null;setCharacter('claude');
       applyCharState('claude',{sid:'swap2',pose:'happy',event:'Stop',ts});
       applyCharState('claude',{sid:'swap2',pose:'listening',event:'UserPromptSubmit',ts:ts+.01});});
     await page.waitForFunction(()=>charId==='claude'&&!characterTarget,null,{timeout:3000});

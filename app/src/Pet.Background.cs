@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using Forms = System.Windows.Forms;
 
 namespace Claudia
@@ -52,7 +51,7 @@ namespace Claudia
 
         void BackgroundTick()
         {
-            if (!Paused) ScanSessions();
+            ScanSessions();
             PollTaskNotices();
             CleanStaleState();
             UpdateTick();
@@ -67,7 +66,7 @@ namespace Claudia
         void UpdateTick()
         {
             if (!UpdateCheck.Enabled) return;   // 總開關（見 UpdateCheck.Enabled）
-            if (updateToSay != null && ready && !concealed && !userHidden && !Paused)
+            if (updateToSay != null && ready && !concealed && !userHidden)
             {
                 var v = updateToSay; updateToSay = null;
                 Js($"say({Q($"有新版本 {v} 啦，去設定「關於」裡看看～")})");
