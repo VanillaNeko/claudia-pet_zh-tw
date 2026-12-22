@@ -94,8 +94,42 @@ namespace Claudia
                 it.ForeColor = Text;
                 if (it is Forms.ToolStripSeparator) continue;
                 it.Padding = itemPadding;
-                if (it is Forms.ToolStripMenuItem mi && mi.HasDropDownItems) Style(mi.DropDown);
+                if (it is Forms.ToolStripMenuItem mi && mi.HasDropDownItems)
+                {
+                    if (!(mi.DropDown.Tag is string st && st == "soft")) EnsureExpand(mi);   // 只掛一次
+                    Style(mi.DropDown);
+                }
             }
+        }
+
+        /// <summary>
+        /// 補救 WinForms 不展開子選單的缺陷：從「動作」斜著移進二級、途中擦過一級的別項時，WinForms 的 MenuTimer 正在
+        /// 「換到那一項」的過渡裡（MenuShowDelay，預設 400 毫秒），這期間進入的二級項不會啟動展開計時，之後停多久都只有反白、不展開。
+        /// 所以自己也計時，比 WinForms 晚一點：到時還選著、還沒展開就幫它展開；平常 WinForms 已經先展開，這裡什麼都不做
+        /// </summary>
+        static void EnsureExpand(Forms.ToolStripMenuItem item)
+        {
+            item.MouseEnter += (_, __) =>
+            {
+                if (expandTimer == null)
+                {
+                    expandTimer = new Forms.Timer { Interval = Forms.SystemInformation.MenuShowDelay + 100 };
+                    expandTimer.Tick += (___, ____) => ExpandPending();
+                }
+                expandTimer.Stop();
+                expandItem = item;
+                expandTimer.Start();
+            };
+            item.MouseLeave += (_, __) => { if (expandItem == item) { expandTimer.Stop(); expandItem = null; } };
+        }
+        static Forms.Timer expandTimer;
+        static Forms.ToolStripMenuItem expandItem;   // 滑鼠停著、等著看要不要幫忙展開的那一項
+        static void ExpandPending()
+        {
+            expandTimer.Stop();
+            var item = expandItem; expandItem = null;
+            if (item == null || item.IsDisposed || !item.Selected || !item.Enabled || item.DropDown.Visible) return;
+            if (item.GetCurrentParent()?.Visible == true) item.ShowDropDown();   // 選單已經關了就不展開
         }
 
         /// <summary>
